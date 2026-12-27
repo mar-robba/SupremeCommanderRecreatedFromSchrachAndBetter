@@ -129,6 +129,7 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Parti mobili segnate come intervalli di vertici**: una parte si nomina quando la si costruisce, non si ricava dopo dall'ordine dei vertici.
 - **Un modello pieno di dettagli che da lontano è un mattone grigio**: un modello si giudica prima alla distanza di gioco; togliere dettagli ripetuti prima di aggiungerne.
 - **Una regola di aspetto unica per famiglie che si vedono da distanze diverse**: una regola "per famiglia" vuole la famiglia giusta (per il terreno: strato × bioma); lo mostra `--shotlist`.
+- **Una mesh senza colori dei vertici prende il colore di un altro**: se uno shader legge un attributo, ogni mesh che gli si dà deve averlo (`MeshBuilder` lo scrive, `GenMeshCube` no).
 - **Una lista svuotata a mano in più posti**: svuotare e liberare passano da un metodo solo, che elenca tutto; un test per riflessione trova il campo dimenticato.
 - **Attese di Vulkan senza una fine**: ogni attesa su qualcosa di esterno ha un massimo e un significato suo quando scade.
 - **Una toppa che causava il guasto che doveva coprire**: prima di aggirare "il sistema" si registra la sequenza degli stati, nostra parte compresa.
@@ -196,6 +197,8 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Una scena di scenario ferma la simulazione**: uno scatto di scenario mostra lo stato, non gli effetti che durano un tick. (aperto)
 - **Una tolleranza su tutta l'immagine non vede le unità sparite**: un controllo visivo si prova con il guasto che deve trovare prima di fissarne le soglie.
 - **Le immagini del foglio delle scene dipendono dal carico della macchina**: una cattura da confrontare usa un tempo deterministico, non quello reale.
+- **Uno strumento che scrive accanto alle sorgenti e cancella quello che trova**: si cancella solo ciò che si riconosce come proprio (file e hash nel rapporto); il nuovo si controlla in una cartella provvisoria e solo dopo prende il posto.
+- **Un controllo geometrico che non poteva fallire**: un massimo si cerca, non si campiona; ogni controllo si vede fallire con un guasto messo apposta, anche quello appena scritto.
 - **Miniature prese da una finestra tagliata dal desktop**: di un'immagine di riferimento si controlla la misura ottenuta, non quella chiesta.
 - **Controlli verdi che non avevano confrontato niente**: un controllo dice quante cose ha confrontato e fallisce se sono zero.
 - **Un test sulle allocazioni che misurava il silenzio**: chi ripete una misura e tiene la migliore dimostra che ogni ripetizione fa lo stesso lavoro.

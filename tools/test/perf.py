@@ -6,9 +6,10 @@
 Loads (Rts.Bench, Release, BENCH_WARMUP=1): units2000 = `2000 300 4`, armies8 = `700 400 4 1024 8`,
 ai8 = `ai 40 1024 42 hard 4 8 plains` (4 sim threads: with all 16 the p50 of one binary swung
 1.86-2.48 ms over six runs, with 4 within 1 %); one more BENCH_ALLOC=1 run per load and side gives KB/tick (total, per stage).
---client adds the client's CPU / GPU stage ms at 1920x1080 without vsync (CLIENT_LOADS): client-novsync = the fixed demo scene,
-crowd5k = 5,000 marching units from 110 u. A side whose mean GPU clock differs by more than 10 % from the reference is not compared
-(tools/test/client_log.py). Rows named `client` in the history are the old load, with vsync: kept, never compared with these.
+--client adds the client's CPU / GPU stage ms at 1920x1080 without vsync (CLIENT_LOADS): vk-demo = the fixed demo scene,
+vk-crowd5k = 5,000 marching units from 110 u, both on Vulkan. A side whose mean GPU clock differs by more than 10 % from the reference is not compared
+(tools/test/client_log.py). Rows named `client` (with vsync), `client-novsync`
+and `crowd5k` (OpenGL) in the history are older loads: kept, never compared with these.
 --base REF: a copy of REF (git archive) and the branch's build both run from one folder (--work, default
 <tmp>/rts-perf: the repo volume is FUSE, DEV_GUIDE "Perf check"), interleaved (ABBA), --runs times each; the median
 per metric is compared. --base last = the commit of the newest row of docs/perf/history.csv, run interleaved the same way
@@ -55,8 +56,8 @@ LOADS = {"units2000": ["2000", "300", "4"], "armies8": ["700", "400", "4", "1024
          "ai8": ["ai", "40", "1024", "42", "hard", "4", "8", "plains"]}
 CLIENT_ARGS = ["--perf-log", "--novsync", "--nosound", "--frames", "600", "--size", "1920x1080"]
 # (R1) client loads. A new scene or a new condition is a new NAME: rows of one name in the history are always comparable.
-CLIENT_LOADS = {"client-novsync": ["--demo"], "crowd5k": ["--scene", "crowd:march", "--camera", "256,256,110"]}
-OLD_CLIENT = "client"  # rows recorded with vsync before R1: only drawn in the chart
+CLIENT_LOADS = {"vk-demo": ["--gfx", "vk", "--demo"], "vk-crowd5k": ["--gfx", "vk", "--scene", "crowd:march", "--camera", "256,256,110"]}
+OLD_CLIENTS = ("client", "client-novsync", "crowd5k")  # with vsync before R1, on OpenGL before VK8: only drawn in the chart
 NOT_RECORDED = ("loop:",)  # client metrics left out of the history (25 more columns)
 THRESHOLD = 10.0  # percent
 STAGE_SHARE = 5.0  # percent: a sim stage flags only when its reference is at least this share of the reference tick p50
@@ -102,7 +103,7 @@ def parse_bench(out):
 
 
 def is_client(load):
-    return load in CLIENT_LOADS or load == OLD_CLIENT
+    return load in CLIENT_LOADS or load in OLD_CLIENTS
 
 
 def median_metrics(runs):
@@ -377,7 +378,7 @@ def run_once(where, load, work, alloc=False):
     if load not in CLIENT_LOADS:
         return parse_bench(out), others
     m = client_log.parse(out)
-    if "run" not in m and load != "client-novsync":  # it does not know the scene: it would measure another one
+    if "run" not in m and load != "vk-demo":  # it does not know the scene: it would measure another one
         raise NoSuchLoad(f"{load}: the client in {where} is older than R1 and has no such scene")
     return m, others
 
@@ -478,7 +479,7 @@ class Canvas:
 
 
 def plot(rows, path, last=20):
-    loads = [l for l in list(LOADS) + [OLD_CLIENT] + list(CLIENT_LOADS) if any(r.get("load") == l for r in rows)]
+    loads = [l for l in list(LOADS) + list(OLD_CLIENTS) + list(CLIENT_LOADS) if any(r.get("load") == l for r in rows)]
     W, PH = 760, 190
     cv = Canvas(W, max(1, len(loads)) * PH)
     for p, load in enumerate(loads):

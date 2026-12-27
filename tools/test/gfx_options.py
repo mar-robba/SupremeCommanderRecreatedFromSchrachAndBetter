@@ -279,10 +279,10 @@ def main():
         gl, vk = found[(name, "gl")], found[(name, "vk")]
         pg, pv = pixels(gl[1]), pixels(vk[1])
         dg = dv = None
-        if base:
+        if base and (base, "gl") in found:  # with --only: never against the picture of an earlier run
             dg = share(pg, pixels(os.path.join(a.out, "gl", base + ".png")))
             dv = share(pv, pixels(os.path.join(a.out, "vk", base + ".png")))
-        bad += vk[0] != 0 or pv is None
+        bad += any(code != 0 or picture is None for code, picture in ((gl[0], pg), (vk[0], pv)))
         say = first_message(vk[2]) or ("gl: " + first_message(gl[2]) if first_message(gl[2]) else "")
         lines.append(f"| {name} | {gl[0]} | {vk[0]}{'' if pv is not None else ' no picture'} | {show(dg)} | {show(dv)} | {show(share(pg, pv))} | {say} |")
     with open(os.path.join(a.out, "table.md"), "w") as f:

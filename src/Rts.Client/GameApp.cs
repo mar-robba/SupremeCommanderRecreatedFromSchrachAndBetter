@@ -102,13 +102,14 @@ public static partial class GameApp
             GameWindow.Close,
         ];
         int frame = 0;
-        try // (VK4) a lost card ends the loop: the catch below
+        try // (VK4) a lost card or window ends the loop: the catch below
         {
         while (!GameWindow.ShouldClose() && !app.QuitRequested)
         {
             FrameClock.NextFrame();
             float dt = FrameClock.Dt;
             if (frame == opt.LoseDevice) Gfx.Frame.Device.SimulateLoss(); // (VK4)
+            if (frame == opt.LoseWindow) Gfx.Frame.SimulateLostWindow(); // (VK8)
             GameWindow.BeginFrame();
             app.Current.Frame(dt);
             bool shot = opt.ScreenshotPath != null && (frame + 1 >= opt.Frames || ShotCapture.Finished); // (V13) shot list child ends itself
@@ -128,11 +129,11 @@ public static partial class GameApp
             app.EndFrame();
         }
         }
-        catch (GpuDeviceLostException e)
+        catch (GpuException e) when (e is GpuDeviceLostException or GpuSurfaceLostException)
         {
             string? save = null, notSaved = null;
             try { Ending.RunAll([() => notSaved = app.SaveAtTheEnd(path => save = path), .. closing]); }
-            catch (Exception second) { CrashLog.Record(second, "closing after a lost card", fatal: false); }
+            catch (Exception second) { CrashLog.Record(second, "closing after a lost card or window", fatal: false); }
             Ending.Tell(e, save, notSaved);
             return;
         }

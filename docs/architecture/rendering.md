@@ -109,7 +109,7 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 
 ## The scene on Vulkan (VK5: `Rendering/Scene/`)
 
-- `Scene/ScenePasses.cs` (as long as the device) and `Scene/SceneMap.cs` (as long as the session): the world on Vulkan, `--gfx vk`. `ScenePasses.Record` is
+- `Scene/ScenePasses.cs` (as long as the device) and `Scene/SceneMap.cs` (as long as the session): the world on Vulkan. `ScenePasses.Record` is
   the order of the passes: "sun shadow" (when something casts), the foam of ships, "world" (what is solid, then the sky; 4 samples or 1, color and depth resolved in the pass),
   what the water mirrors and shows (only with water in sight, "Water" below), "blended" (over it, below), "bloom", then "composite" (tone map, grading, soft edges or enlargement) into the frame's picture. The ground has no meshes: `ground.vert` reads a row per corner of the map, all pieces of 64 x 64 cells
   share one index list per level. The picture of the world is `R11G11B10F` at every quality level (`Rgba16F` cost 0.5 ms more at 1080p with 4 samples, so
@@ -157,13 +157,13 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   the place where `water.frag` reads it. Only what the screen shows can be in it, and only what is solid: elsewhere the water keeps the sky. All pixels take the same steps: a different
   start for each made a comb of the upper edges and cost half as much again, because neighbours no longer read neighbouring depths. Its price is the reading of the depth; a quarter of its pixels
   still took 0.6 of the time. `--wake x,z,radius` lays foam by hand, for the pictures of the tests.
-- What the water costs, card ms at 1080p on the Radeon 780M (archipelago, `--bare`, Release, 2026-12-24, mains, profile `performance`, quiet machine, three runs within 0.05). The
-  water of Vulkan is cheaper than OpenGL's near and far; its pass "world" is dearer near the ground:
+- What the water costs, card ms at 1080p on the Radeon 780M (archipelago, `--bare`, Release, 2026-12-24, mains, profile `performance`, quiet machine, two or three runs within 0.12). The
+  water of Vulkan is cheaper than OpenGL's near and far, and so is its ground since it reads only the layers that show (before: "world" 5.51 and 3.84):
 
   | camera | Vulkan | OpenGL |
   |---|---|---|
-  | 40 | 7.42: world 5.33, blended (the surface) 0.93, water mirror 0.47, composite 0.30, bloom 0.22, behind the water 0.15 | 6.83: ground 3.89, water with its copy and mirror 2.20, resolve 0.27, post effects with bloom 0.41, sky 0.07 |
-  | 200 | 5.11: world 3.60, blended 0.57, water mirror 0.23, behind the water 0.16 | 5.75: ground 2.61, water 2.07, sky 0.35, resolve 0.30 |
+  | 40 | 5.2: world 3.09, blended (the surface) 0.96, water mirror 0.48, composite 0.30, bloom 0.22, behind the water 0.16 | 6.83: ground 3.89, water with its copy and mirror 2.20, resolve 0.27, post effects with bloom 0.41, sky 0.07 |
+  | 200 | 4.95: world 3.40, blended 0.61, composite 0.31, bloom 0.23, water mirror 0.22, behind the water 0.16 | 5.75: ground 2.61, water 2.07, sky 0.35, resolve 0.30 |
 - Fog of war: `FogRenderer.Update` fills the two grids on both paths with the same dirty strips; `Fill` puts their numbers into the frame's block, and
   `VulkanFogNumber` is the current one for whoever draws flat (the minimap).
 - The sun's shadow (`Scene/SunShadowFit.cs`: which square of ground, and the matrix into it, summed in double so that the texels lie still on an 81 km map):
@@ -198,7 +198,7 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   - A row (`WreckRow`, 48 bytes) is written when the wreck appears or changes and never otherwise: place, heading, four numbers of its id, the mass left, the tick it appeared. How it leans, sinks, cools and fades is a function of row and time in the shader (`PoseOf`, `Lie`); C# has only `WreckRow.At`.
   - **Who is known**: only what is in the `SnapshotMirror` has a row (the simulation filters by the fog of war), in the state last seen. **Who is seen**: `Settle` asks `DeathAnimator.WreckVisibility`, once a frame and only for the young.
   - Order in a frame: `SceneWrecks.Update` before `EffectsRenderer.Collect` (smoke and light), `Choose` (with `Settle`) after it: `WreckVisibility` remembers "no sequence" for ever when it is asked before the sequence began, so a new row is hidden until `Settle`.
-  - What a loaded game or a replay that jumped brings is old (`LongAgo`): it does not glow or sink again.
+  - What a loaded game, a replay that jumped or a change of the player shown (`SnapshotMirror.ViewArmy`) brings is old (`LongAgo`): it does not glow or sink again.
   - Embers light the ground with at most about 120 lights of the frame's 256 (`SceneWrecks.LightShare`): of a field of 1,000 fresh wrecks the first 256 took all, in patches.
   - The models are the units' (`MeshPool`, all levels, chosen by size on the screen); rubble is the model behind the last blueprint. A list for the camera and one for the sun's shadow, sent only when another; one indirect call in each of the two passes. A list entry: the row, and in the upper 8 bits how much of it the death sequence hides.
 - **Who adds to "world"** (units, trees and rocks: what is solid): each kind of thing sets its own pipeline and pushes again, before the sky. What is blended (water, effects, domes) goes into
@@ -385,22 +385,43 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   in about 2 s (Debug) with none in memory. At most `CadTestUnits.PreloadMax` load at the start, the others at the first click or sight.
 - (G1b) `CadAsset.LiftM`: the game raises a model that reaches below its own origin until it stands on the ground (a leg is drawn from its hip);
   it never lowers one (a model drawn above its origin hovers there; the hover tank reaches 0.022 m below it and is raised by that) and never centres it sideways. Proxy, jointed model (`CadPose.Root`), hit box and muzzles
-  use the same lift; the stage uses none. Hit box and muzzles take the scale of the drawing too (`CadAsset.FitScale`, the one rule).
+  use the same lift, and so does the stage in its simulation (in its other steps the stage has its own rule, `StagePlayer.Lift`: no pose under the ground). Hit box and muzzles take the scale of the drawing too (`CadAsset.FitScale`, the one rule).
 - (G1b) `CadAsset.TryGet` may be called from any thread: one load at a time, one per model; `TryPeek` never waits for a load.
 - (G1) Caterpillar tracks (`CadBelt`, sheet records of a belt and its pads) are kept as data; their pads stand still on the belt's
   parent joint, said once in the log, until G4.
-- (G1) Stage (`--stage`, started by `GameApp.Run` before any blueprint, sim or map): folder → `CadAsset.Load` (not the session cache: one
+- (S1) Light models: `tools/models/simplify_cad.py FOLDER...` (offline Python: `cad_shell.py` = geometry, `cad_files.py` = formats) writes the same three
+  files with far fewer triangles into `cadlight/NAME` (gitignored; never into a source folder or `data/`) plus a report, `semplificazione.txt`. Per rigid part (joint,
+  static hull, virtual joint, belt pad): solids → details under 1 % of the longest side dropped → exact union with the material as identity → enclosed voids
+  dropped → simplified → exact distance both ways (p99 of samples ≤ tolerance, true largest ≤ 2 ×, else a finer try). A solid's tolerance is at most its thickness / 12; where that is finer
+  than the model's it is a shell of its own. An open solid, or a failed union's, is kept as it is and reported. Same input = same bytes (glb, sheet, manifest; not the report).
+  It replaces only a folder whose report lists every file with the same hash, and only after the new one passed the rules of `CadManifest.Check` (kept in step by hand in
+  `cad_files.check`: a new refusal there goes here too). What `team`, `effects`, `markers` name and glowing materials are never dropped as details; a piece named only by a pivot may be.
+  Contract: joints, clips, belts and every pad's place are the source's lines; only `pezzo` and `pattino` piece indices are new. Pieces are
+  `<joint>/guscio`, `..._squadra` (team), `<joint>/effetto_<effect>_<NNNN>` (one per effect piece, own matrix: `CadJetSet` reads its axes), `<belt>/pattino_<k>/guscio`; the manifest's
+  markers become `at:` and its pivots literals, because the pieces they named are gone. `CadLightModelTests` compares
+  the small pair in `Fixtures/cad/{sources,light}` and every light model it finds with its original.
+- (G1) Stage (`--stage`, started by `GameApp.Run` before any unit blueprint or map is read): folder → `CadAsset.Load` (not the session cache: one
   model at a time, freed before the next; with several, one that cannot load is left out with a warning) → `StageProgram`
   (choreography when the manifest has drivers; `JointParade` of the joints without
-  one, copies together by name; all of them together; each clip) → `StagePlayer` (the game's own `CadAnimator`, then the parade) →
+  one, copies together by name; all of them together; each clip; one model alone: the simulation, below) → `StagePlayer` (the game's own `CadAnimator`, then the parade) →
   `CadStage` (sheet, video through `ffmpeg`, window). A still frames the pose it shows and the rest pose; a running picture frames all that
   its step sweeps, so its camera stands still. Fixed time steps, so a run repeats to the pixel. Who draws a picture stands behind `IStagePicture`: `StageGl` (twice the size, then smaller) or `StageVulkan` (4 samples;
   a tile's size is the window's, which for a file is only a size; the whole model one draw, each corner with its node's number; `CadMesh.Build` keeps the chunks
   for it instead of making raylib's meshes). A picture is read top row first on both. Its shader (`StageShader`, `Shaders/stage.*`) is its own:
   no terrain, shadow map or fog, so the stage judges shape and motion, not the game's look. Limits: thrusters and lights have no effect
-  there, health only darkens the paint, nothing drives a joint by itself before G2 (a model without `model.json` shows its parade).
+  there, health only darkens the paint (below half of it, `DamageRules.Damage`), nothing drives a joint by itself before G2 (a model without `model.json` shows its parade).
   What the user got wrong (arguments, files, `ffmpeg`) is a `StageError`: `Program.cs` prints its line and exits 1, no crash log; any
   other exception is a crash.
+- (G1b) The stage's last step, only for one model alone (`all` and `A,B` make no world): `StageFight` runs a real, tiny `SimWorld` (flat ground, fixed
+  seed) once, when the program is made: the model's test unit drives a short way, shoots at a cube until that has lost a third of its health, then the
+  cube shoots back. What stays is one `SimSnapshot` per tick; a picture reads the two about its time through `GameSignals`, as the game does, so
+  any time gives the same picture in any order. Its ticks fall on whole ticks of the program's clock, by which the animator counts shots. The database holds
+  the two units and `armor.json`, no unit file; a test holds that the full database gives the same fight. The sim flies a shot from the blueprint's muzzle,
+  the stage draws it from the DRAWN barrel by the game's own rule (`MuzzleMath`, as `EffectsRenderer.Muzzle.cs`). Distance between centres: 2.25 x
+  the longest side, at most 0.8 of the shorter range, never touching; a unit halts a little before the place it is sent to, so the real one, which picture and console give, is some percent more. The target has no order: with one it would walk when out of range. Limits:
+  units aim at the target's ORIGIN, as in the game, so of a drawing whose origin is outside its own box nobody hits, both phases of fire run their full
+  15 s and the console line says who missed; a model that can make no unit, or is too long for the simulation's ground (about 400 m: a glb in millimetres), keeps its other steps, with a line that says why; a wrong `test.json` stops the stage.
+- (G2) Joint role recognition (`CadRecognize.cs`, `CadRecognize.Rules.cs`): pure, headless, deterministic analysis of a model's glb and kinematic sheet (no hard-coded model names; geometry and kinematics lead, materials confirm, Italian/English path tokens disambiguate). Assigns every joint a `CadJointRole` with score, `CadConfidence` band, reason and optional note (`TurretYaw`, `RemoteYaw`, `GunPitch`, `MissilePitch`, `Recoil`, `BarrelSpin`, `SensorYaw`, `Hatch`, `AntennaSway`, `MountYaw`, `TorsoYaw`, `HeadYaw`, `ArmPitch`, `ArmElbow`, `LegCoxa`/`LegFemur`/`LegKnee`/`LegAnkle`, `SpineYaw`/`SpinePitch`, `Wheel`, `Steering`, `Suspension`, `GimbalYaw`/`GimbalPitch`), proposes virtual recoil joints (axis from the parent pitch joint's rest elevation, travel ~10 % of barrel length rounded to 50 mm, min 150 mm above 750 mm) and 2-axis antenna sway joints (`molla`/`spring` under a slender whip), weapon markers (`w0`..`w3`), team/thruster globs, and drafts a plain-JSON `model.json` validated through `CadManifest.Parse` + `CadManifest.Check`. Roles whose drivers wait for G3 (legs, spine) or G4 (wheels, belts, steering, suspension, torso/head/arms) are reported with notes and left undriven. `--cad-recognize NAME|all [--cad-dir DIR] [--out DIR] [--compare FILE] [--write]` runs headless from `Program.cs` (no window or GPU); `CadRecognize.Compare` checks a draft against a hand-written answer key (`carro_hover/model.json`: 20/20 drivers exact, 9/9 virtual joints, 4/4 marker weapons, 1/1 effects, 1/1 team). Tests: `CadRecognizeTests`.
 - Frame (`CadFrame`): CAD +X forward, +Y left, +Z up (glb in metres, sheet in mm and degrees) → model frame
   (x, y, z) = (Y, Z, X) (`ToModel`, the permutation `P`, det +1): model +X = the unit's left, +Y up, +Z forward.
   The glb root's −90° X rotation (CAD Z-up → glTF Y-up) is checked (`IsExpectedRoot`) and then ignored; a piece's
@@ -431,7 +452,8 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   material → palette entry: `hull`, `hull_dark`, `dark`, `metal_light`, `barrel`, `black`, `hazard`, `glow_warm`,
   `glow_energy`, `glass`), `team` (path globs in team colour), `virtualJoints` (extra joints the sheet lacks: recoil,
   antenna sway; a piece moves to one only from a joint the new parent descends from), `markers` (`w0`..`w3` = the
-  blueprint's weapons: `top:PIECE`, `tip:±x|±y|±z:PIECE`, `tips:...`), `drivers` (joint → `weapon:N:yaw|pitch`,
+  blueprint's weapons: `top:PIECE`, `tip:±x|±y|±z:PIECE`, `tips:...`, (S1) `at:X Y Z:JOINT` = a point already measured, mm, that moves with that
+  joint, virtual ones too, `-` = the static hull), `drivers` (joint → `weapon:N:yaw|pitch`,
   `weapon:N:recoil:B`, `scan:PERIOD:AMPLITUDE[:PHASE]`, `state:hatch[:OPEN]`, `sway:A`, `spin:RATE`, `fixed:V`,
   `rest`, `clip:NAME`; `A | B` = B while weapon aim A is inactive, one level), `effects` (`thrusters`, `lights` →
   globs), `clips` (`onBuilt` → a sheet clip). Globs: `*` = within one path segment, `**` = whole segments, any
@@ -476,7 +498,7 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   all-round joint (a range ≥ 360°, `Wraps`) wraps into it; `Blend` goes the short way round on an all-round joint; `Point` = a CAD
   point (mm) of a node in this pose. `CadClip` = a sheet clip bound to the nodes, sampled like the library's
   `Traccia.valore` (the mode of the key at a segment's start; smoothstep or linear; tracks never wrap, `TimeAt` loops).
-  `CadMarkers` / `CadMarker`: the manifest's points → mm + the node they move with: a literal, `top:` / `tip:` (the box
+  `CadMarkers` / `CadMarker`: the manifest's points → mm + the node they move with: a literal, `at:` (S1: a literal bound to a joint's node), `top:` / `tip:` (the box
   centre of the rest vertices within `BandMm` 10 mm of the extreme, at the extreme), `tips:` = the same per connected solid
   of the piece, then split into groups of triangles that overlap across the axis: one round mouth = one tip (w1, the
   tilted launcher: 6; w3, the roof launcher: 4); `CadNode.PivotMm` of a virtual joint resolves through it. Nothing uses the weapon markers yet (C4).
@@ -815,6 +837,32 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
 - Cost (1920x1080): the effects stage +0.04 ms on 50 builders; with lights on any builder light turns on V7's light
   pass (~1 ms in that scene, the same whatever the light count). Tests: `BuildFxMathTests` (client),
   `BeamEffectTests` (sim).
+
+## Effects of the laboratory (owner session 2026-12-25, client only: `Rendering/Fx/*.cs`, `EffectsRenderer.Lab.cs`, `Particles.Lab.cs`, `tools/effects/`, `data/effects/`)
+Shots, beams, hits, explosions and deaths designed in the owner's effects laboratory (the folder modelli3dRTS/effetti-speciali beside the game's), not in the game's code. A new look
+is a new export and an import, no build. The format of a sheet and of a book, and the rules of birth, are the laboratory's: its
+docs/contratto_effetto.md. Only what the game does with them is here.
+- **The way of a file.** The laboratory writes `uscite/`; `tools/effects/import_fx.py` copies it byte for byte into `data/effects/sheets` and `books` and writes
+  `source.txt` (sizes and hashes; `--check` finds a new export and a copy changed by hand; `.gitattributes` turns line conversion off there). `Fx/FxSheet.cs` reads a
+  sheet strictly (an unknown key, a missing one or a value out of range refuses the sheet), `Fx/FxEffect.cs` holds the result (layers of particles with their curves
+  as 32 samples, bodies, strips of a beam, lights), `Fx/FxLibrary.cs` all of them, the atlas of the books and the bindings.
+- **Which weapon uses what** is `data/effects/bindings.json`, by hand, never written by the import: by `ProjectileVisual`, then by damage a shot (`maxDamage`); explosions and deaths
+  without a weapon by size. No unit ids. **The game's own recipe stays** wherever nothing is bound, the bound sheet is broken (one warning, the rest works), the switch is off,
+  or the event is not covered (below): `EffectsRenderer.SpawnLab`, `LabOf` and `ParticleSystem.LabBurst` answer "not mine" and the old code runs.
+- **Switch** `FxLibrary.On`: only on Vulkan, `Preset` from `GraphicsSettings.Apply` (Medium and up, as `BuildFx`; `--postfx off` = off), `--labfx on|off` wins. OpenGL keeps the old recipes: only the
+  Vulkan shader draws books. A test without a program must set `Gfx.Vulkan` (`ShieldsDrawTests.OnVulkan`), or the switch is off without a word.
+- **In a frame.** `EffectsRenderer.Lab.cs`: the flash along the barrel (from the snapshot's yaw and pitch), the shot with its bodies, light and trail, the hit, the beam in the
+  widths of `BuildFxMath.BeamWidths`. A trail is laid by the way flown (`AlongTheWay`), so it is as dense at any frame rate. An area hit takes the weapon's `burst` only when the event's size is the
+  weapon's `DamageRadius`: wrecks and reactors send `Explosion` with their own blueprint too. `Particles.Lab.cs`: their particles live in the ordinary pool with `Particle.Lab`
+  set, the same `Update` moves them, size and colour come from the layer's curves. Pages of books cover what is behind them, so they alone are sorted, far to near, after the other rows of the alpha list.
+- **Birth is a contract with the laboratory** (`nucleo/moto.py`): one number for how many, then 14 for every particle, always all and in the same order, from the same xorshift32
+  (`FxParticles.Birth`). A change on one side is made on the other, then `tools/effects/fx_golden.py` writes the fixture again (the laboratory computes it) and `FxGoldenTests` compares birth, motion and curves.
+- **A book** is 64 pages of 128 x 128 (light from above, heat, light from the sides, cover): shape `PShape.Book` in `effects.vert` / `.frag`, two pages mixed, lit by the sun's side and the dynamic
+  lights. The atlas (1024 x 1024 a book, at most 8, five levels) goes to the card with the first effects. A standing page is drawn as near as the front of its ball, or the ground would cut off its foot.
+- **The colour of fire is one formula in two places**: the function FromBook of `effects.frag` and the function brace of the laboratory's src/effetti/anteprima/forme.py; they change together, or the
+  previews lie. Its hue is written out because the picture's tone map keeps the hue of what is too bright: a strong red would stay red (pink) and never turn yellow.
+- **Not taken over**: nukes and strategic missiles, building and reclaiming, torpedoes and all of naval, the teleporter, Overcharge. They keep their recipes.
+- To look at them: `--scene effects[:NAME]` (`FxScene`). Tests: `FxLibraryTests` (the shipped data, refusals, bindings, trail), `FxGoldenTests`, `EffectRowsTests`, `EffectsDrawTests` (pixels of a page).
 
 ## Biome visuals (from "Maps in multiplayer and biomes", 8b-3)
 

@@ -17,13 +17,13 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
   without a caller in the game: a new shape enters its interface together with the code that needs it.
 - raylib's side is `src/Rts.Client/Backend/Raylib/` alone (`RaylibWindow.cs`, `RaylibInput.cs`, `RaylibDraw2D.cs`, `RaylibDraw3D.cs`, `RaylibTypes.cs`, `Media*.cs`), and
   VK8 deletes it. `RaylibTypes` (`Rl()`, `Ours()`) is for the files that still hold raylib's own things: textures, render targets, meshes.
-- **Which library is behind the doors** is chosen once, first thing in `GameApp.Run`, by `Gfx.Choose`: `--gfx gl` (raylib, the default until VK8) or `--gfx vk`;
-  no fallback from one to the other. With `vk` nothing calls raylib (without its window it ends the process), the sound neither (VK8: `Gfx.ChooseSound`): its native library is never loaded
+- **Which library is behind the doors** is chosen once, first thing in `GameApp.Run`, by `Gfx.Choose`: Vulkan (the default since VK8) or, with `--gfx gl`, raylib;
+  no fallback from one to the other: without Vulkan 1.3 a message names the flag (`Ending.Tell`). With Vulkan nothing calls raylib (without its window it ends the process), the sound neither (VK8: `Gfx.ChooseSound`): its native library is never loaded
   (looked for in `/proc/PID/maps` during a game), only the managed binding `Raylib-cs.dll`, whose types stand in signatures;
   `RaylibTypes.Refuse` turns any call into an exception with the caller in its stack.
 - Vulkan's side is `src/Rts.Client/Backend/Vulkan/`: `VulkanWindow.cs` (a window whose picture is Vulkan's), `VulkanFrame.cs` (gpu.md "The game's frame"), `VulkanDraw2D.cs` and
   `VulkanDraw2D.Pictures.cs` (the shapes, pictures and letters of a frame: gpu.md "The interface"), `VulkanDraw3D.cs` (world to screen and back; the shapes in the world are only collected here: rendering.md "The scene on Vulkan"). `GroundPick.cs` finds the ground under a pixel from the map alone.
-- `--gfx vk --hidden --screenshot F.png` has no window at all: `SizeOnlyWindow` and `NoInput` of `Rts.Platform`. Every other run opens `SdlWindow` with `SdlInput`:
+- `--hidden --screenshot F.png` has no window at all on Vulkan: `SizeOnlyWindow` and `NoInput` of `Rts.Platform`. Every other run opens `SdlWindow` with `SdlInput`:
   `SdlInput.Take` turns events into the state of a frame without a window; `SdlKeys.cs` holds SDL's places on the keyboard as `Key`; `WindowSurface.cs` gives the window to `Rts.Gpu`, which does not know `Rts.Platform`. X11 or Wayland is SDL's choice, `SDL_VIDEO_DRIVER` is stronger.
 - **Two sizes of the window.** `Width` / `Height` and `MonitorWidth` / `MonitorHeight` are window pixels: interface, pointer, picking, the camera's shape. `RenderWidth` / `RenderHeight`
   are the card's pixels: every picture that is drawn (`VulkanFrame.Target`, `PostFx` on raylib). They differ on a scaled Wayland screen (at 1.33: 600x360 and 800x480) and the game
@@ -38,6 +38,8 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
   multiplayer game, a replay, a sandbox, or with the setting off; a screen that owns a paused game passes the call on) and only into an empty slot or after a minute of play
   (`Autosave.SlotAtTheEnd`: a card that fails at every start must not replace the good ones), then everything closes as at any end, each part also after a fault in another, then the
   report goes to `graphics-lost.log` beside the crash log and the message names both files, or says why no game was saved; exit code 1. The game does not go on: nothing makes the device again. `--lose-device N` simulates it (COMMANDS).
+- The window's surface is lost and the window gives no other (`GpuSurfaceLostException`, VK8): the same way out and the same autosave, without a report; `--lose-window N` simulates it.
+- `WindowFlags.BorderlessWindowMode` says what is there, not what was asked: a full screen that the system refuses leaves it, one that the system ends by itself takes it away.
 - A new file of the client never names raylib: "The files that may still name raylib" below.
 
 ## Media: fonts, pictures, meshes, sound
@@ -62,11 +64,11 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
 - `Media/OutputMixer.cs` (VK8) makes what the loudspeakers get, without a library: voices, streams, master volume, at 44,100 a second. Between the game's thread and the
   device's there is no lock: a change is one field, taken at the next block. Loudness is raylib's: a sound **or stream** in the centre comes out at 11/16 (-3.25 dB), one at the side
   whole on that side. That is not the law inside the game's own mixer (centre whole, `Mixer.cs`), which goes through this one as a stream.
-- `Sdl/SdlSoundOut.cs` (VK8, `--gfx vk`): one SDL stream to the default device, 44,100 float stereo, in blocks of 441 of the device's frames (10 ms at 44,100, 9.2 ms at 48,000); SDL converts for the device and follows it when the
+- `Sdl/SdlSoundOut.cs` (VK8, with Vulkan): one SDL stream to the default device, 44,100 float stereo, in blocks of 441 of the device's frames (10 ms at 44,100, 9.2 ms at 48,000); SDL converts for the device and follows it when the
   default changes. When it finds none, `ISoundOut.Error` is SDL's reason, printed in the line that says there is no sound. The variables `SDL_AUDIO_DRIVER` and `SDL_AUDIO_DEVICE_SAMPLE_FRAMES` are stronger. A test opens only `dummy` or `disk`, and gives the hint before **every** opening:
   the end of SDL forgets hints, and the next opening would be on the loudspeakers. `disk` waits 10 ms **and** the time of the work, so a game reads there 37,000 to 41,000
   frames a second, not 44,100: that is the driver, no hole (a hole = zeros in the file while something plays).
-  The Windows package holds `SDL3.dll` with WASAPI and DirectSound; under Wine the packaged game opened `dummy` and played two voice lines (`--voice-test --gfx vk`).
+  The Windows package holds `SDL3.dll` with WASAPI and DirectSound; under Wine the packaged game opened `dummy` and played two voice lines (`--voice-test`).
 - SDL has two owners, window and sound: each starts and ends its part through `Sdl/SdlLibrary.cs`, never with a bare `SDL_Quit`, which would free what the other holds.
 - Textures and letters of the interface go through `Draw2D` too: made from a `Picture` or a `FontAtlas`, written again, freed, drawn by a number of our own. **Who makes one frees
   it**; the door frees what is left when the window closes. A texture drawn in this frame may be freed or written at once, on Vulkan nothing waits for it.

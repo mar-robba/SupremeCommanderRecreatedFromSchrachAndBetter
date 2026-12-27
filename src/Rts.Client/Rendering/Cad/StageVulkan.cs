@@ -8,7 +8,7 @@ using Rts.Platform.Media;
 namespace Rts.Client.Rendering.Cad;
 
 /// <summary>(VK7) A model of the stage on the card: one list of corners and indices for all its chunks, each corner with the number of its node, and
-/// the matrices of the nodes and of the flashes, written again for each picture.</summary>
+/// the matrices of the nodes, written again for each picture.</summary>
 public sealed class StageOnCard : IDisposable
 {
     private readonly GpuDevice _device;
@@ -25,7 +25,7 @@ public sealed class StageOnCard : IDisposable
         {
             var d = chunk.Builder.Build();
             for (int i = 0; i < d.Positions.Length; i++)
-                corners[first + i] = new StageVulkan.StageCorner { Place = d.Positions[i], Colour = d.Colours[i], Normal = d.Normals[i], Node = (uint)chunk.Node };
+                corners[first + i] = new StageVulkan.StageCorner { Place = d.Positions[i], Colour = d.Colours![i], Normal = d.Normals![i], Node = (uint)chunk.Node };
             foreach (ushort i in d.Indices!) indices[IndexCount++] = (uint)(first + i);
             first += d.Positions.Length;
         }
@@ -33,7 +33,7 @@ public sealed class StageOnCard : IDisposable
         Nodes = m.Mesh.Asset.Nodes.Length;
         Corners = device.CreateBuffer("stage", "corners", Math.Max(1, (long)corners.Length) * Unsafe.SizeOf<StageVulkan.StageCorner>());
         Indices = device.CreateBuffer("stage", "indices", Math.Max(1, (long)indices.Length) * sizeof(uint));
-        Places = device.CreateBuffer("stage", "places", (Nodes + m.Player.Signals.Aims.Length) * (long)Unsafe.SizeOf<Matrix4x4>()); // a weapon has one flash at a time
+        Places = device.CreateBuffer("stage", "places", Math.Max(1, Nodes) * (long)Unsafe.SizeOf<Matrix4x4>());
         device.Upload<StageVulkan.StageCorner>(Corners, 0, corners);
         device.Upload<uint>(Indices, 0, indices);
     }
@@ -53,19 +53,33 @@ public sealed class StageOnCard : IDisposable
 public sealed class StageVulkan : IStagePicture
 {
     [StructLayout(LayoutKind.Sequential)]
-    public struct StageScene { public Matrix4x4 ToScreen; public Vector3 Eye; public float Size; public Vector3 Focus; public float Grid; public Vector3 Sun; public float Health; public Vector3 Back; public float Unused; }
+    public struct StageScene
+    {
+        public Matrix4x4 ToScreen;
+        public Vector3 Eye; public float Size;
+        public Vector3 Focus; public float Grid;
+        public Vector3 Sun; public float Health;
+        public Vector3 Back; public float BoxHealth;
+        public Matrix4x4 Box;
+        public Vector4 BoxTint;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     public struct StageCorner { public Vector3 Place; public Colour Colour; public Vector3 Normal; public uint Node; }
 
     [StructLayout(LayoutKind.Sequential)]
-    public struct StageParameters { public ulong Scene, Corners, Places; public uint Part, FirstFlash; }
+    public struct StageMarkData { public Matrix4x4 Place; public Vector4 Colour; }
 
-    private const uint Model = 0, Ground = 1, Shadow = 2, Flash = 3;
+    [StructLayout(LayoutKind.Sequential)]
+    public struct StageParameters { public ulong Scene, Corners, Places, Marks; public uint Part, FirstStreak; }
+
+    private const uint Model = 0, Ground = 1, Shadow = 2, Flash = 3, Box = 4, BoxShadow = 5, Streak = 6;
     private readonly VulkanFrame _frame;
     private readonly PipelineHandle _pipeline;
     private readonly BufferHandle _scene;
     private readonly TextureHandle _samples, _depth;
+    private BufferHandle _marks;
+    private int _marksCap = 64;
 
     public int Super => 1;
 
@@ -80,11 +94,12 @@ public sealed class StageVulkan : IStagePicture
         });
         device.EndLoading();
         _scene = device.CreateBuffer("stage", "scene", Unsafe.SizeOf<StageScene>());
+        _marks = device.CreateBuffer("stage", "marks", (long)_marksCap * Unsafe.SizeOf<StageMarkData>());
         _samples = device.CreateTarget("stage", "samples", VulkanFrame.TargetFormat, GpuTextureUse.ColorTarget, samples: 4);
         _depth = device.CreateTarget("stage", "depth", ScenePasses.DepthFormat, GpuTextureUse.DepthTarget, samples: 4);
     }
 
-    public void Draw(StageModel m, StageView view, List<Matrix4x4> flashes, Action text)
+    public void Draw(StageModel m, StageView view, List<StageMark> marks, StageBox? box, Action text)
     {
         if ((GameWindow.Width(), GameWindow.Height()) != (view.Width, view.Height)) GameWindow.SetSize(view.Width, view.Height);
         GameWindow.BeginFrame();
@@ -93,23 +108,45 @@ public sealed class StageVulkan : IStagePicture
         var device = _frame.Device;
         var card = m.OnCard ??= new StageOnCard(device, m);
 
-        var places = new Matrix4x4[card.Nodes + flashes.Count];
+        var places = new Matrix4x4[card.Nodes];
         for (int n = 0; n < card.Nodes; n++) places[n] = m.Player.Node(n);
-        flashes.CopyTo(places, card.Nodes);
         device.Upload<Matrix4x4>(card.Places, 0, places);
+
+        int balls = 0;
+        foreach (var mark in marks) if (mark.Ball) balls++;
+        int streaks = marks.Count - balls;
+        if (marks.Count > _marksCap)
+        {
+            device.Destroy(_marks);
+            _marksCap = Math.Max(marks.Count, _marksCap * 2);
+            _marks = device.CreateBuffer("stage", "marks", (long)_marksCap * Unsafe.SizeOf<StageMarkData>());
+        }
+        if (marks.Count > 0)
+        {
+            var data = new StageMarkData[marks.Count];
+            int bi = 0, si = balls;
+            foreach (var mark in marks)
+                data[mark.Ball ? bi++ : si++] = new StageMarkData { Place = mark.Place, Colour = mark.Colour };
+            device.Upload<StageMarkData>(_marks, 0, data);
+        }
+
         device.Upload<StageScene>(_scene, 0, [new StageScene
         {
             ToScreen = ToScreen(view.Camera), Eye = view.Camera.Eye, Size = m.Length, Focus = view.At, Grid = view.Grid,
-            Sun = CadStage.Sun, Health = m.Player.Signals.Health, Back = background.AsVector3(),
+            Sun = CadStage.Sun, Health = 1 - DamageRules.Damage(m.Player.Signals.Health), Back = background.AsVector3(),
+            BoxHealth = box?.Health ?? 1f, Box = box?.Place ?? Matrix4x4.Identity, BoxTint = box?.Tint ?? Vector4.Zero,
         }]);
 
         var commands = _frame.Commands;
-        commands.Pass("stage").Color(_samples, background, resolve: _frame.Target).Depth(_depth).Reads(_scene).Reads(card.Corners).Reads(card.Places).Indices(card.Indices).Begin();
+        var pass = commands.Pass("stage").Color(_samples, background, resolve: _frame.Target).Depth(_depth).Reads(_scene).Reads(card.Corners).Reads(card.Places).Indices(card.Indices);
+        if (marks.Count > 0) pass.Reads(_marks);
+        pass.Begin();
         commands.SetPipeline(_pipeline);
         commands.BindIndices(card.Indices);
         var parameters = new StageParameters
         {
-            Scene = commands.AddressOf(_scene), Corners = commands.AddressOf(card.Corners), Places = commands.AddressOf(card.Places), FirstFlash = (uint)card.Nodes,
+            Scene = commands.AddressOf(_scene), Corners = commands.AddressOf(card.Corners), Places = commands.AddressOf(card.Places),
+            Marks = marks.Count > 0 ? commands.AddressOf(_marks) : 0, FirstStreak = (uint)balls,
         };
         void Part(uint part)
         {
@@ -120,10 +157,28 @@ public sealed class StageVulkan : IStagePicture
         commands.Draw(6);
         Part(Shadow);
         commands.DrawIndexed(card.IndexCount);
+        if (box != null)
+        {
+            Part(BoxShadow);
+            commands.Draw(36);
+        }
         Part(Model);
         commands.DrawIndexed(card.IndexCount);
-        Part(Flash);
-        if (flashes.Count > 0) commands.Draw(24 * 3, flashes.Count);
+        if (box != null)
+        {
+            Part(Box);
+            commands.Draw(36);
+        }
+        if (balls > 0)
+        {
+            Part(Flash);
+            commands.Draw(24 * 3, balls);
+        }
+        if (streaks > 0)
+        {
+            Part(Streak);
+            commands.Draw(6, streaks);
+        }
         commands.EndPass();
         text();
     }
@@ -146,6 +201,7 @@ public sealed class StageVulkan : IStagePicture
         var device = _frame.Device;
         device.Destroy(_pipeline);
         device.Destroy(_scene);
+        device.Destroy(_marks);
         device.Destroy(_samples);
         device.Destroy(_depth);
     }

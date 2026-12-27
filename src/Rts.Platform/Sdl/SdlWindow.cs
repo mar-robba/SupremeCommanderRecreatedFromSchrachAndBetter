@@ -85,6 +85,8 @@ public sealed unsafe class SdlWindow : IWindow, IDisposable
         while (SDL_PollEvent(&e))
         {
             _closeAsked |= e.Type is SDL_EventType.SDL_EVENT_QUIT or SDL_EventType.SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+            if (e.Type == SDL_EventType.SDL_EVENT_WINDOW_ENTER_FULLSCREEN) _asked |= WindowFlags.BorderlessWindowMode;
+            if (e.Type == SDL_EventType.SDL_EVENT_WINDOW_LEAVE_FULLSCREEN) _asked &= ~WindowFlags.BorderlessWindowMode;
             Input.Take(e);
         }
         _is = SDL_GetWindowFlags(_window);
@@ -107,8 +109,8 @@ public sealed unsafe class SdlWindow : IWindow, IDisposable
     /// <summary>The whole screen as a window without a border, and back to the size and place it had.</summary>
     public void ToggleBorderless()
     {
-        _asked ^= WindowFlags.BorderlessWindowMode;
-        SDL_SetWindowFullscreen(_window, HasFlag(WindowFlags.BorderlessWindowMode));
+        // The flag says what is there: a system that refuses leaves it, one that changes the window by itself moves it (Pump).
+        if (SDL_SetWindowFullscreen(_window, !HasFlag(WindowFlags.BorderlessWindowMode))) _asked ^= WindowFlags.BorderlessWindowMode;
     }
 
     public int Width() => _width;

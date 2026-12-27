@@ -1,0 +1,121 @@
+# Laser a segno: lampo dell'esercito, gocce di metallo fuso, filo di fumo
+effetto	laser_impatto	1	impatto
+taglie	0.6	0.3	3
+strato	filo	particelle
+voce	filo	forma	libro:fumo
+voce	filo	modo	cartellone
+voce	filo	miscela	copre
+voce	filo	quanti	1	1
+voce	filo	passo	0
+voce	filo	ritmo	0
+voce	filo	esponenti	1	0.5	0	0
+voce	filo	ritardo	0	0
+voce	filo	durata	0.7	1
+voce	filo	posto	0	0.3	0
+voce	filo	asse	su
+voce	filo	apertura	15
+voce	filo	velocita	0.7	1.2
+voce	filo	misura	1.1	1.5
+voce	filo	crescita	0:0.6	1:1.5
+voce	filo	colore	0:0.4,0.4,0.42,0.45	1:0.5,0.5,0.52,0.2
+voce	filo	esercito	0
+voce	filo	tono	1	1
+voce	filo	attrito	0.8
+voce	filo	gravita	0
+voce	filo	giro	0	360
+voce	filo	rotazione	0	0
+voce	filo	stira	2	0
+voce	filo	urta	0
+voce	filo	dettaglio	1
+voce	filo	fotogrammi	0	1
+voce	filo	calore	1	0
+strato	lampo	particelle
+voce	lampo	forma	bagliore
+voce	lampo	modo	cartellone
+voce	lampo	miscela	luce
+voce	lampo	quanti	1	1
+voce	lampo	passo	0
+voce	lampo	ritmo	0
+voce	lampo	esponenti	1	0.5	0	0
+voce	lampo	ritardo	0	0
+voce	lampo	durata	0.14	0.14
+voce	lampo	posto	0	0	0
+voce	lampo	asse	su
+voce	lampo	apertura	180
+voce	lampo	velocita	0	0
+voce	lampo	misura	2.6	2.6
+voce	lampo	crescita	0:1	1:0.35
+voce	lampo	colore	0:1,1,1,1	0.4:1,1,1,0.7	1:1,1,1,0
+voce	lampo	esercito	1
+voce	lampo	tono	1	1
+voce	lampo	attrito	0
+voce	lampo	gravita	0
+voce	lampo	giro	0	360
+voce	lampo	rotazione	0	0
+voce	lampo	stira	2	0
+voce	lampo	urta	0
+voce	lampo	dettaglio	1
+voce	lampo	fotogrammi	0	1
+voce	lampo	calore	1	0
+strato	nucleo	particelle
+voce	nucleo	forma	bagliore
+voce	nucleo	modo	cartellone
+voce	nucleo	miscela	luce
+voce	nucleo	quanti	1	1
+voce	nucleo	passo	0
+voce	nucleo	ritmo	0
+voce	nucleo	esponenti	1	0.5	0	0
+voce	nucleo	ritardo	0	0
+voce	nucleo	durata	0.09	0.09
+voce	nucleo	posto	0	0	0
+voce	nucleo	asse	su
+voce	nucleo	apertura	180
+voce	nucleo	velocita	0	0
+voce	nucleo	misura	1.1	1.1
+voce	nucleo	crescita	0:1
+voce	nucleo	colore	0:1,1,1,1	0.4:1,1,1,0.7	1:1,1,1,0
+voce	nucleo	esercito	0
+voce	nucleo	tono	1	1
+voce	nucleo	attrito	0
+voce	nucleo	gravita	0
+voce	nucleo	giro	0	360
+voce	nucleo	rotazione	0	0
+voce	nucleo	stira	2	0
+voce	nucleo	urta	0
+voce	nucleo	dettaglio	1
+voce	nucleo	fotogrammi	0	1
+voce	nucleo	calore	1	0
+strato	gocce	particelle
+voce	gocce	forma	scia
+voce	gocce	modo	allungato
+voce	gocce	miscela	luce
+voce	gocce	quanti	5	8
+voce	gocce	passo	0
+voce	gocce	ritmo	0
+voce	gocce	esponenti	0.4	0.5	0	0.5
+voce	gocce	ritardo	0	0
+voce	gocce	durata	0.25	0.55
+voce	gocce	posto	0	0	0
+voce	gocce	asse	su
+voce	gocce	apertura	70
+voce	gocce	velocita	3	8
+voce	gocce	misura	0.07	0.11
+voce	gocce	crescita	0:1
+voce	gocce	colore	0:1,0.95,0.8,1	0.4:1,0.65,0.25,0.9	1:0.7,0.15,0.05,0
+voce	gocce	esercito	0
+voce	gocce	tono	1	1
+voce	gocce	attrito	1
+voce	gocce	gravita	14
+voce	gocce	giro	0	360
+voce	gocce	rotazione	0	0
+voce	gocce	stira	2	0.05
+voce	gocce	urta	0
+voce	gocce	dettaglio	1
+voce	gocce	fotogrammi	0	1
+voce	gocce	calore	1	0
+strato	luce	luce
+voce	luce	raggio	5	0.7
+voce	luce	colore	1.4	1.4	1.4
+voce	luce	esercito	1
+voce	luce	durata	0.18
+voce	luce	alzata	0.3

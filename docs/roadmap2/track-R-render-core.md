@@ -25,7 +25,7 @@ refactoring verso vulcan il progetto deve essere robusto dalle proprie radici im
   The speed comes from R3-R9, which are kept. What Vulkan gives is the base: errors reported by name instead of a wrong picture, no hidden state,
   memory and loading under our control, tests that draw without a screen, and techniques that OpenGL does not give on every card (EXTERNAL section 6).
 - **Units are ported once.** They are not copied to Vulkan as they are and rewritten afterwards: they arrive already in the tables of section 5.
-- The game stays playable at every commit: the OpenGL path is the default, frozen, until VK8.
+- The game stays playable at every commit: the OpenGL path was the default until VK8's switch (2026-12-24); it stays, frozen, behind `--gfx gl` until it is deleted.
 - 20 modules, about 26,800 lines (24,100 if neither R10 nor R12 is needed), against 13 and 14,500 of the first plan.
 
 ## 1. Where the project is (evidence)
@@ -130,6 +130,21 @@ back: the laptop then holds the GPU at 920-1,420 MHz and the CPU near 2 GHz. **A
 - Where the card's 13.4 ms go (16k fight, camera 200): units 4.5, ground 3.1, effects 1.5-2.4, **the copy of the screen for the water 1.0**, shadows of the units 0.9,
   post 1.0, sky, props and icons about 0.35 each.
 - Not measured: the far corner of the 4096 map at the closest zoom (does it tremble?). It wants 7,000 MB free and the machine had 6,300-6,400.
+
+**The same crowds on both engines** (2026-12-24, 22:16, commit 4aec998b, `--scene crowd:16k`, 900 frames, 1080p, ms; mains, profile `performance`, chip under 62 °C before each run, nobody building; two runs
+each in turn, the median of three where two differed by more than 5 %). OpenGL is as fast as R1 measured it, so Vulkan's gain is the engine's.
+
+| 16k units, camera | Card: OpenGL | Card: Vulkan | Processor: OpenGL | Processor: Vulkan | Whole frame: OpenGL / Vulkan |
+|---|---|---|---|---|---|
+| fight 110 | 11.4 | **10.9** | 8.2 | **4.2** | 11.7 / 11.1 |
+| fight 200 | 13.5 | **11.5** | 12.6 | **5.6** | 14.6 / 11.7 |
+| fight 700 | 5.5 | **5.0** | 5.5 | **2.3** | 6.3 / 5.2 |
+| march 110 | 9.1 | **8.4** | 6.3 | **2.2** | 9.4 / 8.6 |
+
+- The processor's work is halved or better, the card's falls by 4 to 15 %: **from here on the card alone sets the pace**; its largest pass is "world" (8.4-8.6 of 11), which R7 cuts.
+- Left aside: the first runs of fight 200, dearer on the card on both engines (17.3 and 14.8), cause not known. Without `--fixed-clock` the faster engine shows a moment up to 3 s earlier of the same fight.
+- Parts that move near the camera are not in Vulkan's numbers yet (R5 b): cameras nearer than 110 are timed after it.
+- The stage `units` (tables and lists of the frame, R5 a's aim 0.1 ms) takes 0.16 ms marching and 0.21 fighting: the aim is not met, by a tenth of a millisecond; nobody hunts it.
 
 ### 1.6 A fault found while reading, confirmed and repaired: the ground did not receive the dynamic lights
 `TerrainRenderer.Draw` bound the light textures on slots 12 and 13 (`R/TerrainRenderer.cs:126` → `R/Shaders/Atmosphere.cs:45` → `R/Lights.cs:22,
@@ -356,7 +371,7 @@ feature is not added to the OpenGL path.**
 - **Risks**: over-building. No feature enters without a pass of this plan that needs it.
 - **DV1's numbers** (2026-12-23, `LAB proof --no-validation`, Release; Radeon 780M, radv Mesa 26.2.4; 1920x1080, 4 samples, 16,384 tanks, 594 frames a run, no window;
   each cell the median of three runs taken in turns with 35 s of pause). The machine was **not quiet**: other agents' builds or tests beside every run, load 4.4 at the first, 2.0 at the last, card's clock 1,750-2,020 MHz (median of a run).
-  **Taken on battery** (profile `performance`): provisional, the two row cells are taken again on mains. The 0.5 ms is for the frame with the rows already filled: filling them and the 1 MB upload at a tick are apart (below).
+  **Taken on battery** (profile `performance`): kept for row against matrix only; the row's own numbers are the ones on mains, below. The 0.5 ms is for the frame with the rows already filled: filling them and the 1 MB upload at a tick are apart (below).
 
   | ms | row, 300 triangles | matrix, 300 | row, 60 | matrix, 60 |
   |---|---|---|---|---|
@@ -369,7 +384,9 @@ feature is not added to the OpenGL path.**
 
   Tone map 0.23-0.27, text 0.005. Of the processor's 0.29: begin 0.045, record 0.144, send 0.096; the wait for the card is 8-9 ms, not counted. On top, at a tick only:
   `Upload` of 1 MB of rows, median 0.10 with 300 triangles, 0.10 to 0.41 with 60; the formula that makes the rows, 1.2 (the scene's, not the engine's).
-  - The aim of 0.5 ms holds for the median, not for the 99th percentile; whether other programs cause that was not separated.
+- **The row cells on mains** (2026-12-24, 22:24, quiet machine, three runs within 0.02 but for the 99th percentile): 300 triangles: processor 0.19 ms, 99th percentile 0.41-0.44, card 7.1 (sun shadow 2.6, tanks and resolve 4.5);
+  60 triangles: 0.08, 0.42-0.48, card 3.8 (1.2 and 2.6). `Upload` 0.07. **The aim of 0.5 ms holds for the median and for the 99th percentile.**
+  - The 99th percentile over 0.5 ms here came from the machine (battery, other programs): on mains and alone it is under it.
   - Row against matrix: 2 % less with 300 triangles, 2 % more with 60, both inside the spread of the runs: far from the 10 % that would change R4. The tank is rigid, so
     the turret's turn of R4 (a sine and a cosine a corner) is **not** in the row's cell.
   - Pictures at 1280x720: matrix like row but for 0.008 % of the pixels; the processor-only driver against the card: 0.13 % differ by more than 8 of 255. No validation message on either.
@@ -429,6 +446,13 @@ feature is not added to the OpenGL path.**
 - **Checks**: whole reference set looked at for faults, then taken again on Vulkan as the new reference; nightly tier; a two-hour game and a one-hour replay without a validation message or growing memory; every row of
   R1's table not worse, and the CPU rows at 16k units better.
 - **Risks**: a fault only other cards show. The fault report and the message of section 4.3 are there for that.
+- **State: the switch is in main since 2026-12-24 (94c9eaa4), parts 1 and 2 done; 3 and 4 not.** By the owner's word it went in without a review and without the merge gate.
+- **⚠ Not tested yet, to be done in future** (nothing here is optional before OpenGL is deleted). On the branch alone the four suites were green (67e4c9ed: Client 1,544, Gpu 94, Net 51,
+  Sim 1,006); of the join with R5 (b) only the build was tried. Missing: the review of 78c06554 and 67e4c9ed; `check.py merge` and `nightly` on main; the packages for Linux and Windows (a window
+  under Wine stopped after 17 pictures at VK2); the whole reference set and the thumbnails on Vulkan; a two-hour game and a one-hour replay (validation messages, memory that grows); `--validation`
+  seen red once in a Release build, and the layer missing there; `perf.py --client` with the Vulkan loads; the repaired `gfx_options.py` and `UiGallery`; cards other than the owner's.
+  **Jointed CAD models** (`owner/cad-vk` 657fdf0e, base R5 (b)): written, its last code and its tests never compiled, no picture seen, its docs already say that it works: not to be
+  merged before that is true.
 
 ### R3 Tick poses and unit lists (M, ~1,500)
 - **Goal**: a unit's pose is computed once per tick, and a frame visits only the units it needs. The largest CPU gain of the track, before any GPU

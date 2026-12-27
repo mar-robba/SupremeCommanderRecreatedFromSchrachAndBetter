@@ -105,12 +105,15 @@ public class SettingsOnVulkanTests
             for (int i = 0; i < 24; i++) { Frames(session, 1, 1 / 20f); most = Math.Max(most, effects.ParticleCount); }
             return most;
         }
-        int all = Most();
-        AppSettings.Current.ParticleQuality = 0;
-        GraphicsSettings.Apply(AppSettings.Current);
-        Frames(session, 40, 1 / 10f); // what was there burns out
-        int few = Most();
-        if (all <= 100 || few >= all * 0.7) faults.Add($"{all} particles with all of them, {few} with a third");
+        int With(int quality)
+        {
+            AppSettings.Current.ParticleQuality = quality;
+            GraphicsSettings.Apply(AppSettings.Current);
+            Frames(session, 40, 1 / 10f); // what was there burns out
+            return Most();
+        }
+        int full = AppSettings.Current.ParticleQuality, all = Most(), few = With(0), again = With(full); // again: the fight may just die down
+        if (Math.Min(all, again) <= 100 || few >= Math.Min(all, again) * 0.7) faults.Add($"{all} particles with all of them, {few} with a third, {again} with all again");
     }
 
     /// <summary>A small fight on hills under a low sun, after four seconds, with my tanks selected; then the clock stands.</summary>

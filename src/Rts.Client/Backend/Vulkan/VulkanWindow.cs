@@ -37,6 +37,7 @@ public sealed class VulkanWindow(IWindow inside, GpuOptions options, VulkanDraw2
     {
         Gfx.Frame.End();
         inside.EndFrame();
+        if (UserInput.KeyPressed(Key.F12)) ShotCapture.Keep(Gfx.Frame.LastScreen()); // (VK8) here as raylib does it: what was seen, before the game answers the key
     }
 
     public bool ShouldClose() => inside.ShouldClose();

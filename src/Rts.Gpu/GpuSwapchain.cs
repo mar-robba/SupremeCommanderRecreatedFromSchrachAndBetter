@@ -19,7 +19,7 @@ public sealed unsafe class GpuSwapchain : IDisposable
     VkSemaphore[] _drawn = [];
     readonly VkSemaphore[] _acquired = new VkSemaphore[GpuDevice.FramesInFlight];
     uint _image;
-    bool _stale = true, _vsync, _surfaceLost, _suboptimal, _disposed;
+    bool _stale = true, _vsync, _surfaceLost, _suboptimal, _refused, _disposed;
     (int Width, int Height) _asked, _settled;
 
     /// <summary>
@@ -121,6 +121,9 @@ public sealed unsafe class GpuSwapchain : IDisposable
         return null;
     }
 
+    /// <summary>For tests: from the next frame the window has lost its surface and gives no other.</summary>
+    public void SimulateLoss() => _stale = _surfaceLost = _refused = true;
+
     internal void Present(VkQueue queue)
     {
         HasImage = false;
@@ -150,7 +153,12 @@ public sealed unsafe class GpuSwapchain : IDisposable
         {
             Clear();
             FreeSurface();
-            MakeSurface();
+            try
+            {
+                if (_refused) throw new GpuException("simulated");
+                MakeSurface();
+            }
+            catch (Exception e) when (e is not GpuDeviceLostException) { throw new GpuSurfaceLostException(e.Message); }
             _surfaceLost = false;
         }
         VkSurfaceCapabilitiesKHR can;

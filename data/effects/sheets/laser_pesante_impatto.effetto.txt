@@ -1,0 +1,149 @@
+# Dardo pesante a segno: globo di energia del colore dell'esercito
+effetto	laser_pesante_impatto	1	impatto
+taglie	1	0.4	6
+strato	arso	particelle
+voce	arso	forma	bruciatura
+voce	arso	modo	piatto
+voce	arso	miscela	suolo
+voce	arso	quanti	1	1
+voce	arso	passo	0
+voce	arso	ritmo	0
+voce	arso	esponenti	1	0.5	0	0
+voce	arso	ritardo	0	0
+voce	arso	durata	14	18
+voce	arso	posto	0	0	0
+voce	arso	asse	su
+voce	arso	apertura	180
+voce	arso	velocita	0	0
+voce	arso	misura	2	2.4
+voce	arso	crescita	0:1
+voce	arso	colore	0:0.05,0.045,0.05,0.8	0.7:0.05,0.045,0.05,0.6	1:0.05,0.05,0.05,0
+voce	arso	esercito	0
+voce	arso	tono	1	1
+voce	arso	attrito	0
+voce	arso	gravita	0
+voce	arso	giro	0	360
+voce	arso	rotazione	0	0
+voce	arso	stira	2	0
+voce	arso	urta	0
+voce	arso	dettaglio	0
+voce	arso	fotogrammi	0	1
+voce	arso	calore	1	0
+strato	globo	particelle
+voce	globo	forma	libro:esplosione
+voce	globo	modo	cartellone
+voce	globo	miscela	copre
+voce	globo	quanti	1	1
+voce	globo	passo	0
+voce	globo	ritmo	0
+voce	globo	esponenti	1	0.5	0	0
+voce	globo	ritardo	0	0
+voce	globo	durata	0.5	0.6
+voce	globo	posto	0	0.4	0
+voce	globo	asse	su
+voce	globo	apertura	180
+voce	globo	velocita	0	0
+voce	globo	misura	3.4	3.9
+voce	globo	crescita	0:1
+voce	globo	colore	0:0.3,0.3,0.34,0.95	0.6:0.36,0.36,0.4,0.6	1:0.4,0.4,0.44,0
+voce	globo	esercito	0
+voce	globo	tono	1	1
+voce	globo	attrito	0
+voce	globo	gravita	0
+voce	globo	giro	0	360
+voce	globo	rotazione	0	0
+voce	globo	stira	2	0
+voce	globo	urta	0
+voce	globo	dettaglio	1
+voce	globo	fotogrammi	0.03	0.9
+voce	globo	calore	1.3	1
+strato	lampo	particelle
+voce	lampo	forma	bagliore
+voce	lampo	modo	cartellone
+voce	lampo	miscela	luce
+voce	lampo	quanti	1	1
+voce	lampo	passo	0
+voce	lampo	ritmo	0
+voce	lampo	esponenti	1	0.5	0	0
+voce	lampo	ritardo	0	0
+voce	lampo	durata	0.14	0.14
+voce	lampo	posto	0	0	0
+voce	lampo	asse	su
+voce	lampo	apertura	180
+voce	lampo	velocita	0	0
+voce	lampo	misura	4.6	4.6
+voce	lampo	crescita	0:1	1:0.4
+voce	lampo	colore	0:1,1,1,1	0.4:1,1,1,0.7	1:1,1,1,0
+voce	lampo	esercito	0.9
+voce	lampo	tono	1	1
+voce	lampo	attrito	0
+voce	lampo	gravita	0
+voce	lampo	giro	0	360
+voce	lampo	rotazione	0	0
+voce	lampo	stira	2	0
+voce	lampo	urta	0
+voce	lampo	dettaglio	1
+voce	lampo	fotogrammi	0	1
+voce	lampo	calore	1	0
+strato	onda	particelle
+voce	onda	forma	anello
+voce	onda	modo	piatto
+voce	onda	miscela	luce
+voce	onda	quanti	1	1
+voce	onda	passo	0
+voce	onda	ritmo	0
+voce	onda	esponenti	1	0.5	0	0
+voce	onda	ritardo	0	0
+voce	onda	durata	0.3	0.3
+voce	onda	posto	0	0.1	0
+voce	onda	asse	su
+voce	onda	apertura	180
+voce	onda	velocita	0	0
+voce	onda	misura	5	5
+voce	onda	crescita	0:0.15	0.5:0.8	1:1
+voce	onda	colore	0:1,1,1,0.6	1:1,1,1,0
+voce	onda	esercito	1
+voce	onda	tono	1	1
+voce	onda	attrito	0
+voce	onda	gravita	0
+voce	onda	giro	0	360
+voce	onda	rotazione	0	0
+voce	onda	stira	2	0
+voce	onda	urta	0
+voce	onda	dettaglio	1
+voce	onda	fotogrammi	0	1
+voce	onda	calore	1	0
+strato	gocce	particelle
+voce	gocce	forma	scia
+voce	gocce	modo	allungato
+voce	gocce	miscela	luce
+voce	gocce	quanti	9	13
+voce	gocce	passo	0
+voce	gocce	ritmo	0
+voce	gocce	esponenti	0.4	0.5	0	0.5
+voce	gocce	ritardo	0	0
+voce	gocce	durata	0.3	0.7
+voce	gocce	posto	0	0	0
+voce	gocce	asse	su
+voce	gocce	apertura	70
+voce	gocce	velocita	5	13
+voce	gocce	misura	0.09	0.14
+voce	gocce	crescita	0:1
+voce	gocce	colore	0:1,1,1,1	0.4:1,1,1,0.7	1:1,1,1,0
+voce	gocce	esercito	0.6
+voce	gocce	tono	1	1
+voce	gocce	attrito	1
+voce	gocce	gravita	13
+voce	gocce	giro	0	360
+voce	gocce	rotazione	0	0
+voce	gocce	stira	2	0.05
+voce	gocce	urta	0
+voce	gocce	dettaglio	1
+voce	gocce	fotogrammi	0	1
+voce	gocce	calore	1	0
+strato	luce	luce
+voce	luce	raggio	8	0.7
+voce	luce	colore	2	2	2
+voce	luce	esercito	1
+voce	luce	durata	0.32
+voce	luce	alzata	0.6

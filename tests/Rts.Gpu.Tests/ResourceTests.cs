@@ -77,6 +77,8 @@ public class ResourceTests
         GpuShader vertex = Rts.GpuLab.Samples.Sample.Shader("triangle.vert");
         Assert.Contains("not SPIR-V", Refused(() => new GpuShader("broken", new byte[24])));
         Assert.Contains("neither draws", Refused(() => device.CreatePipeline(new GpuPipeline("half") { Vertex = vertex, Color = GpuFormat.Rgba8 })));
+        GpuShader colours = Rts.GpuLab.Samples.Sample.Shader("triangle.frag");
+        Assert.Contains("'triangle.frag' gives a color", Refused(() => device.CreatePipeline(new GpuPipeline("forgotten") { Vertex = vertex, Fragment = colours, Depth = true })));
         Assert.Throws<GpuException>(() => device.CreatePipeline(new GpuPipeline("broken") { Vertex = vertex, Fragment = vertex, Color = (GpuFormat)99 }));
     });
 

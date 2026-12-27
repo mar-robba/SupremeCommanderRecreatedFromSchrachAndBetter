@@ -86,8 +86,7 @@ or beside it. Contracts of G1-G5 hold: joint names, pivots, limits, clips, mater
   C6 needs the owner's OK (another repository). C7 and C8 come after C5, in either order.
 - **Agents**: at most 2 at a time for this track's orchestrator, sub-agents counted; the owner's parallel sessions do not count (WORKFLOW, 2026-12-22). On 2026-12-16
   the session "tests that use the cores", branch `owner/test-parallel`, owns `tools/test/**`: track C does not edit
-  it. `model: "opus"` (Opus 5.5); effort xhigh for C2, C3, C4 (the geometry and animation modules), high for C1,
-  C5, C7, C8. Cap 200k, CHECKPOINT 165k, `--self` every 8 calls, WIP per step (AGENT_RULES, owner 2026-12-16). No sub-agents are expected (nothing in the track is
+  it. `model: "sonnet"`, `effort: "medium"` for every module (owner, 2026-12-24; C1-C4 were built on Opus). Cap 200k, CHECKPOINT 165k, `--self` every 8 calls, WIP per step (AGENT_RULES, owner 2026-12-16). No sub-agents are expected (nothing in the track is
   separable content with a contract of its own); if an agent wants one, it is for tests on a written contract only.
 - Each prompt carries its `CTX-TAG:` line (AGENT_RULES). The merge diff is read by a review agent that answers in 20 lines (WORKFLOW
   "Lifecycle of a wave" step 6).
@@ -326,7 +325,8 @@ names and globs match piece paths (`*` = one path segment, `**` = any); a virtua
 sheet joint (the pieces must belong to the parent's subtree); pivots and axes are in the CAD frame, mm; a pivot may be
 a literal or a marker (`top:PIECE`, `tip:±x|±y|±z:PIECE`); `tip` = the centre of the piece's rest-pose vertices
 within 1 cm of its extreme along that axis, `tips` = the same for each connected solid of the piece,
-then split into clusters by overlapping spans (the `MuzzleTips` rule: one round mouth = one tip; corrected by C3, section 11); markers move with their piece's joint. The loader refuses an unknown
+then split into clusters by overlapping spans (the `MuzzleTips` rule: one round mouth = one tip; corrected by C3, section 11); markers move with their piece's joint. (S1) A marker may also be `at:X Y Z:JOINT`, a point already measured (mm, rest pose) that moves with JOINT
+(virtual ones too; `-` = the static hull): the light models use it, their original pieces are gone; no pivot takes it. The loader refuses an unknown
 key, joint, piece, material, glob that matches nothing, marker or driver (section 5.4), with the file and the key.
 The real `team` globs and recoil travel are tuned by C2 / C4 on screenshots and written back here.
 
@@ -769,7 +769,19 @@ acceptance: [track-C-simplify.md](track-C-simplify.md) section 5.
 - 2026-12-22, G1 part a and the simplification plan merged (fdd69e3, ac3724e). Simplification (section 0b): S1 shell per joint, S2 game bones, S3 LODs
   (replaces C7), S4 checks in RTS; L1 declarations in modelli3dRTS, only after the owner's yes. The owner said yes to two agents at once, one for G1
   part b and one for S1 (they touch different files): an exception to section 0 "each merged before the next starts".
+- 2026-12-22, S1 built: the shell tool, the marker form `at:` (3.4), a second library (`meshoptimizer`) because `manifold3d` simplifies curved parts badly;
+  numbers and what differed from the plan: track-C-simplify.md section 1b. The shipped tank is still the original: whether the light one takes its place is the owner's decision.
 - 2026-12-22, G1 part b: the test unit that fights (`--cad-test`, `test.json`, the CAD tab). Found on the way, for every model: a drawing's origin
   may be anywhere, so the game now lifts what would stand in the ground. Left to later modules: legs, tracks and turrets of a model
   without `model.json` stand still while it moves and shoots (roles: G2), and the hull has to aim for them.
 - 2026-12-22, G1 part b merged (b64ba47). Next in G1: the stage's last step, a small real `SimWorld` with the model's test unit.
+- 2026-12-22, G1 part b, last step done, so G1 is complete: `--stage NAME` ends with a simulation (rendering.md "CAD models"): the test unit drives, shoots
+  at a cube, is shot at, with health and damage written on the picture. All ten models of the library strike and are struck. Its cost, once per
+  model: 0.1-0.6 s (Debug). `--stage all` has no simulation and is unchanged: same sheet to the byte, 10.7 → 10.9 s, 1.61 → 1.59 GB. Design
+  error of its brief, corrected: shots were to start at the sim's muzzle "as in the game"; the game draws them from the drawn barrel. Found on the way:
+  the stage darkened a model at any loss of health, the game only below half of it; the stage now has the game's rule. Left to later modules: without
+  `model.json` nothing but the hull aims and no leg, wheel or track moves while the model drives (G2-G4).
+- 2026-12-27, G1 merged whole (2d0455ae), after the repairs of its review (Q1, Q2, Q9) and the port of its step 5 to Vulkan. No second full review
+  (owner, the same day).
+- 2026-12-27, S1 merged (921e36ef). The shipped tank is still the original (question S-Q2 stays open).
+- 2026-12-27, G2 merged (00be9c47): `CadRecognize` (`CadRecognize.cs`, `CadRecognize.Rules.cs`), headless `--cad-recognize` CLI and `CadRecognizeTests`. Checks against the hand-written `carro_hover/model.json` answer key (20/20 drivers exact, 9/9 virtual joints, 4/4 marker weapons, 1/1 effects, 1/1 team) and classifies all 611 joints of the 10 `cadlab/` models with 0 `Unknown` joints (all drafts validated by `CadManifest.Parse` + `Check`). Legs and spine are tagged for G3; wheels, belts, steering, suspension, torso/head/arms and fire-gated barrel spin for G4. Gate: 15 pass, 0 fail (at 9fadd7ad).

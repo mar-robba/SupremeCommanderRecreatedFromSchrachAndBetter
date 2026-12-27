@@ -17,3 +17,7 @@ __pycache__/
 
 # Heavy CAD models for the stage (tools/models/import_cad.py --all ... --dest cadlab): never in git, never in a game
 /cadlab/
+
+# Offline CAD tool (tools/models/simplify_cad.py): its Python libraries and the light models it makes from cadlab/
+/tools/models/.venv/
+/cadlight/

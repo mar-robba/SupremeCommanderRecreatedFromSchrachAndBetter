@@ -1,5 +1,6 @@
 using System.Numerics;
 using Rts.Client.Rendering;
+using Rts.Client.Rendering.Fx;
 using Rts.Client.Rendering.Scene;
 using Rts.Platform;
 using Rts.Platform.Media;
@@ -158,6 +159,48 @@ public class EffectsDrawTests
         Assert.True(empty > 24, $"{empty} of 32 corners are empty");
     });
 
+    /// <summary>With the laboratory's effects on: they need <see cref="Gfx.Vulkan"/>, which a test without a program does not set, and nothing another test left may turn them off.</summary>
+    private static void WithBooks(Action<VulkanFrame, SceneMap> body)
+    {
+        bool? cli = FxLibrary.Cli;
+        using var vulkan = new ShieldsDrawTests.OnVulkan();
+        try { FxLibrary.Cli = true; Assert.True(FxLibrary.On); OnTheMap(body); }
+        finally { FxLibrary.Cli = cli; }
+    }
+
+    private static EffectRows Page(Vector3 place, float size, float page, float heat, Vector3 army = default, bool mirrored = false)
+    {
+        var rows = new EffectRows(addsLight: false);
+        rows.Book(place, size, 0, page, new Colour(90, 90, 90, 255), FxLibrary.Current.Books.IndexOf("esplosione"), mirrored, heat, army);
+        return rows;
+    }
+
+    /// <summary>A fireball of the laboratory's book: fire while it is young, gone at its last page, the army's colour where a layer asks for it, and the other way round when mirrored.</summary>
+    [Fact]
+    public void APageOfABookBurnsAndIsGoneAtTheEnd() => WithBooks((frame, map) =>
+    {
+        Vector3 place = new(16, 16, 32);
+        Picture Seen(EffectRows? rows) => Frame(frame, map, Slanted, rows, null);
+        Picture without = Seen(null), young = Seen(Page(place, 12, 0.12f, 1));
+        Vector3 fire = At(young, Slanted, place), blue = At(Seen(Page(place, 12, 0.12f, 1, new Vector3(0.1f, 0.3f, 1))), Slanted, place);
+        Assert.True(fire.X > 180 && fire.X > fire.Z + 60, $"a young fireball: {fire}");
+        Assert.True(blue.Z > blue.X, $"with the army's colour: {blue}");
+        Vector3 cold = At(Seen(Page(place, 12, 0.12f, 0)), Slanted, place);
+        Assert.True(cold.X < fire.X - 60, $"without heat only its smoke: {cold}, with it {fire}");
+        Assert.Equal(without.Rgba, Seen(Page(place, 12, 1, 1)).Rgba);
+        Assert.NotEqual(young.Rgba, Seen(Page(place, 12, 0.12f, 1, mirrored: true)).Rgba);
+    });
+
+    /// <summary>A ball that stands on the ground is not cut off at its middle: its lower half shows before the ground.</summary>
+    [Fact]
+    public void TheGroundDoesNotCutTheFootOffABook() => WithBooks((frame, map) =>
+    {
+        Vector3 place = new(16, Ground + 0.5f, 32);
+        Picture without = Frame(frame, map, Slanted, null, null), with = Frame(frame, map, Slanted, Page(place, 12, 0.3f, 1), null);
+        Vector3 foot = place + Vector3.Transform(new Vector3(0, -1.5f, 0), Quaternion.CreateFromAxisAngle(Vector3.UnitX, -MathF.Atan2(35, 30)));
+        Assert.True(Vector3.Distance(At(with, Slanted, foot), At(without, Slanted, foot)) > 20, $"{At(with, Slanted, foot)} at its foot, the ground {At(without, Slanted, foot)}");
+    });
+
     [Fact]
     public void MoreThanTheRoomHoldsGrowsItOnceAndAllocatesNothingWarm() => OnTheMap((frame, map) =>
     {
@@ -178,7 +221,7 @@ public class EffectsDrawTests
             GameWindow.EndFrame();
             if (measured) Assert.Equal(0, bytes);
         }
-        Frame(frame, map, Slanted, null, null); // the targets of the scene come with its first frame
+        Frame(frame, map, Slanted, cover, light); // the targets of the scene and the books of the laboratory come with the first frame
         int before = frame.Device.LiveResourceCount;
         for (int i = 0; i < 4; i++) Whole(measured: false);
         Assert.Equal(before, frame.Device.LiveResourceCount);

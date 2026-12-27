@@ -106,6 +106,9 @@ frozen by the owner on 2026-11-11. Hard beats Normal about 2:1, NvN 64/96 finish
 
 ## 4. Modules
 
+> **Owner, 2026-12-24: the development of the AI is not to be done.** A9-A13 below stay as written and nobody starts them; only the owner takes the ⛔ away. What they would have given
+> to testing (every unit and ability used in a game) is now **A14, the roster check**, at the end of this section. The AI of today and its matches in the gate stay as they are.
+
 Part 1 (A1-A7) = the AI and scripted players as test instruments, and the test infrastructure: build these first,
 every other track profits. Part 2 (A8-A13) = the AI as an opponent, each module with an acceptance number fixed
 before it starts and a fixed budget (one agent, 200k, at most 3 measuring rounds that read only the matrix summary).
@@ -280,7 +283,7 @@ A module that misses its number after its budget is **reverted or merged off by 
   output under 12 lines.
 - Risks: snapshot growth (send only for the selected AI army, at 1 Hz).
 
-### A9 AI map knowledge: layered threat and influence maps, zones (M, prio 2)
+### A9 ⛔ NOT TO BE DONE (owner, 2026-12-24) — AI map knowledge: layered threat and influence maps, zones (M, prio 2)
 - Goal: the AI reasons on zones (mass clusters, chokepoints, islands) and on per-layer threat / influence maps, so
   expansion, defense and attack routes come from one structure instead of ad hoc scans.
 - Must-haves: threat layers surface / air / naval / sub + anti-air and anti-surface (fog-fair, from `AiPerception`
@@ -299,7 +302,7 @@ A module that misses its number after its budget is **reverted or merged off by 
   them, and the same `MapScore` code computes them at load for maps without; it runs after E9 (new layouts) in wave 20.
   The think-cost budget is also checked on a 4096 map (E16), with the maps at a reduced resolution there.
 
-### A10 AI decisions: engagement, retreat and siege (M, prio 1)
+### A10 ⛔ NOT TO BE DONE (owner, 2026-12-24) — AI decisions: engagement, retreat and siege (M, prio 1)
 - Goal: armies fight when the estimate says they win, pull back when they lose, and a side that leads breaks a
   fortified front, so lopsided games end.
 - Must-haves: a Lanchester-style engagement estimate (GAP3-25: square law for direct fire, linear for artillery,
@@ -316,7 +319,7 @@ A module that misses its number after its budget is **reverted or merged off by 
 - Risks: this is where (k) failed: at most 3 matrix rounds; if after them stalls are not ≤ 12/69, merge only what
   does not lose, record the result, stop.
 
-### A11 AI uses the whole roster and every ability (L → two modules A11a, A11b; prio 1)
+### A11 ⛔ NOT TO BE DONE (owner, 2026-12-24) — AI uses the whole roster and every ability (L → two modules A11a, A11b; prio 1)
 - Goal: every faction role and ability merged up to wave 12 (and track M's mechanics as they land) is used by the AI
   in the standard matrix, through small ability handlers, without losing strength.
 - Must-haves A11a (units): a data-driven unit-choice table (role → niche: anti-surface, anti-air, anti-naval, siege,
@@ -338,7 +341,7 @@ A module that misses its number after its budget is **reverted or merged off by 
 - Risks: roster spread can weaken the AI (the "UEF splits its T2/T3 mass" note in HISTORY); the niche table keeps a
   core share; merge conflicts with A10 in `AiMilitary` (run A11a in parallel with A10, A11b after A10).
 
-### A12 Personalities and difficulty multipliers (M, prio 1)
+### A12 ⛔ NOT TO BE DONE (owner, 2026-12-24) — Personalities and difficulty multipliers (M, prio 1)
 - Goal: lobby AI types Rush, Turtle, Tech, Balanced and Adaptive (picks one from the map and the opponent), each
   with Easy / Normal / Hard, plus optional AIx multipliers for resources and build rate, shown as such.
 - Must-haves: `data/ai/personalities/*.json` (config overrides + niche weights + timings: first attack, defense share,
@@ -358,7 +361,7 @@ A module that misses its number after its budget is **reverted or merged off by 
 - **Plan:** the AIx multiplier in the sim and its option are M8's (wave 16): A12 adds no second multiplier, only
   the personalities, the difficulty levels, the `Classic` preset, the label and its own rows in setup and lobby.
 
-### A13 The AI as an ally (M, prio 2)
+### A13 ⛔ NOT TO BE DONE (owner, 2026-12-24) — The AI as an ally (M, prio 2)
 - Goal: in team games an AI answers its human allies: attack / defend pings move its army, it shares overflow, it
   joins an ally's attack, and it says what it does in allies chat.
 - Must-haves: read allied `MapPing`s (`PingKind` Alert / Move / Attack, `Orders/PingCommands.cs`) as objectives
@@ -374,6 +377,36 @@ A module that misses its number after its budget is **reverted or merged off by 
 - Risks: pings come from humans in lockstep: they are commands, so deterministic; chat lines are client-side text from
   the intent channel, not sim state.
 
+### A14 Roster check: every unit proven without the AI (S, prio 1; added 2026-12-24)
+- Goal: one command that says, unit by unit, "it gets built, it moves, it shoots, it dies", and one battle with all of them. It takes the place of A11a / A11b as a test:
+  simple, without decisions, the same result every time.
+- Why (measured 2026-12-24, `coverage standard`, 7 matches, 64 s): the AI never builds 70 of the 162 blueprints that something can build (34 of 80 Cybran, 36 of 82 UEF): most of
+  T3, the big ships, the experimentals, the stations. And 10 of the scenario-only keys have never fired in any scenario (scenario.md "Library").
+- Must-haves, three small parts:
+  1. **Drill.** For every blueprint some builder can build (the list `CoverageTotals` already makes, never a list by hand: a new unit of U6-U8 enters by itself), one small flat or
+     water world: its own builder builds it with a normal build order or factory queue and the resources given; if it can move, it reaches a point; if it is armed, it destroys a weak
+     target of a layer its weapon can hit, placed inside its range; then it takes damage until it dies. Read from `SimCoverage` (built / kills / died), its position and
+     `SimInvariants`. Output: one line for each unit that fails, naming the step, and one summary line.
+  2. **Battle.** UEF against Cybran, a few of every mobile armed unit on each side, on a map with land and water, attack-move at each other for 5 game minutes. On 1 and 4 threads the
+     same hash; a save and load in the middle continues equal; its replay meets the hashes; invariants every 50 ticks (reuse what `ScenarioRunner` and `FuzzPlayer.Run` do).
+  3. **Keys.** One or two scenarios for the keys never fired: the commands CancelUpgrade, DeleteWaypoint, FactoryDequeue, FactoryRepeat, RemoveEnhancement, SetSiloAuto, the events
+     CloakActive and NovaxShot. CongestionDetour and CongestionReplan go to `ignored.txt` (`CongestionTests` covers them) if a scenario cannot make them fire. Then `scenario all`
+     **fails** on a scenario-only key that never fires; today it only prints it.
+- Commands: `Rts.Bench -- roster [uef|cybran] [--only ID]` (exit 1 = a unit failed), and one line `roster` in `check.py` `merge` and `nightly`.
+- Exceptions: `tools/coverage/roster-exceptions.txt`, `id step  # reason` (for example a unit whose weapon needs a silo). A step a unit cannot have by its data (no weapon, no speed) is
+  skipped by itself and is not an exception.
+- Owns: `tools/Rts.Bench/Roster.cs`, `src/Rts.Sim/Testing/RosterCheck*.cs`, `tests/Rts.Sim.Tests/RosterCheckTests.cs`, the exceptions file, one or two `data/scenarios/` files, a line in
+  `tools/test/check.py`. Leaves alone: `src/Rts.Sim/AI/`, the AI matrix, the lists of the coverage gate except the keys named above.
+- Depends on: A1-A4 (merged). Research: none.
+- Checks (acceptance, fixed before the start): all buildable units pass or are among **at most 10** exceptions with a reason; the battle's hashes are equal; the `roster` line takes
+  **at most 30 s**; the values of `tools/test/reference.txt` do not move; in a test, a unit whose weapon is made harmless and one whose speed is made 0 are found and named.
+- Real defects it finds: a repair of a few lines is made here with its test; the others become one line each in ROADMAP "Later". A unit is not rebalanced here.
+- Limits: it proves that units work, not that they are balanced (`duelmatrix`, `BalanceSheetTests`) nor that the game is fun to play.
+- Risks: the target of units with odd weapons (strategic missiles, torpedoes, anti-air only): choose it from the weapon's data, never unit by unit; if a family does not fit the rule, exception
+  and go on.
+
+**Plan (2026-12-24):** A14 wave 18, first; A9-A13 in no wave (⛔).
+
 **Plan:** waves (ROADMAP2 section 6): A1, A3, A2, A4 wave 13; A7, A5 wave 15; A8 wave 16; A6 wave 17; A9 wave 20;
 A10, A11a, A11b wave 21; A12, A13 wave 22. The rule for A8-A13 is an owner decision (WORKFLOW, 2026-11-16).
 
@@ -386,10 +419,10 @@ Track M modules each add their coverage events and one scenario (a rule for thos
 
 | Leftover (source line) | Still open? (evidence) | Module or "drop: why" |
 |---|---|---|
-| (k) goals unmet: stalls, finished games, tech v T1-only (HISTORY 376, AI_TUNING "Final numbers of agent (k)") | open (no AI change since, ai.md contract line) | A10 (stalls, finished), A11a (tech use) |
-| Hard on Archipelago builds few land units, drops die to home armies (HISTORY 400) | open (code unchanged since k-navy) | A11a (archipelago acceptance) |
-| "The AI doesn't use stealth/cloak/EMP deliberately yet (later)" (ai.md line 101) | open (code: 0 refs to Stealth / Cloak; "Emp" hits are `IsEmpty`) | A11b |
-| Wave 9a and gap rows G30-G33, removed 2026-11-11 (ROADMAP 361-366) | removed by the owner; **Plan:** reopened 2026-11-16, the rule is lifted (ROADMAP2 section 3) | A8-A13 |
+| (k) goals unmet: stalls, finished games, tech v T1-only (HISTORY 376, AI_TUNING "Final numbers of agent (k)") | open (no AI change since, ai.md contract line) | ⛔ A10, A11a: not to be done |
+| Hard on Archipelago builds few land units, drops die to home armies (HISTORY 400) | open (code unchanged since k-navy) | ⛔ A11a: not to be done |
+| "The AI doesn't use stealth/cloak/EMP deliberately yet (later)" (ai.md line 101) | open (code: 0 refs to Stealth / Cloak; "Emp" hits are `IsEmpty`) | ⛔ A11b: not to be done |
+| Wave 9a and gap rows G30-G33, removed 2026-11-11 (ROADMAP 361-366) | removed by the owner; **Plan:** reopened 2026-11-16; closed again by the owner on 2026-12-24 (ROADMAP2 section 3) | A8 done, ⛔ A9-A13 |
 | Fixed-seed AI tests break on any movement change (HISTORY 1557, LESSONS "I test dell'IA a seme fisso") | open (`AiReachesTech2OnFixedSeed` on seed 4 by comment) | A7 (thresholds over seeds) |
 | `AiVersusAiReachesCombat` clears the map props to pass (HISTORY 891) | open (test weakened, code) | A7 |
 | No test flags a blueprint field no code reads (LESSONS "Un valore nei blueprint che nessun codice leggeva") | open | A1 (`BlueprintFieldUseTests`) |

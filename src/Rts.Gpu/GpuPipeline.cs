@@ -17,12 +17,18 @@ public sealed class GpuShader : IEquatable<GpuShader>
         (Name, Words) = (name, MemoryMarshal.Cast<byte, uint>(spirv.ToArray()).ToArray());
     }
 
-    /// <summary>It reads parameters (GpuCommands.Push): one of its words declares a variable (OpVariable, 59) of the class PushConstant (9).</summary>
-    internal bool TakesParameters()
+    /// <summary>It reads parameters (GpuCommands.Push).</summary>
+    internal bool TakesParameters() => Declares(9); // PushConstant
+
+    /// <summary>It gives something to the next stage: of a fragment shader, a color.</summary>
+    internal bool HasOutput() => Declares(3); // Output
+
+    /// <summary>One of its words declares a variable (OpVariable, 59) of this storage class of SPIR-V.</summary>
+    private bool Declares(uint storage)
     {
-        const int Header = 5, OpVariable = 59, PushConstant = 9;
+        const int Header = 5, OpVariable = 59;
         for (int at = Header; at < Words.Length && Words[at] >> 16 > 0; at += (int)(Words[at] >> 16))
-            if ((Words[at] & 0xFFFF) == OpVariable && Words[at + 3] == PushConstant) return true;
+            if ((Words[at] & 0xFFFF) == OpVariable && Words[at + 3] == storage) return true;
         return false;
     }
 
@@ -56,7 +62,7 @@ public sealed record GpuPipeline(string Name)
     public GpuShader? Fragment { get; init; }
     public GpuShader? Compute { get; init; }
 
-    /// <summary>The format of the target it draws into; null: only depth.</summary>
+    /// <summary>The format of the target it draws into; null: only depth, and then a fragment shader that gives a color is refused.</summary>
     public GpuFormat? Color { get; init; }
 
     /// <summary>Tests and writes depth; the nearer (greater) wins.</summary>

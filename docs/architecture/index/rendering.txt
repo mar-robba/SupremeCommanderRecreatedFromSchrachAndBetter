@@ -11,13 +11,15 @@ src/Rts.Client/Rendering/Cad/CadDebug.cs: CadDebug -- (Track C, C3) The debug to
 src/Rts.Client/Rendering/Cad/CadDrivers.cs: CadAim, CadTarget, CadDrivers -- (Track C, C4) The aim solver (rendering.md "CAD models"):
 src/Rts.Client/Rendering/Cad/CadFrame.cs: CadFrame -- (Track C, C1) The CAD frame of the owner's models and its conversion to the game's model frame.
 src/Rts.Client/Rendering/Cad/CadJets.cs: CadJet, CadJetSet -- (Track C, C4) A thruster of a unit as drawn this frame:
-src/Rts.Client/Rendering/Cad/CadManifest.cs: CadPointKind{Literal Tip Tips Top}, CadPoint, CadVirtualJoint, CadDriverKind{WeaponYaw WeaponPitch WeaponRecoil Scan Hatch Sway Spin Fixed Rest Clip WeaponRaise}, CadDriver, CadDriverRule, CadManifest -- Where a point of a CAD model is:
+src/Rts.Client/Rendering/Cad/CadManifest.cs: CadPointKind{Literal Tip Tips Top At}, CadPoint, CadVirtualJoint, CadDriverKind{WeaponYaw WeaponPitch WeaponRecoil Scan Hatch Sway Spin Fixed Rest Clip WeaponRaise}, CadDriver, CadDriverRule, CadManifest -- Where a point of a CAD model is:
 src/Rts.Client/Rendering/Cad/CadMarkers.cs: CadMarker, CadMarkers -- (Track C, C3) A point of the manifest resolved on the rest pose:
 src/Rts.Client/Rendering/Cad/CadMesh.cs: CadChunkData, CadChunk, CadMesh -- (Track C, C2) One chunk of a CAD model before upload:
 src/Rts.Client/Rendering/Cad/CadMotion.cs: CadShot, CadJointMotion, CadMotion -- (Track C, C4) The latest shot of a weapon:
 src/Rts.Client/Rendering/Cad/CadMuzzles.cs: CadTip, CadMuzzles -- (Track C, C4) A barrel tip of a unit as drawn this frame:
 src/Rts.Client/Rendering/Cad/CadPose.cs: CadPose -- (Track C, C3) The pose of a CAD model at one scale:
 src/Rts.Client/Rendering/Cad/CadProxy.cs: CadProxyResult, CadProxy -- (Track C, C2) The rest-pose proxy of a CAD model:
+src/Rts.Client/Rendering/Cad/CadRecognize.Rules.cs: CadRecognize
+src/Rts.Client/Rendering/Cad/CadRecognize.cs: CadJointRole{Unknown TurretYaw RemoteYaw GunPitch MissilePitch Recoil BarrelSpin SensorYaw Hatch AntennaSway MountYaw TorsoYaw HeadYaw ArmPitch ArmElbow LegCoxa LegFemur LegKnee LegAnkle SpineYaw SpinePitch Wheel Steering Suspension GimbalYaw GimbalPitch}, CadConfidence{Low Medium High}, CadJointDecision, CadSectionDecision, CadRecognitionResult, CadComparison, CadRecognize -- (Track C, G2) The mechanical role recognized for a CAD joint (or a proposed virtual joint).
 src/Rts.Client/Rendering/Cad/CadStage.cs: StageError, CadStage -- (Track C, G1) What the user of the stage got wrong (arguments, files, ffmpeg):
 src/Rts.Client/Rendering/Cad/CadTestUnits.cs: CadTestUnits -- (Track C, G1b) A unit of the simulation made in memory from any CAD model folder, to watch the model live:
 src/Rts.Client/Rendering/Cad/CadTestValues.cs: CadTestValues -- (Track C, G1b) The test values of a CAD model:
@@ -28,9 +30,10 @@ src/Rts.Client/Rendering/Cad/JointParade.cs: JointGroup, JointParade -- Joints t
 src/Rts.Client/Rendering/Cad/KinematicSheet.cs: CadJointKind{Rotation Translation}, CadInterp{Linear Smooth}, CadJoint, CadKey, CadClipDef, KinematicSheet
 src/Rts.Client/Rendering/Cad/MotionSignals.cs: AimChannel, MotionSignals -- (Track C, G1;
 src/Rts.Client/Rendering/Cad/StageCamera.cs: StageCamera -- (Track C, G1) The stage's camera:
-src/Rts.Client/Rendering/Cad/StageGl.cs: StageView, IStagePicture, StageGl -- What one picture of the stage shows:
+src/Rts.Client/Rendering/Cad/StageFight.cs: StageFight -- (Track C, G1b) The stage's last step:
+src/Rts.Client/Rendering/Cad/StageGl.cs: StageView, StageMark, StageBox, IStagePicture, StageGl -- What one picture of the stage shows:
 src/Rts.Client/Rendering/Cad/StageModel.cs: StageModel -- (Track C, G1) One model on the stage:
-src/Rts.Client/Rendering/Cad/StageProgram.cs: StageKind{Rest Choreography Joints Together Clip}, StageStep, StageProgram, StagePlayer, StageHull
+src/Rts.Client/Rendering/Cad/StageProgram.cs: StageKind{Rest Choreography Joints Together Clip Simulation}, StageStep, StageProgram, StagePlayer, StageHull
 src/Rts.Client/Rendering/Cad/StageShader.cs: StageShader -- (Track C, G1) The stage's own shader:
 src/Rts.Client/Rendering/Cad/StageVulkan.cs: StageOnCard, StageVulkan -- (VK7) A model of the stage on the card:
 src/Rts.Client/Rendering/CinematicCamera.cs: CinematicCamera -- (V11) Cinematic camera for replays and observers (key F3, flag --cinematic):
@@ -69,6 +72,7 @@ src/Rts.Client/Rendering/EffectsRenderer.Build.cs: EffectsRenderer -- (V6) Build
 src/Rts.Client/Rendering/EffectsRenderer.Cad.cs: EffectsRenderer -- (Track C, C4) Thrusters of the hover CAD models (rendering.md "CAD models"):
 src/Rts.Client/Rendering/EffectsRenderer.Death.cs: EffectsRenderer -- (9b) Death sequences (DeathAnimator):
 src/Rts.Client/Rendering/EffectsRenderer.Fatboy.cs: EffectsRenderer -- (Owner session 2026-11-17) Fatboy effects, client only, from the snapshot:
+src/Rts.Client/Rendering/EffectsRenderer.Lab.cs: EffectsRenderer -- Weapons that use the effects of the owner's laboratory (FxLibrary, data/effects/bindings.json):
 src/Rts.Client/Rendering/EffectsRenderer.Muzzle.cs: EffectsRenderer, MuzzleMath -- Shots leave the barrel tip (docs/architecture/rendering.md "Shots leave the barrel tip").
 src/Rts.Client/Rendering/EffectsRenderer.Naval.cs: EffectsRenderer -- Naval effects:
 src/Rts.Client/Rendering/EffectsRenderer.Overcharge.cs: EffectsRenderer -- Commander visuals:
@@ -80,6 +84,9 @@ src/Rts.Client/Rendering/FogRenderer.cs: FogRenderer -- Client side of the fog o
 src/Rts.Client/Rendering/FrameProfiler.cs: FrameProfiler -- CPU time per stage of the in-game frame (laps between Begin and successive Lap calls), averaged after a warm-up, plus managed allocations per frame.
 src/Rts.Client/Rendering/FrameTimes.cs: FrameTimes -- (R1) Times of the last frames and their percentiles.
 src/Rts.Client/Rendering/FrameView.cs: FrameView -- Camera matrices of the current frame, frustum planes for culling and world-to-screen projection for icons/labels.
+src/Rts.Client/Rendering/Fx/FxEffect.cs: FxRole{Muzzle Shot Impact Explosion Beam}, FxAxis{Up Along Outward Level}, FxDice, FxParticles, FxBody, FxStrip, FxLight, FxEffect -- What an effect of the owner's effects laboratory is for (the sheet's ruolo).
+src/Rts.Client/Rendering/Fx/FxLibrary.cs: FxWeapon, FxLibrary -- The effects a weapon uses (indices into FxLibrary.Effects, -1 = the game's own recipe) and how much larger than the event they are.
+src/Rts.Client/Rendering/Fx/FxSheet.cs: FxFormatException, FxSheet -- A sheet, a book or the bindings that break their contract.
 src/Rts.Client/Rendering/GpuMemory.cs: GpuMemory -- (R1) GPU memory by owner in a measured run.
 src/Rts.Client/Rendering/GpuTimer.cs: GpuTimer -- GPU timestamps (GL_ARB_timer_query, core in GL 3.3) for FrameProfiler stages.
 src/Rts.Client/Rendering/HitboxFit.cs: HitboxFit -- (owner session 2026-12-16) The collision boxes of every unit, fitted to its drawn 3D model (combat.md "Hitboxes", rendering.md "Hitboxes from the models").
@@ -111,6 +118,7 @@ src/Rts.Client/Rendering/NukeFx.cs: NukeFx -- Strategic nuke detonation (sim Eff
 src/Rts.Client/Rendering/OrderMarkers.cs: OrderMarkers -- (7b) Draws the order-editing overlays:
 src/Rts.Client/Rendering/OrderOverlay.cs: OrderOverlay -- (I3) The order queue overlay, drawn in screen space after the 3D scene (2D pass, under the strategic icons and the HUD):
 src/Rts.Client/Rendering/ParticleInstances.cs: ParticleInstance, ParticleInstances -- One particle quad for ParticleInstances:
+src/Rts.Client/Rendering/Particles.Lab.cs: ParticleSystem -- The effects of the owner's laboratory in the particle pool (rendering.md "Effects of the laboratory").
 src/Rts.Client/Rendering/Particles.cs: PShape, PMode{Billboard Flat Streak}, PBlend{Additive Alpha Decal}, Particle, ParticleSystem -- Particle shapes understood by the particle fragment shader.
 src/Rts.Client/Rendering/PerfLog.cs: PerfLog -- --perf-log:
 src/Rts.Client/Rendering/PerfOverlay.cs: PerfOverlay -- Developer numbers under the HUD top bar, right-aligned (F8 toggles it, hidden by default since I1):

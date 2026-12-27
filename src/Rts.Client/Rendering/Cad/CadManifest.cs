@@ -14,15 +14,20 @@ public enum CadPointKind
     Tips,
     /// <summary><c>top:PIECE</c> = <c>tip:+z:PIECE</c>.</summary>
     Top,
+    /// <summary><c>at:X Y Z:JOINT</c>: a point already measured (CAD mm, rest pose) that moves with that joint; JOINT <c>-</c> = the
+    /// static hull. Only in <c>markers</c>. Written by the light models of simplify_cad.py, whose original pieces are gone.</summary>
+    At,
 }
 
-/// <summary>A point of the manifest. <see cref="Axis"/> 0/1/2 = CAD x/y/z, <see cref="Sign"/> ±1.</summary>
+/// <summary>A point of the manifest. <see cref="Axis"/> 0/1/2 = CAD x/y/z, <see cref="Sign"/> ±1.
+/// <see cref="Piece"/> is a piece path, for <see cref="CadPointKind.At"/> the joint's name ("" = the static hull).</summary>
 public readonly record struct CadPoint(CadPointKind Kind, Vector3 LiteralMm, int Axis, int Sign, string Piece)
 {
     public override string ToString() => Kind switch
     {
         CadPointKind.Literal => FormattableString.Invariant($"{LiteralMm.X} {LiteralMm.Y} {LiteralMm.Z}"),
         CadPointKind.Top => "top:" + Piece,
+        CadPointKind.At => FormattableString.Invariant($"at:{LiteralMm.X} {LiteralMm.Y} {LiteralMm.Z}:{(Piece.Length == 0 ? "-" : Piece)}"),
         _ => $"{(Kind == CadPointKind.Tips ? "tips" : "tip")}:{(Sign > 0 ? '+' : '-')}{"xyz"[Axis]}:{Piece}",
     };
 }
@@ -245,7 +250,11 @@ public sealed class CadManifest
             parentOf[v.Name] = v.Parent;
         }
         foreach (var (w, pts) in Markers)
-            foreach (var pt in pts) PieceOf(glb, pt.Piece, $"markers.w{w}");
+            foreach (var pt in pts)
+            {
+                if (pt.Kind != CadPointKind.At) PieceOf(glb, pt.Piece, $"markers.w{w}");
+                else if (pt.Piece.Length > 0 && !parentOf.ContainsKey(pt.Piece)) throw new CadFormatException(File, $"markers.w{w}", $"'{pt}': unknown joint '{pt.Piece}'");
+            }
         foreach (var (joint, rule) in Drivers)
         {
             if (!parentOf.ContainsKey(joint)) throw new CadFormatException(File, "drivers." + joint, "unknown joint");
@@ -330,7 +339,8 @@ public sealed class CadManifest
         return j;
     }
 
-    /// <summary>A point: <c>"X Y Z"</c> (mm, when allowed), <c>top:PIECE</c>, <c>tip:±x|±y|±z:PIECE</c>, <c>tips:...</c>.</summary>
+    /// <summary>A point: <c>top:PIECE</c>, <c>tip:±x|±y|±z:PIECE</c>, <c>tips:...</c>; a pivot (<paramref name="allowLiteral"/>) may be
+    /// <c>"X Y Z"</c> (mm), a marker <c>at:X Y Z:JOINT</c>.</summary>
     public static CadPoint Point(string s, string file, string where, bool allowLiteral)
     {
         if (s.StartsWith("top:", StringComparison.Ordinal))
@@ -345,7 +355,15 @@ public sealed class CadManifest
                 throw new CadFormatException(file, where, $"'{s}': tip:+x|-x|+y|-y|+z|-z:PIECE expected");
             return new CadPoint(tips ? CadPointKind.Tips : CadPointKind.Tip, default, "xyz".IndexOf(ax[1]), ax[0] == '+' ? 1 : -1, PiecePath(rest[(c + 1)..], s, file, where));
         }
-        if (!allowLiteral) throw new CadFormatException(file, where, $"'{s}': a marker is top:PIECE, tip:±axis:PIECE or tips:±axis:PIECE");
+        if (!allowLiteral)
+        {
+            int c = s.IndexOf(':', Math.Min(3, s.Length));
+            if (!s.StartsWith("at:", StringComparison.Ordinal))
+                throw new CadFormatException(file, where, $"'{s}': a marker is top:PIECE, tip:±axis:PIECE, tips:±axis:PIECE or at:X Y Z:JOINT");
+            if (c < 0 || c == s.Length - 1) throw new CadFormatException(file, where, $"'{s}': at:X Y Z:JOINT expected ('-' = the static hull)");
+            string joint = s[(c + 1)..];
+            return new CadPoint(CadPointKind.At, KinematicSheet.Triple(s[3..c], file, where, "point"), 0, 0, joint == "-" ? "" : joint);
+        }
         return new CadPoint(CadPointKind.Literal, KinematicSheet.Triple(s, file, where, "point"), 0, 0, "");
     }
 

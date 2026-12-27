@@ -69,6 +69,9 @@ public sealed class VulkanFrame : IDisposable
     /// <summary>The window shows each picture with the screen's refresh; can change at any frame.</summary>
     internal bool Vsync { set { if (_chain != null) _chain.Vsync = value; } }
 
+    /// <summary>For tests: the desktop takes the window's surface away and gives no other.</summary>
+    internal void SimulateLostWindow() => (_chain ?? throw new GpuException("--lose-window needs a window")).SimulateLoss();
+
     /// <summary>Records the passes of the frame that is open.</summary>
     public GpuCommands Commands => _commands ?? throw new GpuException("drawing outside GameWindow.BeginFrame / EndFrame");
 
@@ -122,9 +125,16 @@ public sealed class VulkanFrame : IDisposable
     {
         Finish();
         Device.EndFrame();
+        var picture = LastScreen();
+        _commands = Device.BeginFrame();
+        return picture;
+    }
+
+    /// <summary>(VK8) Between two frames: the picture the player sees.</summary>
+    public Picture LastScreen()
+    {
         byte[] pixels = Device.Read(Target);
         for (int i = 3; i < pixels.Length; i += 4) pixels[i] = 255; // a screen is not transparent
-        _commands = Device.BeginFrame();
         return new Picture(Width, Height, pixels);
     }
 

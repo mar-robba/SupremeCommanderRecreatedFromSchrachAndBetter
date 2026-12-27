@@ -22,6 +22,8 @@ public sealed class SnapshotMirror
     public long Seq { get; private set; } = -1;
     /// <summary>False until a full snapshot arrives, and after a delta that does not follow this mirror's state.</summary>
     public bool Valid { get; private set; }
+    /// <summary><see cref="SimSnapshot.ViewArmy"/> of the last applied snapshot: whose eyes these are (-1 = everything is seen).</summary>
+    public int ViewArmy { get; private set; } = -1;
     /// <summary>Bumped by every apply that changed the props (or replaced them).</summary>
     public int PropVersion { get; private set; }
     /// <summary>The last apply that changed the props replaced every one (rebuild whatever is cached over them).</summary>
@@ -94,6 +96,7 @@ public sealed class SnapshotMirror
             PropVersion++;
         }
         ApplyFog(s);
+        ViewArmy = s.ViewArmy;
         Seq = s.StreamSeq;
         Valid = true;
         return true;

@@ -18,6 +18,7 @@ public sealed class EffectsDraw : IDisposable
         public uint SolidDepth, Smoothing;
         public float Time, Hot;
         public uint LitSmoke;
+        public uint Books;
     }
 
     private const int Quad = 6; // vertices
@@ -26,6 +27,8 @@ public sealed class EffectsDraw : IDisposable
     private readonly PipelineHandle _pipeline;
     private BufferHandle _rows;
     private int _room, _count;
+    private TextureHandle? _books;
+    private bool _booksAsked;
     private readonly List<(int First, int Count, int Vertices)> _draws = new(64);
 
     public EffectsDraw(GpuDevice device)
@@ -50,6 +53,7 @@ public sealed class EffectsDraw : IDisposable
     {
         _count = 0;
         _draws.Clear();
+        if (!_booksAsked && Fx.FxLibrary.On) LoadBooks();
         int all = 0;
         foreach (EffectRows list in cover) all += list.Count;
         foreach (EffectRows list in light) all += list.Count;
@@ -60,6 +64,23 @@ public sealed class EffectsDraw : IDisposable
         foreach (EffectRows list in light) Copy(list.Rows);
         Add(first, Quad);
         OnTheGround(light);
+    }
+
+    /// <summary>The books of the owner's laboratory (<see cref="Fx.FxLibrary"/>), with the first effects of the program: 1024 x 1024 a book, 4 smaller levels.
+    /// More would mix the pages: at the last one a page is 8 texels wide, and the laboratory keeps its rim empty.</summary>
+    private void LoadBooks()
+    {
+        const int Levels = 5;
+        _booksAsked = true;
+        if (Fx.FxLibrary.Current.Atlas() is not { } atlas) return;
+        TextureHandle texture = _device.CreateTexture("scene", "effect books", atlas.Width, atlas.Height, GpuFormat.Rgba8, GpuTextureUse.Sampled, Levels);
+        ReadOnlySpan<byte> pixels = atlas.Rgba;
+        for (int level = 0, w = atlas.Width, h = atlas.Height; level < Levels; level++, w /= 2, h /= 2)
+        {
+            _device.UploadTexture(texture, pixels, level);
+            pixels = SceneMap.Halved(pixels, w, h);
+        }
+        _books = texture;
     }
 
     private void Add(int first, int vertices) { if (_count > first) _draws.Add((first, _count - first, vertices)); }
@@ -93,6 +114,7 @@ public sealed class EffectsDraw : IDisposable
         {
             View = view, Sun = sun, Lights = lights, Ground = ground, Corners = corners, SolidDepth = Lights.On && Lights.Soft ? solidDepth : 0, Smoothing = smoothing,
             Time = Atmosphere.Time, Hot = PostFx.Emissive, LitSmoke = Lights.On ? 1u : 0,
+            Books = _books is { } books ? _device.NumberOf(books) : 0,
         };
         ulong rows = commands.AddressOf(_rows);
         foreach (var (first, count, vertices) in _draws)
@@ -108,5 +130,6 @@ public sealed class EffectsDraw : IDisposable
     {
         _device.Destroy(_pipeline);
         _device.Destroy(_rows);
+        if (_books is { } books) _device.Destroy(books);
     }
 }

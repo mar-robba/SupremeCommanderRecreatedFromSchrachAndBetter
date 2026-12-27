@@ -27,6 +27,7 @@ public sealed partial class EffectsRenderer : IDisposable
     private readonly List<int> _stale = new();
     private readonly List<FakeProjectile> _fake = new();
     private int _frame;
+    private SimSnapshot? _cur; // the snapshot of the frame that is collected
     private float _fakeTimer, _fakeEventTimer;
     private int _fakeId = -1;
 
@@ -90,6 +91,7 @@ public sealed partial class EffectsRenderer : IDisposable
         var fv = FrameView.Current;
         if (!fv.SphereVisible(e.Pos, size * 6 + 4)) { if (e.Kind != EffectKind.UnitDeath) return; }
         if (SpawnNaval(e, size)) return; // torpedoes, torpedo defense, ships/subs dying on water (EffectsRenderer.Naval.cs)
+        if (SpawnLab(in e, size, _cur!)) return; // the effects of the owner's laboratory (EffectsRenderer.Lab.cs)
         switch (e.Kind)
         {
             case EffectKind.MuzzleFlash:
@@ -119,6 +121,7 @@ public sealed partial class EffectsRenderer : IDisposable
     {
         dt = GameDt(_ctx, dt);
         _frame++;
+        _cur = cur;
         var poses = _ctx.Snapshots.Poses!;
         var fv = Gfx.Vulkan ? FrameView.Current : FrameView.Capture();
         _ps.Lod = Math.Clamp(110f / MathF.Max(1f, Atmosphere.CameraDistance), 0.3f, 1f) * (_ps.Count > ParticleSystem.Capacity * 0.7f ? 0.4f : 1f) * ParticleSystem.Quality;
@@ -145,11 +148,12 @@ public sealed partial class EffectsRenderer : IDisposable
             ref var pv = ref cur.Projectiles[i];
             var pos = ShotPos(in pv, cur, alpha, out float tail); // held at the barrel tip in its first tick, then fading onto the sim path
             if ((pv.Flags & ProjectileFlags.Overcharge) != 0) { DrawOverchargeProjectile(pv.Id, pos, pv.Vel, pv.Army, fv); continue; }
-            DrawProjectile(pv.Id, pos, pv.Vel, VisualOf(pv.SourceBp, pv.WeaponIndex), pv.Army, fv, dt, tail);
+            DrawProjectile(pv.Id, pos, pv.Vel, VisualOf(pv.SourceBp, pv.WeaponIndex), pv.Army, fv, dt, tail, LabOf(pv.SourceBp, pv.WeaponIndex).Shot);
         }
         EndShots();
         // Client-side fake projectiles (debug).
-        foreach (var f in _fake) DrawProjectile(f.Id, f.Pos, f.Vel, f.Visual, f.Army, fv, dt);
+        foreach (var f in _fake) DrawProjectile(f.Id, f.Pos, f.Vel, f.Visual, f.Army, fv, dt, float.MaxValue, LabOf(f.Bp, 0).Shot);
+        FxScene.Frame(this, _ctx, dt); // --scene effects
         TeleportFrame(dt, poses, cur, alpha, fv); // Personal Teleporter charge (EffectsRenderer.Teleport.cs)
         BeamsFrame(dt, poses, cur, alpha, fv); // (12b-2) station work beams, Kennel drones, weapon beams (EffectsRenderer.Beams.cs)
         FatboyFrame(dt, poses, cur, prev, alpha, fv); // (owner session) Fatboy build beams and stack smoke (EffectsRenderer.Fatboy.cs)
@@ -160,6 +164,7 @@ public sealed partial class EffectsRenderer : IDisposable
         _stale.Clear();
         foreach (var (id, t) in _trails) if (t.frame != _frame) _stale.Add(id);
         foreach (var id in _stale) _trails.Remove(id);
+        ForgetLabTrails();
         FrameProfiler.Sub("fx:proj");
 
         _ps.Additive.Begin();
@@ -213,7 +218,8 @@ public sealed partial class EffectsRenderer : IDisposable
     }
 
     /// <param name="tail">Longest streak behind the shot (a fresh shot at the barrel tip: EffectsRenderer.Muzzle.cs).</param>
-    private void DrawProjectile(int id, Vector3 pos, Vector3 vel, string visual, int army, FrameView fv, float dt, float tail = float.MaxValue)
+    /// <param name="lab">The laboratory's effect that draws it instead (-1 = none).</param>
+    private void DrawProjectile(int id, Vector3 pos, Vector3 vel, string visual, int army, FrameView fv, float dt, float tail, int lab)
     {
         float speed = vel.Length();
         var dir = speed > 1e-3f ? vel / speed : Vector3.UnitY;
@@ -222,6 +228,12 @@ public sealed partial class EffectsRenderer : IDisposable
         var cam = fv.CamPos;
         // Keep projectiles visible when zoomed out.
         float zs = Math.Clamp(Atmosphere.CameraDistance / 90f, 1f, 3f);
+        if (lab >= 0)
+        {
+            DrawLabShot(lab, id, pos, dir, army, fv, zs, tail);
+            if (visual == "missile") _ribbons.Missile(id, pos);
+            return;
+        }
         switch (visual)
         {
             case "laser":

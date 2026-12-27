@@ -3637,6 +3637,36 @@ same as main's. Never tried: mouse in the CAD tab, a sandbox restart, heavy mode
 **Try it:** a fight: `dotnet run --project src/Rts.Client -- --sandbox --cad-dir cadlab --cad-test all` → F9, CAD tab. The stage: `dotnet run --project src/Rts.Client -- --stage zampa,torretta_binata,carro_hover` (models from `cadlab/`, gitignored:
 plan section 3.5). In a game: `dotnet run --project src/Rts.Client -- --sandbox` → CAD tab, or `--model-swap
 uef_t2_amphibious_tank=cad:carro_hover --scene studio:uef_t2_amphibious_tank --screenshot screenshots/cad/studio.png`.
+- 2026-12-27: module G1 complete and merged (2d0455ae): the simulation on the stage. After one review, the repair of three points (Q1: shots after a
+  jump in time; Q2: the tick of the flash; Q9: why only the cube lights up) and the port of the step to Vulkan; the gate then found the stage's
+  shader structure named unlike its C# twin (17caf74f). Gate: 15 pass, 0 fail.
+- 2026-12-27: module S1 (the shell tool) merged (921e36ef). After one review only the repairs of the serious defects were verified: overwriting another
+  source folder, pieces or materials vanishing, zero-area triangles; minor defects of that check are left (the Python check skips the rules of
+  `CadManifest.Parse`). The light tank seen on the stage beside the original: 32,504 triangles against 739,500, no difference to the eye. Gate: 15 pass, 0 fail.
+- 2026-12-27: module G2 (joint-role recognition) merged (00be9c47). `CadRecognize` (`CadRecognize.cs`, `CadRecognize.Rules.cs`) and the headless
+  `--cad-recognize` CLI classify every joint and draft a validated `model.json`; `FindTeamCandidates` and `FindThrusterGlob` were fixed so drafted globs do not
+  match unrelated pieces (9a7f0850, regression test `TeamAndThrusterGlobsAvoidUnrelatedPieces`). All 611 joints of the 10 `cadlab/` models classify with 0 `Unknown`;
+  against `carro_hover/model.json`: 20/20 drivers exact, 9/9 virtual joints, 4/4 weapon markers, 1/1 effects, 1/1 team; stage checked on `torretta_binata` and `minigun`.
+  Gate: 15 pass, 0 fail (sim 1006, client 1641, gpu 94, net 51) at 9fadd7ad.
+
+### Sessione straordinaria del proprietario, 2026-12-25: the owner's laboratory of effects in the game (branch `owner/fx-lab`)
+**Asked** (owner, in Italian): "nello stesso paradigma degli altri laboratori istituiscine uno nuovo per gli effetti speciali (spari,
+esplosioni, laser, etc) con il proprio porting nel gioco"; then, with the branch ready, "implementa quelli che hai già fatto nel gioco".
+
+**Done** (rendering.md "Effects of the laboratory"): 23 effects and 3 books of simulated fire and smoke, written in the laboratory
+(modelli3dRTS/effetti-speciali, its own repository), come in by `tools/effects/import_fx.py`; `data/effects/bindings.json` says which weapon,
+explosion or death uses which. Vulkan, Medium and up; `--labfx on|off`. Not taken over: nukes, strategic missiles, building, naval,
+Overcharge, the teleporter.
+
+**Found on the way:** the heat of the army's colour was drawn white in the game (`FxParticles.Birth` mixed it by the layer's `Army`, 0 there),
+and `FxGoldenTests` did not look at that colour: both repaired. Two tests of a book passed no book at all, because `FxLibrary.On` needs `Gfx.Vulkan`.
+
+**Cost** (Release, 1920x1080, `--scene crowd:fight`, about 4,600 units, `--fixed-clock --novsync`, three runs each, in turn): a frame 12.2 -> 12.7 ms,
+the processor 6.3 -> 7.3 ms (nearly all in fx:build), the card 10.5 -> 10.8 ms; the longest frame is the same (42-49 ms off, 46-47 ms on).
+
+**Not checked:** a long match, the stored thumbnails on Vulkan (they are OpenGL's), the first load on a slow disk.
+
+**Try it:** `dotnet run --project src/Rts.Client -- --scene effects` (`:NAME` for one), or `--scene crowd:fight --labfx on`, then `off`.
 
 ## Wave 17 of Roadmap 2: units at FAF numbers, builder look, crowds, top bar (started 2026-12-02)
 The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 17"; each module's brief is its section in `docs/roadmap2/track-*.md`
@@ -4501,6 +4531,32 @@ compared for every kind of unit. OpenGL's reference run: no difference that was 
 **Numbers** (integrated card, 1080p, Release, under load, from gpu.md): 16,000 units cost the processor 0.29 to 0.44 ms a frame; the card 6.9 to 7.7 ms with 14,244 in view, 3.6 to 4.1 with 2,402, 1.9 to 2.1 with
 120 near. A pattern's number that went from corner to pixel as a float came out as another texture on thin triangles; the repair (`flat`, a fifth place) made "world" about 17 % longer with all in view.
 
+### (VK8, the switch) Vulkan is the game's normal engine — report (merged 2026-12-24, 94c9eaa4)
+Part of VK8 (its sound was merged before): two agent runs on Opus, stopped by the owner before the long tests. 38 files, +291 -100, tests and docs included.
+**By the owner's word it went in without a review and without the merge gate** (WORKFLOW "Owner decisions"). The four suites were green on the branch alone (67e4c9ed); of its join with R5 (b) only the build was tried.
+**What was never tested, to be done in future:** [track R](roadmap2/track-R-render-core.md), VK8 "Not tested yet".
+
+**What changes.** The game starts on Vulkan; `--gfx gl` brings OpenGL back. A card without Vulkan 1.3 gets one message that names `--gfx gl`, never OpenGL by itself. F12 writes its picture on Vulkan too: the first free
+`screenshotNNN.png`, never over an older one (OpenGL counts from 000 in each run). `perf.py` has `vk-demo` and `vk-crowd5k`; rows of the two engines are never compared.
+**Repaired on the way** (lines gone from ROADMAP): old wrecks that glowed and sank again after a full snapshot; a wreck beside its dying unit after 4,096 of them; a pipeline whose color format was forgotten; a window
+surface lost in mid-game; three checks that could pass without checking (`gfx_options.py`, `UiGallery`, the amount of particles).
+
+### (R5 b) Moving parts on Vulkan — report (merged 2026-12-24, 4ae26fe3)
+Eighteenth module of track R. Six agent runs, all on Opus; one review (merge, nothing before it). 40 files, +1,145 -130, tests and docs included.
+Merge gate on 45afbe4c in 14:10 minutes: 15 lines green (1,547 client, 1,006 sim, 94 gpu, 51 net tests; soak, replays, scenarios, coverage).
+
+**What works on `--gfx vk`.** Units near the camera (110 map units, as on OpenGL) move their parts: legs, barrels (pitch and recoil), rotors, treads, pistons, the arms of factories. The Salem walks ashore on its own legs.
+Shots, flashes and beams leave the barrel as it is drawn. With this, all the game draws is on Vulkan but one thing: units with a jointed CAD model (`cad:NAME`, only in the sandbox): written, not tried, stopped by the owner (`owner/cad-vk`).
+How and why: gpu.md "Moving parts", "A ship that walks ashore", "Barrel tips".
+**Try it:** `dotnet run -c Release --project src/Rts.Client -- --gfx vk --demo --nofog`; `--gfx vk --scene units8a:salem`. `--perf-log` ends with "moving parts N".
+
+**Different from OpenGL on purpose.** The barrel's tip slides back with the barrel; a shot's light comes in the shot's own frame (one later on OpenGL); the Salem has its legs at every distance.
+Cybran's lamps are red, the faction's palette (OpenGL: amber or green).
+
+**Checked.** Rows of the parts against the rules of OpenGL's rig (`UnitRig`), number by number; each new test seen red once with a fault made on purpose; pictures beside OpenGL's. OpenGL's reference run: 246 pictures, six differ, no harm (four menus by the version text in the corner, `cybran_lineup_far` by the Salem's icon some pixels higher, `studio_factory_5` by one pixel).
+**Found by the whole suite, repaired before the review.** A walker's feet asked for the ground through a function made anew for each unit in each frame: 464 bytes a frame. `GamesInARowTests` saw it.
+**What stays open.** A Salem that dies ashore begins its wreck 1.7 map units under the hull (OpenGL too); the flash comes up to 0.1 s before the recoil (both engines); `--perf-log`'s "unit tris" says 0 on Vulkan. Lines in ROADMAP.
+
 ### (VK7 b, VK8 sound) Tools and every option on Vulkan, sound through SDL3 — report (merged 2026-12-24, c7cff5b9)
 Second half of VK7 and the sound of VK8, joined in one tree and merged together. Six agent runs for VK7 (b), two for the sound, all on Opus; one review each (merge, nothing before it). About 2,080 lines added in 63 files, tests and docs included.
 Merge gate on 4aec998b in 9:24 minutes: 15 lines green (Client 1,538, Gpu 94, Sim 1,006, Net 51).
@@ -4513,11 +4569,12 @@ How and why: rendering.md "CAD models", gpu.md "How to write a pass", audio.md, 
 **Different from OpenGL on purpose.** The stage's grid lines are finer and its flash is a disc; units in gallery and studio have shadow and lamps where OpenGL's are weaker. `--postfx off|low`, `--strata off`, `--watersky off` change less: one look by design.
 
 **Checked.** The reference pictures of menu, unit database, naval scene, low sun and studio taken twice on Vulkan: 0 different pixels. The stage's window on a screen without a monitor: mouse, wheel, keys and a new size right.
+OpenGL's whole reference run after the merge, against the run before it: of 246 pictures 6 differ (four by the version text of the menu, two by one pixel, both known), no harm.
 Sound: 29 s of battle music equal, sample by sample, what `--audio-dump` writes at the door's level; 221 s of battle without a hole; six games in a row; the Windows package starts under Wine.
 **Found by the whole suite, repaired before the gate.** Four shadow tests were red: a test that lowered the sun left it low for the tests after it (`--sun-elevation` holds for the whole process; `TerrainRenderer.SetSunElevation(null)` gives the biome's sun back).
 **Known issues.** The studio shows only empty ground for a CAD model with joints on Vulkan, and `--anim off` does nothing there yet: both wait for R5 (b). The menu at 1280x720 with interface scale 1.5 loses its title and first rows, on both engines.
 One callback of 13 ms while the bank loads (7 to 8 with raylib): a click is possible while a game loads. A sound wholly at one side is 3.25 dB quieter than on raylib's old path (the `Mixer`'s law since AUDIO, older than this module).
-Nobody has heard the new path on real loudspeakers yet.
+Heard by the owner: "il suono va bene" (2026-12-24, told to the session that watches the orchestrator).
 
 ### (R6, VK7 a wrecks, R5 a, VK6 c) Strategic zoom, wrecks, special looks and what is near the water, on Vulkan — report (merged 2026-12-24, 02940248)
 Twelfth to fifteenth module of track R, joined in one tree and merged together. Five agent runs for R6, four for the wrecks, seven for R5 (a), three for VK6 (c), three for the join, all on Opus; one review each. 100 files, +4,195 -273.
@@ -4535,7 +4592,7 @@ crooked; stealth fields are true circles; who stands deep under water has a fain
 **What the reviews found, repaired before the merge.** Radar contacts with no unit and no last-seen structure ended the game (R6); the commander was gone for up to 0.1 s at the end of its arrival, at every start of a game (R5 a).
 
 **Checked.** Every new test was seen red once with a fault made on purpose. OpenGL's whole reference run after the merge: of the 211 pictures taken before the join too, 6 differ (four by the version text of the menu, two by one pixel); the other 49 were compared with `reference-r1`: at most 0.2 % of the pixels, the two that differ most looked at, no harm.
-**Numbers.** Bars with the option "always", 16,000 units: 1.4 to 1.6 ms of the processor a frame in 2D calls, about 0.2 on the card's path (another load: an upper bound). The rest is not timed yet, nor what "world" wins since the ground reads fewer layers.
+**Numbers.** Bars with the option "always", 16,000 units: 1.4 to 1.6 ms of the processor a frame in 2D calls, about 0.2 on the card's path (another load: an upper bound). Timed after the merge on a quiet machine (2026-12-24, 22:14): the ground that reads fewer layers takes the card's frame from 7.6 to 5.2 ms near the ground and from 5.4 to 4.95 at 200 (archipelago; OpenGL 6.8 and 5.75). Crowds of 16,000 on both engines: track R, 1.5.
 
 ### (VK7 a) Trees and rocks on Vulkan — report (merged 2026-12-24, d2545c11)
 Eleventh module of track R, first half of VK7 (a); the wrecks are the second and not begun. Six agent runs on Opus and one review (merge). 25 files, +1,272 -22. Merge gate on b234ed58 (one gate for this and R4) in 11:15: 15 lines green (1,458 client tests, 94 of the card).
