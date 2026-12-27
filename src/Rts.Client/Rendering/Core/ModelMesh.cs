@@ -99,6 +99,7 @@ public sealed class ModelMesh
         row.Detail = UnitMaterials.DetailScale(MathF.Max(MathF.Max(size.X, size.Y), MathF.Max(size.Z, 0.1f)));
         row.Style = (uint)UnitMaterials.StyleOf(blueprint.Faction, UnitModels.DrawnShape(blueprint));
         row.Kind = (uint)PoseRules.KindOf(blueprint);
+        row.Clean = 1;
         (row.Middle, row.Radius) = mesh.Sphere([]);
         float up = cad.Pose.Root.Translation.Y;
         (row.MinY, row.MaxY) = (mesh._vertices.Min(v => v.Y) + up, mesh._vertices.Max(v => v.Y) + up);

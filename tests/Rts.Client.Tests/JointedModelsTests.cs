@@ -64,6 +64,7 @@ public class JointedModelsTests
             Assert.Empty(cad.Kept);
             Assert.Equal((1u, (uint)asset.Nodes.Length, (uint)cad.Triangles * 3), (mesh.Row.LevelCount, mesh.Row.BoneCount, mesh.Row.Levels[0].IndexCount));
             Assert.Equal(mesh.Vertices.Length, mesh.Skins.Length);
+            Assert.Equal(1u, mesh.Row.Clean); // gl puts no dirt on a CAD model
             int at = 0, index = 0;
             foreach (var (node, vertices, first, triangles) in wanted)
             {
