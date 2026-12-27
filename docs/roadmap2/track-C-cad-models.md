@@ -783,3 +783,4 @@ acceptance: [track-C-simplify.md](track-C-simplify.md) section 5.
   `model.json` nothing but the hull aims and no leg, wheel or track moves while the model drives (G2-G4).
 - 2026-12-27, G1 merged whole (2d0455ae), after the repairs of its review (Q1, Q2, Q9) and the port of its step 5 to Vulkan. No second full review
   (owner, the same day).
+- 2026-12-27, S1 merged (921e36ef). The shipped tank is still the original (question S-Q2 stays open).
