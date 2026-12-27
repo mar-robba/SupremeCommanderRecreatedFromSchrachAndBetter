@@ -20,8 +20,10 @@ public sealed class CadLegDef
     public float RestDrop;
     /// <summary>Conservative horizontal reach around <see cref="FootRest"/> inside the chain's limits (game units).</summary>
     public float Reach;
-    /// <summary>Maximum half-stride along the travel direction (game units), measured with the IK solver.</summary>
+    /// <summary>Half the stride along the travel direction (game units), measured with the IK solver.</summary>
     public float MaxHalfStride;
+    /// <summary>Half the stride forward and sideways in the parent's frame (game units), 0 where the chain cannot move that way.</summary>
+    public float HalfStrideZ, HalfStrideX;
     /// <summary>Recommended swing clearance height above ground (game units).</summary>
     public float StepLift;
     /// <summary>Side relative to the straightened parent segment: +1 left (+X), -1 right (-X), 0 centred.</summary>
@@ -107,6 +109,8 @@ public sealed class CadLocomotionRig
     public readonly float CycleDistance;
     /// <summary>Maximum distance of any leg hip from the body origin in the XZ plane (game units).</summary>
     public readonly float MaxHipRadius;
+    /// <summary>Node → it is a leg joint or hangs from one: posed after the gait, which needs the matrices of all the others.</summary>
+    public readonly bool[] AfterLegs;
     /// <summary>Straightened-pose matrices for every node (model frame, computed once at load).</summary>
     public readonly Matrix4x4[] StraightWorld;
     /// <summary>Joint values for the straightened pose (degrees / mm).</summary>
@@ -156,6 +160,7 @@ public sealed class CadLocomotionRig
             foreach (int n in legs[i].Nodes) LegOfNode[n] = i;
         }
         for (int i = 0; i < spine.Length; i++) SpineAtNode[spine[i].Node] = i;
+        AfterLegs = new bool[nodeCount];
     }
 
     /// <summary>Builds the rig for <paramref name="pose"/>, or returns <c>null</c> when the model has no usable legs or spine.</summary>
@@ -165,7 +170,7 @@ public sealed class CadLocomotionRig
         var warnings = new List<string>();
         var nodes = a.Nodes;
         int nCount = nodes.Length;
-        if (nCount <= 1) return null;
+        if (nCount <= 1 || a.Glb == null) return null; // no geometry (a test asset): nothing to walk on
 
         var rawLegs = new List<int[]>();
         var rawSpine = new List<(int Node, CadJointRole Role)>();
@@ -241,9 +246,11 @@ public sealed class CadLocomotionRig
         maxHipR = MathF.Max(maxHipR, avgLen * 0.5f);
 
         LogWarnings(a.Name, warnings, logWarnings);
-        return new CadLocomotionRig(
+        var rig = new CadLocomotionRig(
             legs.ToArray(), spineDefs, spineChains, nCount, groundY, avgLen, duty, cycleDist, maxHipR,
             straightWorld, straightValues, warnings.ToArray(), sw.Elapsed.TotalMilliseconds);
+        for (int n = 1; n < nCount; n++) rig.AfterLegs[n] = rig.LegOfNode[n] >= 0 || rig.AfterLegs[nodes[n].Parent];
+        return rig;
     }
 
     private static void LogWarnings(string name, List<string> warnings, bool log)
@@ -567,6 +574,8 @@ public sealed class CadLocomotionRig
         def.Reach = MathF.Max(primary * 0.90f, linkLen * 0.08f);
         // Half-stride along forward (+Z) axis when the leg can move in Z; otherwise fall back to X so planar legs still step.
         float strideSource = zSym >= 0.04f * linkLen ? zSym : primary;
+        def.HalfStrideZ = zSym * 0.80f;
+        def.HalfStrideX = xSym * 0.80f;
         def.MaxHalfStride = MathF.Max(strideSource * 0.80f, linkLen * 0.04f);
         return def;
     }

@@ -167,7 +167,7 @@ public class CadLocomotionRigTests
 /// <summary>Shared synthetic walking-model builder for G3 tests (1, 2, 4, 6 and 42 legs; 3- and 4-joint legs; with/without spine).</summary>
 internal static class LegTestModels
 {
-    public static GlbModel BuildLegs(int pairCount, int jointsPerLeg, bool withSpine, out KinematicSheet sheet, bool singleLegOnly = false)
+    public static GlbModel BuildLegs(int pairCount, int jointsPerLeg, bool withSpine, out KinematicSheet sheet, bool singleLegOnly = false, bool biped = true)
     {
         var pieces = new List<GlbPiece>();
         var lines = new List<string> { "# synthetic walker" };
@@ -211,6 +211,7 @@ internal static class LegTestModels
             }
         }
 
+        // A leg with no coxa moves in one plane only: it must be the plane it walks in (pitch about the lateral axis, a biped's leg).
         // Legs: each leg reaches downward to CAD z = 0 (model Y = 0).
         int actualPairs = singleLegOnly ? 1 : pairCount;
         for (int p = 0; p < actualPairs; p++)
@@ -262,6 +263,26 @@ internal static class LegTestModels
                 float aZ = 0.25f;
                 float xSign = s;
 
+                if (jointsPerLeg == 3 && biped)
+                {
+                    float y = 0.5f * s;
+                    (string Name, float X, float Z, float Home, float Min, float Max)[] chain =
+                        [($"{prefix}_j0", px, 1.1f, 0, -65, 65), ($"{prefix}_j1", px + 0.45f, 0.7f, -90, -150, 0), ($"{prefix}_j2", px - 0.15f, 0.3f, 0, -90, 90)];
+                    for (int i = 0; i < chain.Length; i++)
+                    {
+                        var c = chain[i];
+                        var (ex, ez) = i < chain.Length - 1 ? (chain[i + 1].X, chain[i + 1].Z) : (px, 0f);
+                        lines.Add(FormattableString.Invariant($"giunto\t{c.Name}\t{prev}\trotazione\t{c.X * 1000:0.#} {y * 1000:0.#} {c.Z * 1000:0.#}\t0 {s:0.#} 0\t{c.Home}\t{c.Min}\t{c.Max}"));
+                        pieces.Add(BoxPiece(pi, "corazza", $"{prefix}/seg{i}",
+                            new Vector3(MathF.Min(c.X, ex) - 0.05f, y - 0.06f, i == 2 ? 0f : MathF.Min(c.Z, ez)),
+                            new Vector3(MathF.Max(c.X, ex) + 0.05f, y + 0.06f, MathF.Max(c.Z, ez) + 0.05f)));
+                        lines.Add($"pezzo\t{pi}\t{c.Name}");
+                        pi++;
+                        prev = c.Name;
+                    }
+                    continue;
+                }
+
                 string jF = $"{prefix}_j{start}";
                 lines.Add(FormattableString.Invariant($"giunto\t{jF}\t{prev}\trotazione\t{px * 1000:0.#} {fY * 1000:0.#} {fZ * 1000:0.#}\t{xSign:0.#} 0 0\t0\t-65\t65"));
                 pieces.Add(BoxPiece(pi, "corazza", $"{prefix}/femur",
@@ -295,11 +316,11 @@ internal static class LegTestModels
         return new GlbModel { File = "syn.glb", Root = CadFrame.ExpectedRoot, Pieces = pieces.ToArray() };
     }
 
-    public static CadAsset CreateAsset(string name, int legCount, int jointsPerLeg, bool withSpine, bool explicitManifest = false)
+    public static CadAsset CreateAsset(string name, int legCount, int jointsPerLeg, bool withSpine, bool explicitManifest = false, bool biped = true)
     {
         bool single = legCount == 1;
         int pairs = single ? 1 : legCount / 2;
-        var glb = BuildLegs(pairs, jointsPerLeg, withSpine, out var sheet, singleLegOnly: single);
+        var glb = BuildLegs(pairs, jointsPerLeg, withSpine, out var sheet, singleLegOnly: single, biped: biped);
         var manifest = CadManifest.Default(name, glb, sheet, out _);
         manifest.FallbackShape = "tank";
         if (explicitManifest)

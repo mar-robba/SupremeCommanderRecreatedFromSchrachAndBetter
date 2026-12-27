@@ -14,7 +14,7 @@ public class CadLegSolverTests
     [Fact]
     public void JacobianMatchesFiniteDifferencesOnTiltedFourJointLeg()
     {
-        var asset = LegTestModels.CreateAsset("jac", 1, 4, false, explicitManifest: true);
+        var asset = LegTestModels.CreateAsset("jac", 1, 4, false, explicitManifest: true, biped: false);
         var pose = new CadPose(asset, 1.0f);
         var leg = pose.Locomotion!.Legs[0];
         float[] q = leg.Nodes.Select(n => asset.Nodes[n].Rest).ToArray();
@@ -54,7 +54,7 @@ public class CadLegSolverTests
     [InlineData(4)]
     public void SolverConvergesWithinLimitsAndAllocatesZeroBytes(int joints)
     {
-        var asset = LegTestModels.CreateAsset($"ik_{joints}", 1, joints, false, explicitManifest: true);
+        var asset = LegTestModels.CreateAsset($"ik_{joints}", 1, joints, false, explicitManifest: true, biped: false);
         var pose = new CadPose(asset, 1.0f);
         var leg = pose.Locomotion!.Legs[0];
         float[] q = leg.Nodes.Select(n => asset.Nodes[n].Rest).ToArray();

@@ -10,8 +10,11 @@ src/Rts.Client/Rendering/Cad/CadClip.cs: CadClip -- (Track C, C3) A clip of the 
 src/Rts.Client/Rendering/Cad/CadDebug.cs: CadDebug -- (Track C, C3) The debug tools of the jointed CAD models (rendering.md "CAD models"):
 src/Rts.Client/Rendering/Cad/CadDrivers.cs: CadAim, CadTarget, CadDrivers -- (Track C, C4) The aim solver (rendering.md "CAD models"):
 src/Rts.Client/Rendering/Cad/CadFrame.cs: CadFrame -- (Track C, C1) The CAD frame of the owner's models and its conversion to the game's model frame.
+src/Rts.Client/Rendering/Cad/CadGait.cs: CadLegState, CadLocomotionState, CadGait -- (Track C, G3) One leg of one unit between two frames (world frame).
 src/Rts.Client/Rendering/Cad/CadJets.cs: CadJet, CadJetSet -- (Track C, C4) A thruster of a unit as drawn this frame:
-src/Rts.Client/Rendering/Cad/CadManifest.cs: CadPointKind{Literal Tip Tips Top At}, CadPoint, CadVirtualJoint, CadDriverKind{WeaponYaw WeaponPitch WeaponRecoil Scan Hatch Sway Spin Fixed Rest Clip WeaponRaise}, CadDriver, CadDriverRule, CadManifest -- Where a point of a CAD model is:
+src/Rts.Client/Rendering/Cad/CadLegSolver.cs: CadLegSolver -- (Track C, G3) General zero-allocation inverse kinematics solver for a 3–5 joint leg chain with arbitrary (including tilted) axes and hard joint limits.
+src/Rts.Client/Rendering/Cad/CadLocomotion.cs: CadLegDef, CadSpineJointDef, CadSpineChainDef, CadLocomotionRig -- (Track C, G3) One leg chain measured once from a model's glb and roles, at a given scale (model frame).
+src/Rts.Client/Rendering/Cad/CadManifest.cs: CadPointKind{Literal Tip Tips Top At}, CadPoint, CadVirtualJoint, CadDriverKind{WeaponYaw WeaponPitch WeaponRecoil Scan Hatch Sway Spin Fixed Rest Clip WeaponRaise}, CadDriver, CadDriverRule, CadLocomotionManifest, CadManifest -- Where a point of a CAD model is:
 src/Rts.Client/Rendering/Cad/CadMarkers.cs: CadMarker, CadMarkers -- (Track C, C3) A point of the manifest resolved on the rest pose:
 src/Rts.Client/Rendering/Cad/CadMesh.cs: CadChunkData, CadChunk, CadMesh -- (Track C, C2) One chunk of a CAD model before upload:
 src/Rts.Client/Rendering/Cad/CadMotion.cs: CadShot, CadJointMotion, CadMotion -- (Track C, C4) The latest shot of a weapon:
