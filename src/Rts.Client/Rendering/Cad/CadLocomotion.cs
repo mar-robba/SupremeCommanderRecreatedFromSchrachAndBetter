@@ -105,8 +105,16 @@ public sealed class CadLocomotionRig
     public readonly float AvgLegLength;
     /// <summary>Stance share of the gait cycle (0..1).</summary>
     public readonly float Duty;
+    /// <summary>Where the cycle waits while the body stands: from here the longest wait of a foot for its first step is the
+    /// shortest, so no leg is left far behind when the body sets off.</summary>
+    public float StartCycle { get; private set; }
     /// <summary>Body travel per full gait cycle (game units).</summary>
     public readonly float CycleDistance;
+    /// <summary>Most gait cycles a second its legs can follow under <see cref="CadGait.MaxJointRateDegPerSec"/> (measured with the
+    /// solver along every way each leg can stride). The gait never runs faster; 0 = no legs.</summary>
+    public float MaxCycleRate { get; private set; }
+    /// <summary>The fastest straight walk with no foot sliding (game units a second). Above it the planted feet slip by the excess.</summary>
+    public float MaxWalkSpeed { get; private set; }
     /// <summary>Maximum distance of any leg hip from the body origin in the XZ plane (game units).</summary>
     public readonly float MaxHipRadius;
     /// <summary>Node → it is a leg joint or hangs from one: posed after the gait, which needs the matrices of all the others.</summary>
@@ -250,7 +258,93 @@ public sealed class CadLocomotionRig
             legs.ToArray(), spineDefs, spineChains, nCount, groundY, avgLen, duty, cycleDist, maxHipR,
             straightWorld, straightValues, warnings.ToArray(), sw.Elapsed.TotalMilliseconds);
         for (int n = 1; n < nCount; n++) rig.AfterLegs[n] = rig.LegOfNode[n] >= 0 || rig.AfterLegs[nodes[n].Parent];
+        if (rig.Legs.Length > 0)
+        {
+            rig.StartCycle = BestStart(rig.Legs, duty);
+            rig.MeasureTopSpeed(pose);
+            if (logWarnings)
+                Console.WriteLine(FormattableString.Invariant(
+                    $"cad: locomotion '{a.Name}': max walk speed {rig.MaxWalkSpeed:0.00} units/s ({rig.MaxWalkSpeed / rig.AvgLegLength:0.00} leg lengths/s)"));
+        }
         return rig;
+    }
+
+    private static float BestStart(CadLegDef[] legs, float duty)
+    {
+        const int steps = 200;
+        float best = 0f, bestWait = float.MaxValue, swing = 1f - duty;
+        for (int k = 0; k < steps; k++)
+        {
+            float c = k / (float)steps, longest = 0f, sum = 0f;
+            foreach (var leg in legs)
+            {
+                float p = c + leg.PhaseOffset;
+                p -= MathF.Floor(p);
+                // a turn that began a little ago is taken at once (from the ground, with what is left of it); a later one is lost until next cycle
+                float wait = p < duty ? duty - p : p < duty + 0.4f * swing ? 0f : 1f - p + duty;
+                longest = MathF.Max(longest, wait);
+                sum += wait;
+            }
+            float cost = longest + 0.01f * sum / legs.Length;
+            if (cost < bestWait) (best, bestWait) = (c, cost);
+        }
+        return best;
+    }
+
+    /// <summary>Share of the joint rate cap a straight walk may use: the rest is for turning, slopes and a late step.</summary>
+    public const float RateShare = 0.75f;
+    private const int PathSamples = 24;
+
+    /// <summary>Walks every leg through one cycle in its parent's frame, along each way it can stride, and finds how much the fastest
+    /// joint turns per cycle: that and the rate cap give the cycle rate the legs can follow.</summary>
+    private void MeasureTopSpeed(CadPose pose)
+    {
+        float worst = 1e-3f, stride = float.MaxValue;
+        foreach (var leg in Legs)
+        {
+            float floor = CadGait.MinHalfStrideShare * leg.LinkLength;
+            // forward where the leg can, sideways for a leg that only moves that way
+            stride = MathF.Min(stride, 2f * (leg.HalfStrideZ >= floor ? leg.HalfStrideZ : MathF.Max(leg.HalfStrideX, floor)));
+            if (leg.HalfStrideZ >= floor)
+                worst = MathF.Max(worst, MathF.Max(TurnPerCycle(pose, leg, Vector3.UnitZ, leg.HalfStrideZ),
+                    TurnPerCycle(pose, leg, -Vector3.UnitZ, leg.HalfStrideZ)));
+            if (leg.HalfStrideX >= floor)
+                worst = MathF.Max(worst, MathF.Max(TurnPerCycle(pose, leg, Vector3.UnitX, leg.HalfStrideX),
+                    TurnPerCycle(pose, leg, -Vector3.UnitX, leg.HalfStrideX)));
+        }
+        MaxCycleRate = RateShare * CadGait.MaxJointRateDegPerSec / worst;
+        MaxWalkSpeed = MaxCycleRate * stride / Duty;
+    }
+
+    /// <summary>The largest joint turn per unit of gait cycle (degrees) over a swing and a stance of this stride.</summary>
+    private float TurnPerCycle(CadPose pose, CadLegDef leg, Vector3 dir, float half)
+    {
+        var nodes = pose.Asset.Nodes;
+        int m = leg.Nodes.Length;
+        Span<float> q = stackalloc float[CadLegSolver.MaxChain];
+        Span<float> was = stackalloc float[CadLegSolver.MaxChain];
+        for (int j = 0; j < m; j++) q[j] = nodes[leg.Nodes[j]].Rest;
+        CadLegSolver.Solve(pose, leg, leg.FootRest - dir * half, q[..m], maxIterations: 48);
+        float swing = 1f - Duty, cycle = 2f * half / Duty, most = 0f;
+        for (int pass = 0; pass < 2; pass++) // the first settles the warm start
+        {
+            most = 0f;
+            for (int k = 1; k <= 2 * PathSamples; k++)
+            {
+                bool inSwing = k <= PathSamples;
+                float s = (inSwing ? k : k - PathSamples) / (float)PathSamples;
+                float along = inSwing ? -half + cycle * (s * s * (3f - 2f * s) - s * swing) : half - 2f * half * s;
+                var at = leg.FootRest + dir * along;
+                if (inSwing) at.Y += MathF.Sin(MathF.PI * s) * leg.StepLift;
+                q[..m].CopyTo(was);
+                CadLegSolver.Solve(pose, leg, at, q[..m]);
+                float share = (inSwing ? swing : Duty) / PathSamples;
+                for (int j = 0; j < m; j++)
+                    if (nodes[leg.Nodes[j]].Kind != CadJointKind.Translation)
+                        most = MathF.Max(most, MathF.Abs(q[j] - was[j]) / share);
+            }
+        }
+        return most;
     }
 
     private static void LogWarnings(string name, List<string> warnings, bool log)
@@ -507,6 +601,9 @@ public sealed class CadLocomotionRig
         return bestDiffPivot;
     }
 
+    /// <summary>Share of the measured reach a stride uses: the margin is for turning and for a landing that leads the body.</summary>
+    public const float StrideShare = 0.92f;
+
     private static CadLegDef MeasureLeg(
         CadAsset a,
         CadPose pose,
@@ -574,14 +671,18 @@ public sealed class CadLocomotionRig
         def.Reach = MathF.Max(primary * 0.90f, linkLen * 0.08f);
         // Half-stride along forward (+Z) axis when the leg can move in Z; otherwise fall back to X so planar legs still step.
         float strideSource = zSym >= 0.04f * linkLen ? zSym : primary;
-        def.HalfStrideZ = zSym * 0.80f;
-        def.HalfStrideX = xSym * 0.80f;
-        def.MaxHalfStride = MathF.Max(strideSource * 0.80f, linkLen * 0.04f);
+        def.HalfStrideZ = zSym * StrideShare;
+        def.HalfStrideX = xSym * StrideShare;
+        def.MaxHalfStride = MathF.Max(strideSource * StrideShare, linkLen * 0.04f);
         return def;
     }
 
+    /// <summary>A swing at duty 0.6, in the body's frame: (share of the half stride, share of the lift), from the middle outwards.</summary>
+    private static readonly (float Along, float Up)[] SwingProfile =
+        [(0f, 1f), (0.5f, 0.95f), (0.81f, 0.71f), (1.04f, 0.31f), (1f, 0f)];
+
     /// <summary>Binary-searches the largest distance along unit horizontal <paramref name="dir"/> at which
-    /// both ground contact and swing clearance solve within <paramref name="tol"/> inside joint limits.</summary>
+    /// a stride's ground contact and swing arc solve within <paramref name="tol"/> inside joint limits.</summary>
     private static float ProbeReach(
         CadPose pose,
         CadLegDef leg,
@@ -597,14 +698,15 @@ public sealed class CadLocomotionRig
         {
             float mid = (lo + hi) * 0.5f;
             restQ.CopyTo(q);
-            float e0 = CadLegSolver.Solve(pose, leg, leg.FootRest + dir * mid, q, tol * 0.25f, 24);
-            bool ok = e0 <= tol;
-            if (ok)
-            {
-                // Verify the swing apex/shoulder height also clears inside limits at the same horizontal offset.
-                float e1 = CadLegSolver.Solve(pose, leg, leg.FootRest + dir * mid + new Vector3(0f, lift, 0f), q, tol * 0.25f, 24);
-                ok = e1 <= tol;
-            }
+            // The points a stride of this half length passes through: its end on the ground, and on the way a swing's arc (which
+            // is high only near the middle, never at the ends).
+            bool ok = true;
+            foreach (var (along, up) in SwingProfile)
+                if (CadLegSolver.Solve(pose, leg, leg.FootRest + dir * (mid * along) + new Vector3(0f, lift * up, 0f), q, tol * 0.25f, 24) > tol)
+                {
+                    ok = false;
+                    break;
+                }
             if (ok) lo = mid;
             else hi = mid;
         }
@@ -677,24 +779,16 @@ public sealed class CadLocomotionRig
         //   - For N >= 4 (pairCount >= 2): two neighbours on the same side NEVER swing together (swing < min(step, 1 - step)),
         //     and at least half of all feet stay planted at every phase.
         //   - Opposite sides of a pair are exactly 0.5 apart.
-        float duty;
-        float step;
-        if (pairCount <= 1)
+        // One fixed duty, not one that changes with pace: a duty that moves would shift lift points in mid walk (and with them the
+        // footholds at different frame rates). 0.6 leaves a swing of 0.4 of the cycle, the longest the wave below allows with a margin:
+        // a shorter one makes the joints race.
+        float duty = legs.Count == 1 ? 0.65f : 0.60f;
+        float step = pairCount switch
         {
-            duty = legs.Count == 1 ? 0.65f : 0.60f;
-            step = 0f;
-        }
-        else if (pairCount == 2)
-        {
-            duty = 0.65f;
-            step = 0.50f;
-        }
-        else
-        {
-            // Smooth metachronal wave along the body (0.37 step, 0.30 swing => gap 0.07 > 0, ~70% feet planted).
-            duty = 0.70f;
-            step = 0.37f;
-        }
+            <= 1 => 0f,
+            2 => 0.50f,
+            _ => 0.42f, // metachronal wave: swing 0.40 < 0.42, so neighbours of a side never overlap
+        };
 
         // In each pair, assign L (+1 or 0) base phase and R (-1) base + 0.5.
         var pairCountsSide = new Dictionary<(int Pair, int Side), int>();

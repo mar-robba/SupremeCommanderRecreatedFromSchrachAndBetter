@@ -101,7 +101,7 @@ public static class CadGait
         float duty = rig.Duty, swingShare = 1f - duty;
 
         // The pace: the distance each rest point has covered, against the stride its leg can take that way.
-        float advance = 0f;
+        float advance = 0f, fastest = 0f;
         bool needs = false;
         for (int i = 0; i < legs.Length; i++)
         {
@@ -112,7 +112,7 @@ public static class CadGait
             if (d > 1e-7f)
             {
                 float cycle = 2f * HalfStride(leg, moved, world[leg.ParentNode] * unit) / duty;
-                advance = MathF.Max(advance, d / cycle);
+                advance = fastest = MathF.Max(fastest, d / cycle);
             }
             needs |= ls.Swinging || Flat(ls.PlantedWorld - state.Rest[i]).Length() > StepTolerance(leg);
         }
@@ -121,12 +121,26 @@ public static class CadGait
             advance /= FirstStepShare + (1f - FirstStepShare) * MathF.Min(1f, state.Awake);
             if (needs) advance = MathF.Max(advance, dt / SettleSeconds);
         }
-        else advance = 0f;
+        else advance = fastest = 0f;
+        // Faster than the legs can follow: the cycle holds its top rate and the ground under the planted feet goes along by the
+        // excess, evenly. The rest of the gait is then exactly the walk at top speed.
+        float top = rig.MaxCycleRate * dt;
+        float carry = fastest > top && fastest > 0f ? 1f - top / fastest : 0f;
         // never so fast that a swing is over in one frame
-        advance = MathF.Min(advance, 0.5f * swingShare);
+        // The first cycle may use part of the rate margin (see CadLocomotionRig.RateShare): its short first steps have to be quick.
+        advance = MathF.Min(advance, MathF.Min(state.Awake < 1f ? 1.25f * top : top, 0.5f * swingShare));
+        if (carry > 0f)
+            for (int i = 0; i < legs.Length; i++)
+            {
+                ref var ls = ref state.Legs[i];
+                var along = Flat(state.Rest[i] - ls.RestWorld) * carry;
+                ls.PlantedWorld += along;
+                ls.FromWorld += along;
+                ls.RestWorld += along;
+            }
 
         bool idle = !needs && advance < 1e-5f;
-        if (idle) state.Awake = 0f;
+        if (idle) Stand(rig, state);
         else state.Awake += advance;
 
         float previous = state.Cycle;
@@ -180,21 +194,25 @@ public static class CadGait
             ref var ls = ref state.Legs[i];
             if (ls.Swinging) continue;
             float away = Flat(ls.PlantedWorld - state.Rest[i]).Length();
-            if (away <= StepTolerance(leg)) continue;
+            // Setting off, the legs whose turn is on go at once: waiting until they are behind would cost them the turn.
+            float enough = ls.Pending && state.Awake < 1f && advance > 0f ? 0.1f * StepTolerance(leg) : StepTolerance(leg);
+            if (away <= enough) continue;
 
             float phase = Frac(state.Cycle + leg.PhaseOffset);
             var parent = world[leg.ParentNode] * unit;
-            bool urgent = away > 1.25f * HalfStride(leg, ls.PlantedWorld - state.Rest[i], parent) || ls.Residual > 0.008f * leg.LinkLength;
+            bool urgent = away > 1.05f * HalfStride(leg, ls.PlantedWorld - state.Rest[i], parent) || ls.Residual > 0.008f * leg.LinkLength;
             bool inTurn = ls.Pending && phase >= duty && phase < duty + 0.5f * swingShare;
             if (!(inTurn || urgent) || !CanLift(rig, state, i)) continue;
 
-            // in its turn the swing counts from where the cycle passed the lift, inside the frame, and ends with the turn
-            float length = !inTurn && phase >= duty ? MathF.Max(1f - phase, 0.5f * swingShare) : swingShare;
+            // When the cycle passed the lift inside this frame, the swing counts from that point; any later lift starts on the
+            // ground (never half way through the arc) and ends with the turn.
+            bool crossing = inTurn && phase - duty <= advance + 1e-5f;
+            float length = !crossing && phase >= duty ? MathF.Max(1f - phase, 0.5f * swingShare) : swingShare;
             ls.Swinging = true;
             ls.Pending = false;
             ls.FromWorld = ls.PlantedWorld;
             ls.SwingLength = length;
-            ls.Swing = inTurn ? (phase - duty) / length : 0f;
+            ls.Swing = crossing ? (phase - duty) / length : 0f;
             if (ls.Swing > 0f)
             {
                 var lead = Lead(leg, state.PerCycle[i], Frac(phase + (1f - ls.Swing) * length), duty, parent);
@@ -211,20 +229,27 @@ public static class CadGait
     {
         var nodes = pose.Asset.Nodes;
         state.Initialized = true;
-        state.Cycle = 0f;
-        state.Awake = 0f;
         for (int i = 0; i < rig.Legs.Length; i++)
         {
             var leg = rig.Legs[i];
             var q = state.LegQSpan(i);
             for (int j = 0; j < leg.Nodes.Length; j++) q[j] = nodes[leg.Nodes[j]].Rest;
             var rest = state.Rest[i];
-            // a leg whose turn to swing is on already waits for it from now
-            state.Legs[i] = new CadLegState { PlantedWorld = rest, FromWorld = rest, RestWorld = rest, Pending = leg.PhaseOffset >= rig.Duty };
+            state.Legs[i] = new CadLegState { PlantedWorld = rest, FromWorld = rest, RestWorld = rest };
             state.TargetWorld[i] = rest;
             var target = Vector3.Transform(rest, CadLegSolver.InverseRigid(world[leg.ParentNode] * unit));
             state.Legs[i].Residual = CadLegSolver.Solve(pose, leg, target, q[..leg.Nodes.Length], maxIterations: 48);
         }
+        Stand(rig, state);
+    }
+
+    /// <summary>Standing: the cycle waits where a start is quickest, and a leg whose turn is already on there waits for it.</summary>
+    private static void Stand(CadLocomotionRig rig, CadLocomotionState state)
+    {
+        state.Awake = 0f;
+        state.Cycle = rig.StartCycle;
+        for (int i = 0; i < rig.Legs.Length; i++)
+            state.Legs[i].Pending = Frac(rig.StartCycle + rig.Legs[i].PhaseOffset) >= rig.Duty;
     }
 
     private static void Solve(CadPose pose, CadLocomotionRig rig, CadLocomotionState state, ReadOnlySpan<Matrix4x4> world, in Matrix4x4 unit, float dt)

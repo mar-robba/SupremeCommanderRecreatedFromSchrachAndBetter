@@ -130,20 +130,18 @@ public class CadLegSolverTests
             foreach (var leg in rig.Legs)
             {
                 float[] q = leg.Nodes.Select(n => a.Nodes[n].Rest).ToArray();
-                foreach (float dz in new[] { leg.MaxHalfStride, -leg.MaxHalfStride, 0f })
+                // the points a swing passes through (share of the half stride, share of the lift): it is never high at its ends
+                foreach (var (along, up) in new[] { (1f, 0f), (-1f, 0f), (0f, 1f), (0.81f, 0.71f), (-0.81f, 0.71f), (0f, 0f) })
                 {
-                    foreach (float dy in new[] { 0f, leg.StepLift })
-                    {
-                        var target = leg.FootRest + new Vector3(0f, dy, dz);
-                        float err = CadLegSolver.Solve(pose, leg, target, q);
-                        float pct = err / leg.LinkLength * 100f;
-                        if (pct > maxPct) maxPct = pct;
-                        for (int i = 0; i < q.Length; i++)
-                            Assert.InRange(q[i], a.Nodes[leg.Nodes[i]].Min, a.Nodes[leg.Nodes[i]].Max);
-                        Assert.True(float.IsFinite(err));
-                        if (name == "zampa")
-                            _out.WriteLine($"  zampa target dz={dz:0.00} dy={dy:0.00} => err={err:0.0000} ({pct:0.000}%) q=[{string.Join(", ", q.Select(x => $"{x:0.0}"))}]");
-                    }
+                    var target = leg.FootRest + new Vector3(0f, up * leg.StepLift, along * leg.MaxHalfStride);
+                    float err = CadLegSolver.Solve(pose, leg, target, q);
+                    float pct = err / leg.LinkLength * 100f;
+                    if (pct > maxPct) maxPct = pct;
+                    for (int i = 0; i < q.Length; i++)
+                        Assert.InRange(q[i], a.Nodes[leg.Nodes[i]].Min, a.Nodes[leg.Nodes[i]].Max);
+                    Assert.True(float.IsFinite(err));
+                    if (name == "zampa")
+                        _out.WriteLine($"  zampa target along={along:0.00} up={up:0.00} => err={err:0.0000} ({pct:0.000}%) q=[{string.Join(", ", q.Select(x => $"{x:0.0}"))}]");
                 }
                 tested++;
             }
