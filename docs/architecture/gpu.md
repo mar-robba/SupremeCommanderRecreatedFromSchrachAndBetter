@@ -124,7 +124,7 @@ the proof. The game draws its frame with it unless `--gfx gl` is given ("The gam
 - **Jointed CAD models** (`JointedModels.cs`, `UnitBones.Jointed.cs`): one more model of `MeshPool`, from `FirstJointed` on, whose corners name their pose node as bone, node 0
   too (its matrix lifts the model off the ground). A `BoneRow` a node holds all of `CadMesh.World[node]`, which is a turn and a shift (`JointedModelsTests`); 10 bits of `UnitRow.Bones` say how
   many: at most 1023 nodes. One level, bones at every distance and with `--anim off`. A unit is posed once a frame, by whoever asks first: thrusters, a shot, the list. The blueprint's own
-  number stays the stand-in, for all that is not built and solid (`UnitLook`). A model is made when first asked for (`Preload` at session start), one a blueprint and shape. `Sync` once
+  number stays the stand-in, for all that is not built and solid (`UnitLook`). `ModelRow.Clean` = no dirt toward the foot: the surfaces are the model's own (gl dirties only skinned faces). A model is made when first asked for (`Preload` at session start), one a blueprint and shape. `Sync` once
   a frame takes over the switch and the swaps, in a pause too (`Changes`); a model out of use stays on the card until the game ends.
   A tread's bone keeps still and says in `Rotation.W` how far its links ran (ahead and turn, each side its own); the lighting shifts the place its automatic skin is read from: ahead above
   `ModelRow.TrackMiddle`, back below it, down on the faces in front, up behind. `ModelRow.Slack` = how far parts get out of the model's sphere: for what is in view, not for the level.
