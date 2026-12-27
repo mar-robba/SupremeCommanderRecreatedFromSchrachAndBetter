@@ -13,8 +13,8 @@ namespace Rts.Client.Rendering.Cad;
 public sealed class StageError(string message) : Exception(message);
 
 /// <summary>
-/// (Track C, G1) <c>--stage NAME|FOLDER|all</c>: any model folder shown moving, alone, outside a game: no sim, no map, no HUD
-/// (rendering.md "CAD models", COMMANDS.md). <c>--screenshot</c> writes a contact sheet (one model: a tile per step of its
+/// (Track C, G1) <c>--stage NAME|FOLDER|all</c>: any model folder shown moving, alone, outside a game: no map, no HUD
+/// (rendering.md "CAD models", COMMANDS.md); one model alone ends with a small simulation (<see cref="StageFight"/>), several have none. <c>--screenshot</c> writes a contact sheet (one model: a tile per step of its
 /// <see cref="StageProgram"/>; several: a tile per model), <c>--stage-video</c> a video, neither = a window. Pictures are made at
 /// fixed time steps, so a run repeats to the pixel. Who draws them: <see cref="IStagePicture"/>.
 /// </summary>
@@ -26,7 +26,7 @@ public sealed class CadStage : IDisposable
 
     private readonly IStagePicture _picture = Gfx.Vulkan ? new StageVulkan(Gfx.Frame) : new StageGl();
     private readonly List<CadTip> _tips = [];
-    private readonly List<Matrix4x4> _flashes = [];
+    private readonly List<StageMark> _marks = [];
     private float _turn = StageCamera.FrontDegrees, _up = StageCamera.UpDegrees, _zoom = 1; // the window's, kept from model to model
     private bool _paused;
 
@@ -233,7 +233,7 @@ public sealed class CadStage : IDisposable
     /// <summary>A model; when its files cannot be read: null and a warning, or a <see cref="StageError"/> when it is the only one.</summary>
     private static StageModel? Load((string Name, string Dir) model, bool alone)
     {
-        try { return new StageModel(model.Name, model.Dir, keep: Gfx.Vulkan); }
+        try { return new StageModel(model.Name, model.Dir, keep: Gfx.Vulkan, alone); }
         catch (Exception e) when (IsFileError(e))
         {
             if (alone) throw new StageError($"stage: {model.Name} cannot load: {e.Message}");
@@ -257,17 +257,24 @@ public sealed class CadStage : IDisposable
     private void Picture(StageModel m, int w, int h, Vector3 toward, float zoom, bool running, string title, string under)
     {
         var p = m.Player;
-        var at = new Vector3(p.Signals.Unit.M41, 0, p.Signals.Unit.M43);
+        var at = p.Focus;
         var (lo, hi) = m.Framing(running);
         var camera = StageCamera.Fit(lo + at, hi + at, toward, w / (float)h, zoom);
         float grid = StageCamera.GridStep(m.Length);
-        Flashes(m);
-        _picture.Draw(m, new StageView(w, h, camera, at, grid), _flashes, () =>
+        Marks(m);
+        // The game never lights a unit on hit (only continuous darkening below half HP via DamageRules.ShaderW);
+        // here only the stage's plain target cube flashes white for the tick it is struck, as a stage-only hit cue.
+        StageBox? box = p.Fight is { } f
+            ? new StageBox(m.Program.Fight!.TargetMatrix(f.Target), f.Target.Health > 0 ? 1f : 0f, f.Target.Struck ? new Vector4(1, 1, 1, 0.3f) : default)
+            : null;
+        _picture.Draw(m, new StageView(w, h, camera, at, grid), _marks, box, () =>
         {
             int size = Math.Clamp(h / 18, 13, 30), small = Math.Max(11, size * 3 / 4);
             var ink = new Colour(24, 28, 34, 255);
             Ui.Text(title, size * 0.6f, size * 0.4f, Fit(title, size, w - size * 1.2f, bold: true), ink, bold: true);
             Ui.Text(under, size * 0.6f, size * 1.6f, Fit(under, small, w - size * 1.2f), ink);
+            string[] lines = p.Fight == null ? [] : m.Program.Fight!.Lines(p.Fight);
+            for (int k = 0; k < lines.Length; k++) Ui.Text(lines[k], size * 0.6f, size * 1.6f + small * 1.25f * (k + 1), Fit(lines[k], small, w - size * 1.2f), ink);
             Ui.Text(string.Create(CultureInfo.InvariantCulture, $"grid {grid:0.###} m"), size * 0.6f, h - small * 1.6f, small, ink);
         });
     }
@@ -279,22 +286,34 @@ public sealed class CadStage : IDisposable
         return size;
     }
 
-    /// <summary>A bright ball at the mouth of each barrel that has just fired: a sphere of radius 1 by each matrix.</summary>
-    private void Flashes(StageModel m)
+    /// <summary>A bright ball at the mouth of each barrel that has just fired, the simulation's shots under way and what they struck.</summary>
+    private void Marks(StageModel m)
     {
         var p = m.Player;
+        var bright = new Vector4(1, 0.86f, 0.42f, 1);
         _tips.Clear();
-        _flashes.Clear();
+        _marks.Clear();
         m.Mesh.Muzzles.Record(p.World, p.Signals.Unit * Matrix4x4.CreateTranslation(0, p.Lift, 0), _tips);
         int first = 0;
         for (int w = 0; w < p.Signals.Aims.Length; w++)
         {
             int barrels = m.Mesh.Muzzles.Barrels(w);
             var shot = p.Signals.Aims[w].Shot;
-            if (barrels > 0 && shot.Count > 0 && p.Time * 10 - shot.Tick is >= 0 and < 1.2)
-                _flashes.Add(Matrix4x4.CreateScale(m.Length * 0.018f) * Matrix4x4.CreateTranslation(_tips[first + shot.First % barrels].Pos));
+            if (barrels > 0 && shot.Count > 0 && p.Time * 10 - shot.Tick is >= -1e-6 and < 1.2)
+                _marks.Add(new StageMark(Matrix4x4.CreateScale(m.Length * 0.018f) * Matrix4x4.CreateTranslation(_tips[first + shot.First % barrels].Pos), bright));
             first += barrels;
         }
+        if (p.Fight == null) return;
+        foreach (var s in p.Shots)
+        {
+            var way = s.Head - s.Tail;
+            float half = way.Length() / 2, r = m.Length * 0.012f;
+            if (half <= r) { _marks.Add(new StageMark(Matrix4x4.CreateScale(r * 1.5f) * Matrix4x4.CreateTranslation(s.Head), bright)); continue; }
+            Vector3 z = way / (2 * half), x = Vector3.Normalize(Vector3.Cross(MathF.Abs(z.Y) > 0.9f ? Vector3.UnitX : Vector3.UnitY, z)), y = Vector3.Cross(z, x), mid = (s.Head + s.Tail) / 2;
+            _marks.Add(new StageMark(new Matrix4x4(x.X * r, x.Y * r, x.Z * r, 0, y.X * r, y.Y * r, y.Z * r, 0, z.X * half, z.Y * half, z.Z * half, 0, mid.X, mid.Y, mid.Z, 1), bright, Ball: false));
+        }
+        foreach (var h in p.Fight.Hits)
+            _marks.Add(new StageMark(Matrix4x4.CreateScale(m.Length * (0.02f + 0.05f * MathF.Sqrt(h.Age)) * (1 - 0.5f * h.Age)) * Matrix4x4.CreateTranslation(h.At), new Vector4(1, 0.55f - 0.3f * h.Age, 0.15f, 1)));
     }
 
     public void Dispose() => _picture.Dispose();

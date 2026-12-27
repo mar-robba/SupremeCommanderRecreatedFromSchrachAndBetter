@@ -24,7 +24,8 @@ public sealed class StageModel : IDisposable
     private readonly (Vector3 Min, Vector3 Max) _rest;
 
     /// <param name="keep">The chunks stay in <see cref="CadMesh.Kept"/> for <see cref="StageVulkan"/>; else they become raylib's meshes.</param>
-    public StageModel(string name, string dir, bool keep)
+    /// <param name="alone">The only model on the stage: (G1b) its program ends with the simulation.</param>
+    public StageModel(string name, string dir, bool keep, bool alone = false)
     {
         Name = name;
         var a = CadAsset.Load(name, dir);
@@ -36,7 +37,7 @@ public sealed class StageModel : IDisposable
         var (lo, hi) = Hull.Bounds(rest, Matrix4x4.Identity);
         var size = hi - lo;
         Length = MathF.Max(size.X, MathF.Max(size.Y, size.Z));
-        Program = new StageProgram(Mesh.Pose, Length);
+        Program = new StageProgram(Mesh.Pose, Length, StageFight.For(a, dir, alone));
         _framings = StagePlayer.Framings(Program, Mesh.Pose, Hull);
         _frameStart = new double[_framings.Length];
         foreach (var s in Enumerable.Reverse(Program.Steps)) _frameStart[s.Frame] = s.Start;
@@ -58,6 +59,7 @@ public sealed class StageModel : IDisposable
         if (!running)
         {
             var (lo, hi) = Player.Bounds();
+            if (Player.Fight != null) return (lo, hi); // a model that drove off, and its target: nothing is at the start any more
             return (Vector3.Min(lo, _rest.Min), Vector3.Max(hi, _rest.Max));
         }
         double t = Player.Time;
