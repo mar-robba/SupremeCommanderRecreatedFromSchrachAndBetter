@@ -197,6 +197,8 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Una scena di scenario ferma la simulazione**: uno scatto di scenario mostra lo stato, non gli effetti che durano un tick. (aperto)
 - **Una tolleranza su tutta l'immagine non vede le unità sparite**: un controllo visivo si prova con il guasto che deve trovare prima di fissarne le soglie.
 - **Le immagini del foglio delle scene dipendono dal carico della macchina**: una cattura da confrontare usa un tempo deterministico, non quello reale.
+- **Uno strumento che scrive accanto alle sorgenti e cancella quello che trova**: si cancella solo ciò che si riconosce come proprio (file e hash nel rapporto); il nuovo si controlla in una cartella provvisoria e solo dopo prende il posto.
+- **Un controllo geometrico che non poteva fallire**: un massimo si cerca, non si campiona; ogni controllo si vede fallire con un guasto messo apposta, anche quello appena scritto.
 - **Miniature prese da una finestra tagliata dal desktop**: di un'immagine di riferimento si controlla la misura ottenuta, non quella chiesta.
 - **Controlli verdi che non avevano confrontato niente**: un controllo dice quante cose ha confrontato e fallisce se sono zero.
 - **Un test sulle allocazioni che misurava il silenzio**: chi ripete una misura e tiene la migliore dimostra che ogni ripetizione fa lo stesso lavoro.

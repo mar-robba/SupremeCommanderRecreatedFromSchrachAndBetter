@@ -301,6 +301,9 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
   taken; since main 4c5d4fc a quarter of the distance under 8 u): a low studio pitch under that height comes out
   steeper than asked, without a message. To match another renderer's camera, stand farther away and crop (FovY here
   is 45°). The window is also capped by the desktop (1920x1200 asked, 1920x1024 given): check the PNG's real size.
+- (Track C, S1) `simplify_cad.py` needs three Python libraries, in a virtual environment of its own (gitignored; nothing system-wide, the game and the .NET
+  suites never use them): `python3 -m venv tools/models/.venv && tools/models/.venv/bin/pip install -r tools/models/requirements.txt`. `manifold3d` 4.0.0 = exact
+  unions of solids, `meshoptimizer` 0.2.30a0 = fewer triangles (a source package: pip compiles it, a C++ compiler is needed), `numpy` 2.3.5. Installed 2026-12-22.
 - (Track C, C3) Golden values of a CAD model's animation: after a re-import (`import_cad.py`) run `python3 -I
   tools/models/cad_golden.py [NAME]` (~5 s; needs `uv` and the owner's library beside the repo, only read; `--check` =
   compare, write nothing). A test compares the sheet's SHA-256 in the fixture's header, so a stale fixture is red.

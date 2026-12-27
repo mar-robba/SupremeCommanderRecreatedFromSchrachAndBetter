@@ -8,7 +8,7 @@ public readonly record struct CadMarker(Vector3[] PointsMm, int Node);
 
 /// <summary>
 /// (Track C, C3) Resolves the manifest's points (<see cref="CadPoint"/>, rendering.md "CAD models"): a literal stays
-/// what it is, a <c>top:</c> / <c>tip:</c> / <c>tips:</c> marker is measured on its piece's rest-pose vertices. The
+/// what it is, an <c>at:</c> marker is a literal bound to its joint's node, a <c>top:</c> / <c>tip:</c> / <c>tips:</c> marker is measured on its piece's rest-pose vertices. The
 /// rule is <see cref="MuzzleTips"/>'s: the vertices within <see cref="BandMm"/> of the extreme along the axis, the
 /// centre of their box across it, at the extreme itself. <c>tips:</c> measures each connected solid of the piece on its
 /// own (a pod tilted at rest has its lower missiles in front of the upper ones) and splits its band into groups of
@@ -22,6 +22,7 @@ public static class CadMarkers
     public static CadMarker Resolve(CadAsset a, in CadPoint p, int literalNode = 0)
     {
         if (p.Kind == CadPointKind.Literal) return new CadMarker([p.LiteralMm], literalNode);
+        if (p.Kind == CadPointKind.At) return new CadMarker([p.LiteralMm], p.Piece.Length == 0 ? 0 : a.NodeIndex(p.Piece));
         foreach (var piece in a.Glb.Pieces)
             if (piece.Path == p.Piece)
                 return new CadMarker(Points(piece, p.Axis, p.Sign, p.Kind == CadPointKind.Tips), a.NodeOfPiece[piece.Index]);

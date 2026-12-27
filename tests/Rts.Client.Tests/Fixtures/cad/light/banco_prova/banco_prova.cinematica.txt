@@ -1,0 +1,13 @@
+# scheda cinematica di 'banco_prova': mm, gradi, secondi; +X avanti, +Z su
+giunto	torre	-	rotazione	2000 1000 1000	0 0 1	0	-170	170
+giunto	torre/braccio	torre	rotazione	2300 1000 1250	0 -1 0	0	-10	45
+cingolo	nastro	-	0 200 0	1 0 0	0 0 1	0,0;3000,0;3000,300;0,300	0	-1000	1000
+pattino	nastro	5,6	0.0	0.0	0.0	3.141592653589793
+pattino	nastro	7,8	1000.0	1000.0	0.0	3.141592653589793
+pattino	nastro	9,10	2000.0	2000.0	0.0	3.141592653589793
+pezzo	2	torre
+pezzo	3	torre/braccio
+pezzo	4	torre/braccio
+clip	dimostrazione	2.0	0
+chiave	dimostrazione	torre	0.0	0	morbida
+chiave	dimostrazione	torre	2.0	90	morbida

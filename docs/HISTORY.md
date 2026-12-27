@@ -3640,6 +3640,9 @@ uef_t2_amphibious_tank=cad:carro_hover --scene studio:uef_t2_amphibious_tank --s
 - 2026-12-27: module G1 complete and merged (2d0455ae): the simulation on the stage. After one review, the repair of three points (Q1: shots after a
   jump in time; Q2: the tick of the flash; Q9: why only the cube lights up) and the port of the step to Vulkan; the gate then found the stage's
   shader structure named unlike its C# twin (17caf74f). Gate: 15 pass, 0 fail.
+- 2026-12-27: module S1 (the shell tool) merged (921e36ef). After one review only the repairs of the serious defects were verified: overwriting another
+  source folder, pieces or materials vanishing, zero-area triangles; minor defects of that check are left (the Python check skips the rules of
+  `CadManifest.Parse`). The light tank seen on the stage beside the original: 32,504 triangles against 739,500, no difference to the eye. Gate: 15 pass, 0 fail.
 
 ### Sessione straordinaria del proprietario, 2026-12-25: the owner's laboratory of effects in the game (branch `owner/fx-lab`)
 **Asked** (owner, in Italian): "nello stesso paradigma degli altri laboratori istituiscine uno nuovo per gli effetti speciali (spari,
