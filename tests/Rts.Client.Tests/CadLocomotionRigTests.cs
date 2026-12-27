@@ -145,6 +145,8 @@ public class CadLocomotionRigTests
             Assert.Equal(expLegs, rig!.Legs.Length);
             Assert.Equal(expSpine, rig.Spine.Length);
             _out.WriteLine($"{name}: load={a.LoadMs:0.0}ms rigBuild(incl.G2)={rig.BuildMs:0.0}ms legs={rig.Legs.Length} spine={rig.Spine.Length} chains={rig.SpineChains.Length} avgLeg={rig.AvgLegLength:0.00}m duty={rig.Duty:0.00} warnings={rig.Warnings.Length}");
+            float Share(Func<CadLegDef, float> f, bool max) => (max ? rig.Legs.Max(f) : rig.Legs.Min(f));
+            _out.WriteLine($"{name}: walk={rig.MaxWalkSpeed:0.00}u/s ({rig.MaxWalkSpeed / rig.AvgLegLength:0.000} leg/s) cycleRate={rig.MaxCycleRate:0.000} halfZ/L={Share(l => l.HalfStrideZ / l.LinkLength, false):0.000}..{Share(l => l.HalfStrideZ / l.LinkLength, true):0.000} halfX/L={Share(l => l.HalfStrideX / l.LinkLength, false):0.000}..{Share(l => l.HalfStrideX / l.LinkLength, true):0.000} strideCheck={rig.StrideCheckMs:0.0}ms");
 
             if (name == "centipiede_eroe")
             {
@@ -347,6 +349,28 @@ internal static class LegTestModels
             }
             manifest.Locomotion = new CadLocomotionManifest { Legs = legs.ToArray(), Spine = spine };
         }
+        return Assemble(name, glb, sheet, manifest);
+    }
+
+    /// <summary>One leg hanging from the root with the given joints (hip first, CAD millimetres) and a small foot on the ground.</summary>
+    public static CadAsset CreateSingleLeg(string name, params string[] joints)
+    {
+        var lines = new List<string> { "# one leg" };
+        for (int i = 0; i < joints.Length; i++)
+            lines.Add($"giunto\tleg_j{i}\t{(i == 0 ? "-" : $"leg_j{i - 1}")}\trotazione\t{joints[i]}");
+        var foot = KinematicSheet.Parse(string.Join('\n', lines), "leg.cinematica.txt", 1).Joints[^1].PivotMm / 1000f;
+        lines.Add($"pezzo\t0\tleg_j{joints.Length - 1}");
+        var sheet = KinematicSheet.Parse(string.Join('\n', lines), "leg.cinematica.txt", 1);
+        var piece = BoxPiece(0, "corazza", "leg/foot", new Vector3(foot.X - 0.05f, foot.Y - 0.05f, 0f), new Vector3(foot.X + 0.05f, foot.Y + 0.05f, foot.Z));
+        var glb = new GlbModel { File = "leg.glb", Root = CadFrame.ExpectedRoot, Pieces = [piece] };
+        var manifest = CadManifest.Default(name, glb, sheet, out _);
+        manifest.FallbackShape = "tank";
+        manifest.Locomotion = new CadLocomotionManifest { Legs = [Enumerable.Range(0, joints.Length).Select(i => $"leg_j{i}").ToArray()], Spine = [] };
+        return Assemble(name, glb, sheet, manifest);
+    }
+
+    private static CadAsset Assemble(string name, GlbModel glb, KinematicSheet sheet, CadManifest manifest)
+    {
         manifest.Check(glb, sheet);
         var a = new CadAsset { Name = name, Folder = "", Glb = glb, Sheet = sheet, Manifest = manifest };
         // Build pose tree directly (same logic as CadAsset.Load without reading disk).

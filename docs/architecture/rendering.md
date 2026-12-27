@@ -427,6 +427,8 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   their true axes and limits (`CadLegSolver`), the gait is `CadGait` (header): one cycle for the body advanced by the distance its feet's rest
   points cover, a fixed share per leg, a planted foot keeps its world point. Limit: `MaxWalkSpeed` is measured per rig (the joint rate cap against
   the fastest joint and the shortest stride of all legs); faster, the cycle holds its top rate and the planted feet slip evenly by the excess.
+  A leg's stride is what it can walk without a break, not only reach point by point from rest: one where the solver would change pose on the way
+  (error, or a joint turning far more per unit of travel than at the start of the stride) is cut short at load.
   Client only, no drawing code.
 - (G3) Place in the animator: a leg joint's base value (L0) is what the gait asks instead of rest, so an explicit driver of the manifest wins over
   it and clips and held values go on top. Order: the nodes not below a leg (parents first), `CadGait.Step`, then the legs and what hangs from them

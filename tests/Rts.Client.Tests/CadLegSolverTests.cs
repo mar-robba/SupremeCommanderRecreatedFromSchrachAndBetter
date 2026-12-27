@@ -12,6 +12,58 @@ public class CadLegSolverTests
     public CadLegSolverTests(ITestOutputHelper output) => _out = output;
 
     [Fact]
+    public void AStrideAsItIsWalkedNeverFlipsTheLegToAnotherPose()
+    {
+        // A four-joint leg whose knee and ankle axes are 2.8 degrees off the body's: every point of its sideways stride solves when
+        // reached from rest, but walked in one go the solver changes pose half way.
+        var asset = LegTestModels.CreateSingleLeg("flip",
+            "3637.17 1338.29 2750\t0.0343097 -0.7062739 0.7071068\t0\t-40\t40",
+            "3616.58 1762.06 2325.74\t0.9988222 0.0485212 0\t-2.651174\t-60\t60",
+            "3548.73 3158.91 2260.98\t0.9988222 0.0485212 0\t-99.30082\t-114\t0",
+            "3566.81 2786.58 500\t0.9988222 0.0485212 0\t11.95199\t-90\t110");
+        var pose = new CadPose(asset, 1.0f);
+        var leg = pose.Locomotion!.Legs[0];
+        float floor = CadGait.MinHalfStrideShare * leg.LinkLength;
+        foreach (var (name, dir, half) in new[]
+        {
+            ("+z", Vector3.UnitZ, leg.HalfStrideZ), ("-z", -Vector3.UnitZ, leg.HalfStrideZ),
+            ("+x", Vector3.UnitX, leg.HalfStrideX), ("-x", -Vector3.UnitX, leg.HalfStrideX),
+        })
+        {
+            Assert.True(half >= floor, $"{name}: stride {half / leg.LinkLength:0.000} of the leg is under the floor");
+            // joint turn per unit of foot travel: what the whole stride needs against what its first quarter needs
+            var (nearTurn, _) = WalkCycle(pose, leg, dir, half * 0.25f);
+            var (turn, error) = WalkCycle(pose, leg, dir, half);
+            float ratio = turn / half / (nearTurn / (half * 0.25f));
+            _out.WriteLine($"{name}: half={half / leg.LinkLength:0.000} of the leg, turn {turn:0} deg/cycle, {ratio:0.0}x the near-rest need, error {error / leg.LinkLength:P2}");
+            Assert.True(error <= 0.005f * leg.LinkLength, $"{name}: error {error / leg.LinkLength:P2} of the leg");
+            Assert.True(ratio <= 2f, $"{name}: a joint turns {ratio:0.0}x more per unit of travel than near rest");
+        }
+    }
+
+    /// <summary>Walks two cycles (duty 0.6) warm-started from standing: (largest joint turn per unit of cycle, largest error).</summary>
+    private static (float Turn, float Error) WalkCycle(CadPose pose, CadLegDef leg, Vector3 dir, float half)
+    {
+        var q = leg.Nodes.Select(n => pose.Asset.Nodes[n].Rest).ToArray();
+        for (int k = 1; k <= 16; k++) CadLegSolver.Solve(pose, leg, leg.FootRest - dir * (half * k / 16f), q);
+        var was = new float[q.Length];
+        float turn = 0f, error = 0f, cycle = 2f * half / 0.6f;
+        for (int pass = 0; pass < 2; pass++)
+            for (int k = 1; k <= 120; k++)
+            {
+                bool swing = k <= 60;
+                float s = (swing ? k : k - 60) / 60f;
+                float along = swing ? -half + cycle * (s * s * (3f - 2f * s) - s * 0.4f) : half - 2f * half * s;
+                var at = leg.FootRest + dir * along;
+                if (swing) at.Y += MathF.Sin(MathF.PI * s) * leg.StepLift;
+                q.CopyTo(was, 0);
+                error = MathF.Max(error, CadLegSolver.Solve(pose, leg, at, q));
+                for (int j = 0; j < q.Length; j++) turn = MathF.Max(turn, MathF.Abs(q[j] - was[j]) / ((swing ? 0.4f : 0.6f) / 60f));
+            }
+        return (turn, error);
+    }
+
+    [Fact]
     public void JacobianMatchesFiniteDifferencesOnTiltedFourJointLeg()
     {
         var asset = LegTestModels.CreateAsset("jac", 1, 4, false, explicitManifest: true, biped: false);

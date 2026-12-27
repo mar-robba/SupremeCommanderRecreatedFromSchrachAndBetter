@@ -127,6 +127,8 @@ public sealed class CadLocomotionRig
     public readonly string[] Warnings;
     /// <summary>Wall time of <see cref="Build"/> in milliseconds (includes recognition when inferred).</summary>
     public readonly double BuildMs;
+    /// <summary>Part of <see cref="BuildMs"/> spent walking each leg's strides (<see cref="WalkableHalf"/>).</summary>
+    public double StrideCheckMs { get; private set; }
 
     private CadLocomotionRig(
         CadLegDef[] legs,
@@ -175,6 +177,7 @@ public sealed class CadLocomotionRig
     public static CadLocomotionRig? Build(CadAsset a, CadPose pose, bool logWarnings = true)
     {
         var sw = Stopwatch.StartNew();
+        var strideCheck = new Stopwatch();
         var warnings = new List<string>();
         var nodes = a.Nodes;
         int nCount = nodes.Length;
@@ -234,7 +237,7 @@ public sealed class CadLocomotionRig
         var legs = new List<CadLegDef>(rawLegs.Count);
         foreach (var chain in rawLegs)
         {
-            var def = MeasureLeg(a, pose, chain, straightWorld, spineDefs);
+            var def = MeasureLeg(a, pose, chain, straightWorld, spineDefs, strideCheck);
             legs.Add(def);
         }
 
@@ -266,6 +269,7 @@ public sealed class CadLocomotionRig
                 Console.WriteLine(FormattableString.Invariant(
                     $"cad: locomotion '{a.Name}': max walk speed {rig.MaxWalkSpeed:0.00} units/s ({rig.MaxWalkSpeed / rig.AvgLegLength:0.00} leg lengths/s)"));
         }
+        rig.StrideCheckMs = strideCheck.Elapsed.TotalMilliseconds;
         return rig;
     }
 
@@ -306,29 +310,65 @@ public sealed class CadLocomotionRig
             // forward where the leg can, sideways for a leg that only moves that way
             stride = MathF.Min(stride, 2f * (leg.HalfStrideZ >= floor ? leg.HalfStrideZ : MathF.Max(leg.HalfStrideX, floor)));
             if (leg.HalfStrideZ >= floor)
-                worst = MathF.Max(worst, MathF.Max(TurnPerCycle(pose, leg, Vector3.UnitZ, leg.HalfStrideZ),
-                    TurnPerCycle(pose, leg, -Vector3.UnitZ, leg.HalfStrideZ)));
+                worst = MathF.Max(worst, MathF.Max(Walk(pose, leg, Vector3.UnitZ, leg.HalfStrideZ, Duty).Settled,
+                    Walk(pose, leg, -Vector3.UnitZ, leg.HalfStrideZ, Duty).Settled));
             if (leg.HalfStrideX >= floor)
-                worst = MathF.Max(worst, MathF.Max(TurnPerCycle(pose, leg, Vector3.UnitX, leg.HalfStrideX),
-                    TurnPerCycle(pose, leg, -Vector3.UnitX, leg.HalfStrideX)));
+                worst = MathF.Max(worst, MathF.Max(Walk(pose, leg, Vector3.UnitX, leg.HalfStrideX, Duty).Settled,
+                    Walk(pose, leg, -Vector3.UnitX, leg.HalfStrideX, Duty).Settled));
         }
         MaxCycleRate = RateShare * CadGait.MaxJointRateDegPerSec / worst;
         MaxWalkSpeed = MaxCycleRate * stride / Duty;
     }
 
-    /// <summary>The largest joint turn per unit of gait cycle (degrees) over a swing and a stance of this stride.</summary>
-    private float TurnPerCycle(CadPose pose, CadLegDef leg, Vector3 dir, float half)
+    /// <summary>How much more a joint may turn per unit of foot travel over a whole stride than over its first quarter. A joint
+    /// path without a break needs about the same all along (up to about twice, near the end of the reach); a solver that changes
+    /// pose on the way turns many times more in one place.</summary>
+    private const float MaxTurnGrowth = 2f;
+    /// <summary>The share of a cycle a foot is down, as the probe walks it (the gait's, for two pairs of legs or more).</summary>
+    private const float ProbeDuty = 0.6f;
+
+    /// <summary>The longest half stride up to <paramref name="half"/> that the leg can walk along <paramref name="dir"/> and back:
+    /// every point within <paramref name="tol"/> and no joint turning more than <see cref="MaxTurnGrowth"/> allows.</summary>
+    private static float WalkableHalf(CadPose pose, CadLegDef leg, Vector3 dir, float half, float tol)
     {
+        if (half <= 0f) return 0f;
+        float near = 0.25f * half;
+        float ahead = MaxTurnGrowth * Walk(pose, leg, dir, near, ProbeDuty).Turn / near;
+        float back = MaxTurnGrowth * Walk(pose, leg, -dir, near, ProbeDuty).Turn / near;
+        bool Walkable(float h)
+        {
+            var a = Walk(pose, leg, dir, h, ProbeDuty);
+            if (a.Error > tol || a.Turn > ahead * h) return false;
+            var b = Walk(pose, leg, -dir, h, ProbeDuty);
+            return b.Error <= tol && b.Turn <= back * h;
+        }
+        if (Walkable(half)) return half;
+        float lo = 0f, hi = half;
+        for (int iter = 0; iter < 6; iter++)
+        {
+            float mid = (lo + hi) * 0.5f;
+            if (Walkable(mid)) lo = mid;
+            else hi = mid;
+        }
+        return lo;
+    }
+
+    /// <summary>Walks a stride of this half length as the gait does: from standing to its start, then two cycles of swing and stance
+    /// without a break, each solve warm-started from the last. Turns are the largest joint turn per unit of gait cycle (degrees),
+    /// over both cycles and over the second (settled) one; the error is the largest distance left to a point.</summary>
+    private static (float Turn, float Settled, float Error) Walk(CadPose pose, CadLegDef leg, Vector3 dir, float half, float duty)
+    {
+        const int approach = 8;
         var nodes = pose.Asset.Nodes;
         int m = leg.Nodes.Length;
         Span<float> q = stackalloc float[CadLegSolver.MaxChain];
         Span<float> was = stackalloc float[CadLegSolver.MaxChain];
         for (int j = 0; j < m; j++) q[j] = nodes[leg.Nodes[j]].Rest;
-        CadLegSolver.Solve(pose, leg, leg.FootRest - dir * half, q[..m], maxIterations: 48);
-        float swing = 1f - Duty, cycle = 2f * half / Duty, most = 0f;
-        for (int pass = 0; pass < 2; pass++) // the first settles the warm start
+        for (int k = 1; k <= approach; k++) CadLegSolver.Solve(pose, leg, leg.FootRest - dir * (half * k / approach), q[..m]);
+        float swing = 1f - duty, cycle = 2f * half / duty, most = 0f, settled = 0f, error = 0f;
+        for (int pass = 0; pass < 2; pass++)
         {
-            most = 0f;
+            settled = 0f;
             for (int k = 1; k <= 2 * PathSamples; k++)
             {
                 bool inSwing = k <= PathSamples;
@@ -337,14 +377,15 @@ public sealed class CadLocomotionRig
                 var at = leg.FootRest + dir * along;
                 if (inSwing) at.Y += MathF.Sin(MathF.PI * s) * leg.StepLift;
                 q[..m].CopyTo(was);
-                CadLegSolver.Solve(pose, leg, at, q[..m]);
-                float share = (inSwing ? swing : Duty) / PathSamples;
+                error = MathF.Max(error, CadLegSolver.Solve(pose, leg, at, q[..m]));
+                float share = (inSwing ? swing : duty) / PathSamples;
                 for (int j = 0; j < m; j++)
                     if (nodes[leg.Nodes[j]].Kind != CadJointKind.Translation)
-                        most = MathF.Max(most, MathF.Abs(q[j] - was[j]) / share);
+                        settled = MathF.Max(settled, MathF.Abs(q[j] - was[j]) / share);
             }
+            most = MathF.Max(most, settled);
         }
-        return most;
+        return (most, settled, error);
     }
 
     private static void LogWarnings(string name, List<string> warnings, bool log)
@@ -609,7 +650,8 @@ public sealed class CadLocomotionRig
         CadPose pose,
         int[] chain,
         Matrix4x4[] straightWorld,
-        CadSpineJointDef[] spineDefs)
+        CadSpineJointDef[] spineDefs,
+        Stopwatch strideCheck)
     {
         int parent = a.Nodes[chain[0]].Parent;
         var hipRest = pose.Pivots[chain[0]];
@@ -670,10 +712,13 @@ public sealed class CadLocomotionRig
         float primary = MathF.Max(zSym, xSym);
         def.Reach = MathF.Max(primary * 0.90f, linkLen * 0.08f);
         // Half-stride along forward (+Z) axis when the leg can move in Z; otherwise fall back to X so planar legs still step.
-        float strideSource = zSym >= 0.04f * linkLen ? zSym : primary;
-        def.HalfStrideZ = zSym * StrideShare;
-        def.HalfStrideX = xSym * StrideShare;
-        def.MaxHalfStride = MathF.Max(strideSource * StrideShare, linkLen * 0.04f);
+        // The probe reached each point from rest; the gait walks from one to the next, which may end in another pose of the leg.
+        strideCheck.Start();
+        def.HalfStrideZ = WalkableHalf(pose, def, Vector3.UnitZ, zSym * StrideShare, tol);
+        def.HalfStrideX = WalkableHalf(pose, def, Vector3.UnitX, xSym * StrideShare, tol);
+        strideCheck.Stop();
+        float walked = zSym >= 0.04f * linkLen ? def.HalfStrideZ : MathF.Max(def.HalfStrideZ, def.HalfStrideX);
+        def.MaxHalfStride = MathF.Max(walked, linkLen * 0.04f);
         return def;
     }
 
