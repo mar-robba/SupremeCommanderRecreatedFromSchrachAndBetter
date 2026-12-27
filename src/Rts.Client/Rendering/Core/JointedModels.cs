@@ -7,7 +7,7 @@ public sealed record JointedModel(int Number, CadMesh Mesh);
 
 /// <summary>
 /// Which blueprints of a game are drawn with a jointed CAD model (the shape <c>cad:NAME</c>, its own or by a swap, while <see cref="UnitRenderer.CadOn"/>): each is
-/// one more model of the pool, whose bones are its pose nodes; under the blueprint's own number stays the stand-in for all that is not built and solid. A model is made
+/// one more model of the pool, whose bones are its <see cref="CadSkeleton"/>'s; under the blueprint's own number stays the stand-in for all that is not built and solid. A model is made
 /// when it is first asked for. The switch and the swaps change in a running game (<see cref="Sync"/>); a model that is out of use stays on the card.
 /// </summary>
 public sealed class JointedModels
