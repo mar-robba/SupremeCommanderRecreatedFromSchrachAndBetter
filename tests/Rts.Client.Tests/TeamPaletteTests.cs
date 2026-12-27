@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 using Xunit;
 
@@ -25,7 +25,7 @@ public class TeamPaletteTests
         return v <= 0.04045 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4);
     }
 
-    private static double[] Simulate(double[,]? m, Color c)
+    private static double[] Simulate(double[,]? m, Colour c)
     {
         double[] rgb = [Linear(c.R), Linear(c.G), Linear(c.B)];
         if (m == null) return rgb;
@@ -69,7 +69,7 @@ public class TeamPaletteTests
     [Fact]
     public void LobbyKeepsColoursAndColourBlindRemapsByArmy()
     {
-        var lobby = new Color(1, 2, 3, 255);
+        var lobby = new Colour(1, 2, 3, 255);
         Assert.Equal(lobby, TeamPalette.ArmyColor(TeamPalette.Lobby, 3, lobby));
         Assert.Equal(TeamPalette.OkabeIto[3], TeamPalette.ArmyColor(TeamPalette.ColourBlind, 3, lobby));
         Assert.Equal(TeamPalette.OkabeIto[1], TeamPalette.ArmyColor(TeamPalette.ColourBlind, 9, lobby));

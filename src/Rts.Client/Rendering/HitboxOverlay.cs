@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Combat;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
@@ -19,11 +19,11 @@ public static class HitboxOverlay
     public static bool On;
     private static HitBox[][]? _boxes;
     private static BlueprintDb? _db;
-    private static readonly Color Main = new(255, 225, 60, 255);
-    private static readonly Color Other = new(255, 140, 40, 255);
-    private static readonly Color Aim = new(255, 70, 60, 255);
+    private static readonly Colour Main = new(255, 225, 60, 255);
+    private static readonly Colour Other = new(255, 140, 40, 255);
+    private static readonly Colour Aim = new(255, 70, 60, 255);
 
-    public static void Draw3D(GameContext ctx, SimSnapshot cur, SimSnapshot? prev, float alpha)
+    public static void DrawWorld(GameContext ctx, SimSnapshot cur, SimSnapshot? prev, float alpha)
     {
         if (Input.Hotkeys.Hitboxes.Pressed()) On = !On;
         if (!On) return;
@@ -33,8 +33,8 @@ public static class HitboxOverlay
             _boxes = new HitBox[ctx.Db.Count][];
             for (int b = 0; b < _boxes.Length; b++) _boxes[b] = Hitbox.Compile(ctx.Db[b]);
         }
-        Rlgl.DrawRenderBatchActive();
-        Rlgl.DisableDepthTest();
+        Draw3D.Flush();
+        Draw3D.DisableDepthTest();
         Span<Vector3> c = stackalloc Vector3[8];
         for (int k = 0; k < cur.UnitCount; k++)
         {
@@ -53,15 +53,15 @@ public static class HitboxOverlay
                 var col = i == main ? Main : Other;
                 for (int n = 0; n < 8; n++)
                     for (int bit = 1; bit < 8; bit <<= 1)
-                        if ((n & bit) == 0) Raylib.DrawLine3D(c[n], c[n | bit], col); // the 12 edges
+                        if ((n & bit) == 0) Draw3D.Line(c[n], c[n | bit], col); // the 12 edges
             }
             var aim = new Vector3(pos.X, pos.Y + boxes[main].Centre.Y, pos.Z);
             const float a = 0.25f;
-            Raylib.DrawLine3D(aim - new Vector3(a, 0, 0), aim + new Vector3(a, 0, 0), Aim);
-            Raylib.DrawLine3D(aim - new Vector3(0, a, 0), aim + new Vector3(0, a, 0), Aim);
-            Raylib.DrawLine3D(aim - new Vector3(0, 0, a), aim + new Vector3(0, 0, a), Aim);
+            Draw3D.Line(aim - new Vector3(a, 0, 0), aim + new Vector3(a, 0, 0), Aim);
+            Draw3D.Line(aim - new Vector3(0, a, 0), aim + new Vector3(0, a, 0), Aim);
+            Draw3D.Line(aim - new Vector3(0, 0, a), aim + new Vector3(0, 0, a), Aim);
         }
-        Rlgl.DrawRenderBatchActive();
-        Rlgl.EnableDepthTest();
+        Draw3D.Flush();
+        Draw3D.EnableDepthTest();
     }
 }

@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.Rendering;
 
@@ -13,10 +13,10 @@ namespace Rts.Client.Rendering;
 public static partial class UnitModels
 {
     // Fatboy-only palette (the shared UEF colours are in UnitModels.cs).
-    private static readonly Color FbSteel = Mat.M(78, 82, 88);       // armour plate
-    private static readonly Color FbSteelTop = Mat.M(94, 98, 104);   // upward faces of the armour
-    private static readonly Color FbGraphite = Mat.M(50, 52, 56);    // lower hull, undersides
-    private static readonly Color FbTread = Mat.M(40, 38, 36);       // running gear near the ground
+    private static readonly Colour FbSteel = Mat.M(78, 82, 88);       // armour plate
+    private static readonly Colour FbSteelTop = Mat.M(94, 98, 104);   // upward faces of the armour
+    private static readonly Colour FbGraphite = Mat.M(50, 52, 56);    // lower hull, undersides
+    private static readonly Colour FbTread = Mat.M(40, 38, 36);       // running gear near the ground
 
     /// <summary>File of the mesh under data/models/.</summary>
     private const string FbFile = "fatboy.stl";
@@ -47,7 +47,7 @@ public static partial class UnitModels
     /// <summary>Material of a triangle (design units) from its facing and height: undersides graphite, low parts
     /// tread, upward faces lighter armour except the tops of the four side crawler pods (|x| 2.0..2.8), which carry
     /// the team colour, the rest armour.</summary>
-    private static Color FbColour(Vector3 a, Vector3 b, Vector3 c)
+    private static Colour FbColour(Vector3 a, Vector3 b, Vector3 c)
     {
         var n = Vector3.Normalize(Vector3.Cross(b - a, c - a));
         float y = (a.Y + b.Y + c.Y) / 3f;

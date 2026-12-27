@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Audio;
 using Rts.Client.Input;
 using Rts.Client.Persistence;
@@ -86,7 +86,7 @@ public sealed partial class NetInGameScreen : IScreen
                 {
                     if (_s.Selection.PendingSelfDestruct == null)
                     {
-                        _chatAllies = Raylib.IsKeyDown(KeyboardKey.LeftShift) || Raylib.IsKeyDown(KeyboardKey.RightShift);
+                        _chatAllies = UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift);
                         _chat.Focus();
                     }
                 }
@@ -99,7 +99,7 @@ public sealed partial class NetInGameScreen : IScreen
                 CheckOutcome(); // a game end closes it (Ending)
                 break;
             case State.Menu:
-                if (!SaveDialogOpen && MenuUi.Key(KeyboardKey.Escape)) _state = State.Playing; // (10a-3) Esc closes the save dialog first
+                if (!SaveDialogOpen && MenuUi.KeyPressed(Key.Escape)) _state = State.Playing; // (10a-3) Esc closes the save dialog first
                 break;
             case State.Ending:
                 _endTimer += dt;
@@ -227,8 +227,8 @@ public sealed partial class NetInGameScreen : IScreen
             int fs = Ui.F(12.5f);
             float w = Ui.Measure(_banner, fs, true) + Ui.P(24);
             var r = Ui.R((Ui.Sw - w) * 0.5f, y, w, Ui.P(26));
-            Raylib.DrawRectangleRec(r, new Color(90, 20, 18, 220));
-            Raylib.DrawRectangleLinesEx(r, 1, Ui.Bad);
+            Draw2D.RectangleRec(r, new Colour(90, 20, 18, 220));
+            Draw2D.RectangleLinesEx(r, 1, Ui.Bad);
             Ui.TextCentered(_banner, r, fs, Ui.TextColor, true);
             y += Ui.P(34);
         }
@@ -256,7 +256,7 @@ public sealed partial class NetInGameScreen : IScreen
         int rows = list.Count + (viewing ? 1 : 0);
         var r = Ui.R(Ui.Sw - w - Ui.P(10), Ui.P(80), w, Ui.P(10) + lineH * rows);
         _playersRect = r;
-        Raylib.DrawRectangleRec(r, new Color(10, 14, 20, 170));
+        Draw2D.RectangleRec(r, new Colour(10, 14, 20, 170));
         float y = r.Y + Ui.P(5);
         if (viewing) { ViewRow(r, y, lineH, -1, fs); y += lineH; }
         var colors = _s.Ctx.ArmyColors;
@@ -264,7 +264,7 @@ public sealed partial class NetInGameScreen : IScreen
         {
             if (viewing) ViewRow(r, y, lineH, p.Army, fs);
             var c = (uint)p.Army < (uint)colors.Length ? colors[p.Army] : Ui.TextDim;
-            Raylib.DrawRectangle((int)(r.X + Ui.P(8)), (int)(y + Ui.P(2)), (int)Ui.P(8), (int)Ui.P(8), c);
+            Draw2D.Rectangle((int)(r.X + Ui.P(8)), (int)(y + Ui.P(2)), (int)Ui.P(8), (int)Ui.P(8), c);
             string name = Ui.Fit(p.Local ? p.Name + " (you)" : p.Name, w - Ui.P(80), fs);
             Ui.Text(name, r.X + Ui.P(22), y, fs, p.Dropped ? Ui.TextFaint : p.Local ? Ui.Accent : Ui.TextColor);
             string right = p.Dropped ? "left" : p.Local ? "" : p.PingMs >= 0 ? $"{p.PingMs} ms" : "…";
@@ -350,7 +350,7 @@ public sealed partial class NetInGameScreen : IScreen
         string t = _game.IsObserver ? "GAME OVER" : _endWon ? "VICTORY" : "DEFEAT";
         int fs = Ui.F(64);
         float w = Ui.Measure(t, fs, true);
-        Ui.TextShadow(t, (Ui.Sw - w) * 0.5f, Ui.Sh / 3f, fs, ColorUtil.WithAlpha(_endWon ? Color.Gold : new Color(235, 70, 60, 255), (byte)(255 * k)), true);
+        Ui.TextShadow(t, (Ui.Sw - w) * 0.5f, Ui.Sh / 3f, fs, ColorUtil.WithAlpha(_endWon ? Colour.Gold : new Colour(235, 70, 60, 255), (byte)(255 * k)), true);
     }
 
     private void OpenStats()

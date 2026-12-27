@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 using Rts.Sim.Scenario;
 
@@ -29,7 +29,7 @@ public sealed partial class SandboxPanel
         var db = _c.Ctx.Db;
         var entries = g.Resolve(db, faction);
         var tip = new List<TipLine> { new(g.Name, Ui.TextColor, 14, true) };
-        if (g.Description.Length > 0) tip.Add(new TipLine(g.Description, new Color(200, 215, 230, 255), 12));
+        if (g.Description.Length > 0) tip.Add(new TipLine(g.Description, new Colour(200, 215, 230, 255), 12));
         tip.Add(new TipLine("", Ui.TextDim, 4));
         foreach (var row in entries.GroupBy(e => e.Row).OrderBy(r => r.Key))
         {
@@ -61,7 +61,7 @@ public sealed partial class SandboxPanel
         for (int i = 0; i < factions.Count; i++)
         {
             var f = factions[i];
-            Color? tint = f.ColorRgba != 0 ? ColorUtil.Scale(ColorUtil.FromRgba(f.ColorRgba), 0.45f) : null;
+            Colour? tint = f.ColorRgba != 0 ? ColorUtil.Scale(ColorUtil.FromRgba(f.ColorRgba), 0.45f) : null;
             if (Btn(Cell(x, y, w, chipH, i + 1, nf, gap), f.Name, string.Equals(_groupFaction, f.Id, StringComparison.OrdinalIgnoreCase),
                     tint: tint, tip: $"Place the groups with {f.Name} units")) _groupFaction = f.Id;
         }
@@ -71,7 +71,7 @@ public sealed partial class SandboxPanel
         var mr = Ui.R(x, y, w, chipH);
         int enemy = _c.MirrorArmy(_c.TargetArmy);
         if (Btn(mr, _mirror ? "Mirror for enemy: ON" : "Mirror for enemy: off", _mirror, enemy >= 0,
-                tint: _mirror ? new Color(110, 60, 40, 255) : null,
+                tint: _mirror ? new Colour(110, 60, 40, 255) : null,
                 tip: enemy >= 0 ? $"Also place the same group for {_c.ArmyLabel(enemy)} (in its own faction), ahead and facing back: a ready battle"
                     : "Needs a second army"))
             _mirror = !_mirror;
@@ -96,23 +96,23 @@ public sealed partial class SandboxPanel
         DrawGroupList(Ui.R(x, y, w, bottom - y), file, sections, armyFaction);
     }
 
-    private void DrawGroupList(Rectangle r, SandboxGroupFile file, List<string> sections, string armyFaction)
+    private void DrawGroupList(RectF r, SandboxGroupFile file, List<string> sections, string armyFaction)
     {
         _listRect = r;
         float headH = Ui.P(18), rowH = Ui.P(24), gap = Ui.P(2);
         _scroll = Math.Clamp(_scroll, 0, MathF.Max(0, _contentH - r.Height));
-        Raylib.DrawRectangleRec(r, new Color(8, 12, 18, 150));
-        Raylib.BeginScissorMode((int)r.X, (int)r.Y, (int)r.Width, (int)r.Height);
+        Draw2D.RectangleRec(r, new Colour(8, 12, 18, 150));
+        Draw2D.BeginScissor((int)r.X, (int)r.Y, (int)r.Width, (int)r.Height);
         bool inList = Ui.Hover(r);
         float y = r.Y - _scroll, y0 = y;
         List<TipLine>? tip = null;
-        Rectangle tipR = default;
+        RectF tipR = default;
         var armed = _c.ToolGroup;
         foreach (var section in sections)
         {
             if (_section != null && section != _section) continue;
             var hr = Ui.R(r.X, y, r.Width, headH);
-            Raylib.DrawRectangleRec(hr, new Color(30, 42, 56, 255));
+            Draw2D.RectangleRec(hr, new Colour(30, 42, 56, 255));
             Ui.Text(section.ToUpperInvariant(), hr.X + Ui.P(6), hr.Y + (headH - Ui.F(10)) * 0.5f - 1, Ui.F(10), Ui.Accent, true);
             y += headH + gap;
             foreach (var g in file.Groups)
@@ -127,14 +127,14 @@ public sealed partial class SandboxPanel
                 var (units, mass, lines) = GroupInfo(g, offered ? faction : g.Faction ?? faction);
                 bool hov = inList && Ui.Hover(row);
                 bool on = armed == g;
-                Raylib.DrawRectangleRec(row, on ? new Color(40, 80, 130, 230) : hov && offered ? new Color(40, 54, 72, 220) : new Color(20, 28, 38, 220));
-                if (on) Raylib.DrawRectangleLinesEx(row, 1, new Color(150, 200, 255, 255));
+                Draw2D.RectangleRec(row, on ? new Colour(40, 80, 130, 230) : hov && offered ? new Colour(40, 54, 72, 220) : new Colour(20, 28, 38, 220));
+                if (on) Draw2D.RectangleLinesEx(row, 1, new Colour(150, 200, 255, 255));
                 int fs = Ui.F(11);
                 float ty = row.Y + (rowH - fs) * 0.5f - 1;
                 string right = $"{units} · {Ui.Num(mass)} M";
                 float rw = Ui.Measure(right, Ui.F(9.5f)) + Ui.P(8);
                 Ui.Text(Ui.Fit(g.Name, row.Width - rw - Ui.P(10), fs), row.X + Ui.P(6), ty, fs,
-                    !offered ? Ui.TextFaint : on ? Color.White : Ui.TextColor);
+                    !offered ? Ui.TextFaint : on ? Colour.White : Ui.TextColor);
                 Ui.TextRight(right, row.X + row.Width - Ui.P(6), ty + 1, Ui.F(9.5f), Ui.TextDim);
                 if (!hov) continue;
                 tip = lines;
@@ -153,7 +153,7 @@ public sealed partial class SandboxPanel
             y += gap * 2;
         }
         _contentH = y - y0;
-        Raylib.EndScissorMode();
+        Draw2D.EndScissor();
         if (file.Groups.Count == 0) Ui.TextCentered("No groups (data/sandbox/groups.json)", Ui.R(r.X, r.Y + Ui.P(10), r.Width, Ui.P(20)), Ui.F(11), Ui.TextFaint);
         DrawScrollbar(r);
         if (tip != null)

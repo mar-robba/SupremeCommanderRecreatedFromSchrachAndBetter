@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Snapshot;
 
 namespace Rts.Client.UI;
@@ -24,7 +24,7 @@ public sealed class TopBarPlayers
 
     private readonly GameContext _ctx;
     private List<PlayerRow> _rows = new();
-    private Rectangle _r, _header;
+    private RectF _r, _header;
     private bool? _collapsed;
 
     public TopBarPlayers(GameContext ctx) => _ctx = ctx;
@@ -32,7 +32,7 @@ public sealed class TopBarPlayers
     public IReadOnlyList<PlayerRow> Rows => _rows;
     public bool Collapsed => _collapsed ?? false;
 
-    public bool Hit(Vector2 m) => _r.Width > 0 && Raylib.CheckCollisionPointRec(m, _r);
+    public bool Hit(Vector2 m) => _r.Width > 0 && RectF.Contains(m, _r);
 
     /// <summary>The rows in display order: the local player's team first, then by team number; in a team the living
     /// armies before the defeated ones, then by score (highest first), then by army index. Unit counts of enemies are
@@ -77,10 +77,10 @@ public sealed class TopBarPlayers
         Reserve = shown && _rows.Count > 1 ? HeightFor(_rows.Count, Collapsed) : 0;
     }
 
-    public void Layout(Rectangle slot)
+    public void Layout(RectF slot)
     {
         _r = Reserve > 0 ? slot : default;
-        _header = new Rectangle(_r.X, _r.Y, _r.Width, MathF.Min(_r.Height, HeaderH));
+        _header = new RectF(_r.X, _r.Y, _r.Width, MathF.Min(_r.Height, HeaderH));
     }
 
     public void Draw()
@@ -101,15 +101,15 @@ public sealed class TopBarPlayers
         foreach (var row in _rows)
         {
             if (y + rh > bottom + 0.5f) break;
-            var col = (uint)row.Army < (uint)_ctx.ArmyColors.Length ? _ctx.ArmyColors[row.Army] : Color.Gray;
+            var col = (uint)row.Army < (uint)_ctx.ArmyColors.Length ? _ctx.ArmyColors[row.Army] : Colour.Gray;
             var tc = row.Defeated ? Ui.TextFaint : row.Self ? Ui.Accent : Ui.TextColor;
-            Raylib.DrawRectangleRec(new Rectangle(_r.X + pad, y + Ui.P(3), Ui.P(10), rh - Ui.P(6)), row.Defeated ? new Color(col.R, col.G, col.B, (byte)90) : col);
+            Draw2D.RectangleRec(new RectF(_r.X + pad, y + Ui.P(3), Ui.P(10), rh - Ui.P(6)), row.Defeated ? new Colour(col.R, col.G, col.B, (byte)90) : col);
             float tx = _r.X + pad + Ui.P(15);
             string team = row.TeamShared ? $"T{row.Team} " : "";
             string name = Ui.Fit(team + row.Name, xUnits - tx - Ui.P(4), fs, row.Self);
             Ui.Text(name, tx, y + Ui.P(3), fs, tc, row.Self);
             if (row.Defeated)
-                Raylib.DrawRectangleRec(new Rectangle(tx, y + rh * 0.5f, Ui.Measure(name, fs, row.Self), MathF.Max(1, Ui.P(1))), tc);
+                Draw2D.RectangleRec(new RectF(tx, y + rh * 0.5f, Ui.Measure(name, fs, row.Self), MathF.Max(1, Ui.P(1))), tc);
             string units = row.Units >= 0 ? row.Units.ToString() : "—";
             Ui.Text(units, xUnits, y + Ui.P(3), fs, row.Units >= 0 ? Ui.TextDim : Ui.TextFaint);
             string score = Ui.Num(row.Score);

@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Rendering;
 using Rts.Client.UI;
 
@@ -85,18 +85,18 @@ public static class GraphicsSettings
         TerrainRenderer.SelfShadows = s.TerrainShadows; // (9b-2) CLI --terrain-shadows / --unit-lod win (…Cli fields)
         UnitRenderer.LodEnabled = s.UnitLod;
         SelectionRangeOverlay.Enabled = s.RangeRings; // (10b-2)
-        if (!_captured || !Raylib.IsWindowReady()) return;
+        if (!_captured || !GameWindow.IsReady()) return;
 
         bool vsync = s.VSync && !_cliNoVsync;
-        if (vsync != Raylib.IsWindowState(ConfigFlags.VSyncHint))
+        if (vsync != GameWindow.HasFlag(WindowFlags.VSyncHint))
         {
-            if (vsync) Raylib.SetWindowState(ConfigFlags.VSyncHint);
-            else Raylib.ClearWindowState(ConfigFlags.VSyncHint);
+            if (vsync) GameWindow.AddFlag(WindowFlags.VSyncHint);
+            else GameWindow.RemoveFlag(WindowFlags.VSyncHint);
         }
         int fps = Math.Max(0, s.FpsCap);
         if (fps != _appliedFps)
         {
-            Raylib.SetTargetFPS(fps);
+            GameWindow.SetTargetFps(fps);
             _appliedFps = fps;
         }
     }

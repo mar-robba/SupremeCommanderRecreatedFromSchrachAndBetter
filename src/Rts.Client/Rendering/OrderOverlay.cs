@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Client.UI;
 using Rts.Sim.Data;
@@ -39,7 +39,7 @@ public static class OrderOverlay
             return new ScreenProjector(view * proj, w, h);
         }
 
-        public static ScreenProjector From(Camera3D c, float w, float h) => From(c.Position, c.Target, c.Up, c.FovY, w, h);
+        public static ScreenProjector From(Camera3 c, float w, float h) => From(c.Position, c.Target, c.Up, c.FovY, w, h);
 
         /// <summary>False when the point is behind the camera.</summary>
         public bool Project(Vector3 p, out Vector2 s)
@@ -90,12 +90,12 @@ public static class OrderOverlay
     private static GameContext _ctx = null!;
 
     /// <summary>2D pass, after the scene composite. <paramref name="shift"/> = also the local army's queues in view.</summary>
-    public static void Draw2D(GameContext ctx, HashSet<long> selected, SelectionController sel, SimSnapshot cur, SimSnapshot? prev, float alpha, bool shift)
+    public static void DrawScreen(GameContext ctx, HashSet<long> selected, SelectionController sel, SimSnapshot cur, SimSnapshot? prev, float alpha, bool shift)
     {
         shift |= ForceShift;
         if (sel.Selected.Count == 0 && !shift) return;
         _ctx = ctx;
-        float w = Raylib.GetScreenWidth(), h = Raylib.GetScreenHeight();
+        float w = GameWindow.Width(), h = GameWindow.Height();
         _pj = ScreenProjector.From(ctx.Camera.Camera, w, h);
         _budget = new Budget(MaxLegs, MaxSegments);
         _glyphs = 0;
@@ -145,7 +145,7 @@ public static class OrderOverlay
 
     private static Vector3 Ground(Vector2 q) => new(q.X, _ctx.Terrain.GetSurfaceHeight(q) + 0.35f, q.Y);
 
-    private static void Leg(Vector2 a, Vector2 b, Color col)
+    private static void Leg(Vector2 a, Vector2 b, Colour col)
     {
         bool okA = _pj.Project(Ground(a), out var sa), okB = _pj.Project(Ground(b), out var sb);
         if (!okA && !okB) return;
@@ -158,7 +158,7 @@ public static class OrderOverlay
         {
             Vector2 s = sb;
             bool ok = k == n ? okB : _pj.Project(Ground(Vector2.Lerp(a, b, k / (float)n)), out s);
-            if (ok && prevOk) Raylib.DrawLineEx(prevS, s, _lineW, col);
+            if (ok && prevOk) Draw2D.LineEx(prevS, s, _lineW, col);
             prevS = s;
             prevOk = ok;
         }
@@ -167,11 +167,11 @@ public static class OrderOverlay
     /// <summary>False when both ends are beyond the same screen edge.</summary>
     private static bool SegmentMayShow(Vector2 a, Vector2 b)
     {
-        float w = Raylib.GetScreenWidth(), h = Raylib.GetScreenHeight();
+        float w = GameWindow.Width(), h = GameWindow.Height();
         return !(a.X < 0 && b.X < 0 || a.Y < 0 && b.Y < 0 || a.X > w && b.X > w || a.Y > h && b.Y > h);
     }
 
-    private static void Glyph(OrderGlyph g, Vector2 p, Color col)
+    private static void Glyph(OrderGlyph g, Vector2 p, Colour col)
     {
         if (g == OrderGlyph.None || _glyphs >= MaxGlyphs) return;
         if (!_pj.Project(Ground(p), out var s) || !_pj.OnScreen(s, 10)) return;
@@ -191,15 +191,15 @@ public static class OrderOverlay
         var fill = ColorUtil.WithAlpha(OrderGlyphs.BuildCol, (byte)(55 * dim));
         Quad(a, b, c, d, fill);
         var line = ColorUtil.WithAlpha(OrderGlyphs.BuildCol, (byte)(190 * dim));
-        Raylib.DrawLineEx(a, b, 1.5f, line); Raylib.DrawLineEx(b, c, 1.5f, line);
-        Raylib.DrawLineEx(c, d, 1.5f, line); Raylib.DrawLineEx(d, a, 1.5f, line);
+        Draw2D.LineEx(a, b, 1.5f, line); Draw2D.LineEx(b, c, 1.5f, line);
+        Draw2D.LineEx(c, d, 1.5f, line); Draw2D.LineEx(d, a, 1.5f, line);
     }
 
     /// <summary>A filled screen quad in either winding (raylib wants counter-clockwise triangles).</summary>
-    public static void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color col)
+    public static void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Colour col)
     {
         float cross = (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X);
-        if (cross < 0) { Raylib.DrawTriangle(a, b, c, col); Raylib.DrawTriangle(a, c, d, col); }
-        else { Raylib.DrawTriangle(a, c, b, col); Raylib.DrawTriangle(a, d, c, col); }
+        if (cross < 0) { Draw2D.Triangle(a, b, c, col); Draw2D.Triangle(a, c, d, col); }
+        else { Draw2D.Triangle(a, c, b, col); Draw2D.Triangle(a, d, c, col); }
     }
 }

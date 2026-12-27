@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Audio;
 using Rts.Sim.Core;
 using Rts.Sim.Naval;
@@ -20,11 +20,11 @@ namespace Rts.Client.Input;
 /// </summary>
 public static partial class UnitToggles
 {
-    public static KeyboardKey PauseHotkey => Hotkeys.Pause.Key;
+    public static Key PauseHotkey => Hotkeys.Pause.Key;
     public static string PauseKeyName => Hotkeys.Pause.Label;
-    public static KeyboardKey DiveHotkey => Hotkeys.Dive.Key;
+    public static Key DiveHotkey => Hotkeys.Dive.Key;
     public static string DiveKeyName => Hotkeys.Dive.Label;
-    public static KeyboardKey CaptureHotkey => Hotkeys.Capture.Key;
+    public static Key CaptureHotkey => Hotkeys.Capture.Key;
     public static string CaptureKeyName => Hotkeys.Capture.Label;
 
     /// <summary>State of the selection for a toggle: Count = units it applies to, On = how many have it on.</summary>

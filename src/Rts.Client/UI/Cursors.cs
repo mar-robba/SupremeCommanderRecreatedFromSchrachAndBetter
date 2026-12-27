@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Client.Rendering;
 using Mode = Rts.Client.Input.SelectionController.CommandMode;
@@ -88,13 +88,13 @@ public static class Cursors
         var kind = Choose(new CursorInput(interactive, overUi, ctx.Camera.FreeLooking, sel.Selected.Count > 0, ctx.ReadOnly,
             sel.Placement.Active, sel.Mode, sel.HoverAction.Kind, onMap));
         if (ctx.Camera.FreeLooking) return; // RtsCamera hides and restores the cursor itself
-        if (kind == CursorKind.Os) { if (Raylib.IsCursorHidden()) Raylib.ShowCursor(); return; }
-        if (!Raylib.IsCursorHidden()) Raylib.HideCursor();
+        if (kind == CursorKind.Os) { if (UserInput.IsCursorHidden()) UserInput.ShowCursor(); return; }
+        if (!UserInput.IsCursorHidden()) UserInput.HideCursor();
         Draw(kind, m, 1f);
     }
 
     /// <summary>Shows the OS cursor again (session end).</summary>
-    public static void Reset() { if (Raylib.IsCursorHidden()) Raylib.ShowCursor(); }
+    public static void Reset() { if (UserInput.IsCursorHidden()) UserInput.ShowCursor(); }
 
     /// <summary>Draws the sprite of <paramref name="k"/> with its hotspot at <paramref name="at"/>.</summary>
     public static void Draw(CursorKind k, Vector2 at, float scale)
@@ -107,21 +107,21 @@ public static class Cursors
         float p = Ui.P(15) * scale;
         Vector2 a = at, b = at + new Vector2(0, p), c = at + new Vector2(p * 0.72f, p * 0.72f);
         var o1 = new Vector2(-1.5f, -2f) * scale; var o2 = new Vector2(-1.5f, 2.5f) * scale; var o3 = new Vector2(2.5f, 1f) * scale;
-        Raylib.DrawTriangle(a + o1, b + o2, c + o3, new Color(0, 0, 0, 200));
-        Raylib.DrawTriangle(a, b, c, col);
+        Draw2D.Triangle(a + o1, b + o2, c + o3, new Colour(0, 0, 0, 200));
+        Draw2D.Triangle(a, b, c, col);
         OrderGlyphs.DrawShadowed(g, at + new Vector2(p * 1.05f, p * 1.15f), s, col);
     }
 
     private static void DrawForced()
     {
-        var c = new Vector2(Raylib.GetScreenWidth() * 0.5f, Raylib.GetScreenHeight() * 0.42f);
+        var c = new Vector2(GameWindow.Width() * 0.5f, GameWindow.Height() * 0.42f);
         if (Parse(_forced!) is CursorKind one) { Draw(one, c, 1f); return; }
         var kinds = Enum.GetValues<CursorKind>().Where(k => k != CursorKind.Os).ToArray();
         const int cols = 5;
         float cw = Ui.P(120), rh = Ui.P(90);
         int rows = (kinds.Length + cols - 1) / cols;
-        var r = new Rectangle(c.X - cw * cols * 0.5f - Ui.P(10), c.Y - rh * rows * 0.5f - Ui.P(10), cw * cols + Ui.P(20), rh * rows + Ui.P(20));
-        Raylib.DrawRectangleRec(r, new Color(20, 26, 34, 225));
+        var r = new RectF(c.X - cw * cols * 0.5f - Ui.P(10), c.Y - rh * rows * 0.5f - Ui.P(10), cw * cols + Ui.P(20), rh * rows + Ui.P(20));
+        Draw2D.RectangleRec(r, new Colour(20, 26, 34, 225));
         for (int i = 0; i < kinds.Length; i++)
         {
             var cell = new Vector2(r.X + Ui.P(10) + (i % cols) * cw + cw * 0.4f, r.Y + Ui.P(10) + (i / cols) * rh + rh * 0.35f);

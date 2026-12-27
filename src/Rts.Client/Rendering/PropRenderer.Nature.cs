@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
 
@@ -251,9 +252,9 @@ public sealed partial class PropRenderer
     // ------------------------------------------------------------------ meshes
 
     // Vertex alpha = material: 255 foliage, 128 bark, 0 rock.
-    private static Color Leaf(byte r, byte g, byte b) => new(r, g, b, (byte)255);
-    private static Color Bark(byte r, byte g, byte b) => new(r, g, b, (byte)128);
-    private static Color Stone(byte r, byte g, byte b) => new(r, g, b, (byte)0);
+    private static Colour Leaf(byte r, byte g, byte b) => new(r, g, b, (byte)255);
+    private static Colour Bark(byte r, byte g, byte b) => new(r, g, b, (byte)128);
+    private static Colour Stone(byte r, byte g, byte b) => new(r, g, b, (byte)0);
 
     private void EnsureNatureMeshes()
     {

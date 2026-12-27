@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
@@ -13,7 +13,7 @@ public class UnitPickerTests
     private const int W = 1280, H = 720;
     private static readonly BlueprintDb Db = BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir);
 
-    private static Camera3D Cam(Vector3 from, Vector3 to) => new(from, to, Vector3.UnitY, 45f, CameraProjection.Perspective);
+    private static Camera3 Cam(Vector3 from, Vector3 to) => new(from, to, Vector3.UnitY, 45f, Projection.Perspective);
 
     private static SimSnapshot Crowd(int n, float side, int seed)
     {
@@ -24,9 +24,9 @@ public class UnitPickerTests
         return new SimSnapshot { Tick = 1, UnitCount = n, Units = units, PublishedAt = 1 };
     }
 
-    private static bool Behind(Vector3 p, in Camera3D c) => Vector3.Dot(p - c.Position, Vector3.Normalize(c.Target - c.Position)) <= 1e-3f;
+    private static bool Behind(Vector3 p, in Camera3 c) => Vector3.Dot(p - c.Position, Vector3.Normalize(c.Target - c.Position)) <= 1e-3f;
 
-    private static int OldPick(SimSnapshot snap, in Camera3D cam, Vector2 mouse, bool skipBehind)
+    private static int OldPick(SimSnapshot snap, in Camera3 cam, Vector2 mouse, bool skipBehind)
     {
         float best = float.MaxValue;
         int result = -1;
@@ -37,8 +37,8 @@ public class UnitPickerTests
             var center = v.Pos + new Vector3(0, bp.Visual.Size.Y * 0.5f, 0);
             var edge = center + new Vector3(MathF.Max(bp.Radius, bp.Visual.Size.X * 0.5f), 0, 0);
             if (skipBehind && (Behind(center, cam) || Behind(edge, cam))) continue;
-            var sp = Raylib.GetWorldToScreenEx(center, cam, W, H);
-            float radiusPx = MathF.Max(10f, Vector2.Distance(sp, Raylib.GetWorldToScreenEx(edge, cam, W, H)));
+            var sp = Draw3D.WorldToScreenEx(center, cam, W, H);
+            float radiusPx = MathF.Max(10f, Vector2.Distance(sp, Draw3D.WorldToScreenEx(edge, cam, W, H)));
             float d = Vector2.Distance(sp, mouse);
             if (d < radiusPx && d < best) { best = d; result = k; }
         }
@@ -60,7 +60,7 @@ public class UnitPickerTests
         for (int i = 0; i < 400; i++)
         {
             var mouse = new Vector2(rnd.NextSingle() * W, rnd.NextSingle() * H);
-            if (i % 2 == 0) mouse = Raylib.GetWorldToScreenEx(snap.Units[rnd.Next(snap.UnitCount)].Pos, cam, W, H) + new Vector2(rnd.Next(-12, 13), rnd.Next(-12, 13));
+            if (i % 2 == 0) mouse = Draw3D.WorldToScreenEx(snap.Units[rnd.Next(snap.UnitCount)].Pos, cam, W, H) + new Vector2(rnd.Next(-12, 13), rnd.Next(-12, 13));
             int want = OldPick(snap, cam, mouse, false);
             // A crowd seen from its edge has units behind the camera only at the closest zoom.
             if (dist < 60f) want = OldPick(snap, cam, mouse, true);
@@ -77,7 +77,7 @@ public class UnitPickerTests
         var snap = Crowd(1, 1f, 1);
         snap.Units[0].Pos = new Vector3(0, 0, 20);
         var cam = Cam(new Vector3(0, 5, 0), new Vector3(0, 4, -10));
-        var mirrored = Raylib.GetWorldToScreenEx(snap.Units[0].Pos + new Vector3(0, Db[snap.Units[0].Bp].Visual.Size.Y * 0.5f, 0), cam, W, H);
+        var mirrored = Draw3D.WorldToScreenEx(snap.Units[0].Pos + new Vector3(0, Db[snap.Units[0].Bp].Visual.Size.Y * 0.5f, 0), cam, W, H);
         Assert.Equal(0, OldPick(snap, cam, mirrored, false)); // the old rule found it, on the wrong side
         Assert.Equal(-1, new UnitPicker().Pick(snap, Db, cam, W, H, mirrored));
     }
@@ -88,7 +88,7 @@ public class UnitPickerTests
         var snap = Crowd(3, 1f, 1);
         for (int k = 0; k < 3; k++) snap.Units[k] = snap.Units[0];
         var cam = Cam(new Vector3(0, 40, 30), Vector3.Zero);
-        var at = Raylib.GetWorldToScreenEx(snap.Units[0].Pos, cam, W, H);
+        var at = Draw3D.WorldToScreenEx(snap.Units[0].Pos, cam, W, H);
         Assert.Equal(0, new UnitPicker().Pick(snap, Db, cam, W, H, at));
     }
 

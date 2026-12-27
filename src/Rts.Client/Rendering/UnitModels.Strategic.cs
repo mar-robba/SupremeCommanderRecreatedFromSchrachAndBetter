@@ -1,12 +1,12 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.Rendering;
 
 /// <summary>Models of the strategic/defensive structures: shield generators, missile silos/defenses, artillery.</summary>
 public static partial class UnitModels
 {
-    private static readonly Color Hazard = Mat.M(196, 160, 40);
+    private static readonly Colour Hazard = Mat.M(196, 160, 40);
 
     // ================================================================ shields
 

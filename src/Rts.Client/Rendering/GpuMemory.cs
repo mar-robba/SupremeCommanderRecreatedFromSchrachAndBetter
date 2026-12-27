@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.Rendering;
 

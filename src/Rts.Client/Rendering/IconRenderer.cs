@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
@@ -84,7 +85,7 @@ public static unsafe class IconRenderer
         {
             ref var g = ref cur.Ghosts[k];
             if (!fv.WorldToScreen(g.Pos, out var gp)) continue;
-            var gcol = ColorUtil.Lerp(ctx.ArmyColors[g.Army], new Color(120, 120, 120, 255), 0.55f);
+            var gcol = ColorUtil.Lerp(ctx.ArmyColors[g.Army], new Colour(120, 120, 120, 255), 0.55f);
             batch.Screen(new Vector2(MathF.Round(gp.X), MathF.Round(gp.Y)), _size[g.Bp], ColorUtil.WithAlpha(gcol, (byte)(a * 0.75f)), IconAtlas.Uv(_kind[g.Bp], ctx.Db[g.Bp].Tech, false));
         }
         using (LoopTimer.Time(UnitLoop.Icons)) // (R1)
@@ -99,7 +100,7 @@ public static unsafe class IconRenderer
             bool sel = selected.Contains(((long)v.Index << 32) | (uint)v.Gen);
             var bp = ctx.Db[v.Bp];
             var col = ctx.ArmyColors[v.Army];
-            if ((v.Flags & UnitFlags.UnderConstruction) != 0) col = ColorUtil.Lerp(col, new Color(150, 210, 255, 255), 0.6f);
+            if ((v.Flags & UnitFlags.UnderConstruction) != 0) col = ColorUtil.Lerp(col, new Colour(150, 210, 255, 255), 0.6f);
             batch.Screen(new Vector2(MathF.Round(sp.X), MathF.Round(sp.Y)), s, ColorUtil.WithAlpha(col, a), IconAtlas.Uv(_kind[v.Bp], bp.Tech, sel));
         }
         Rlgl.DrawRenderBatchActive();

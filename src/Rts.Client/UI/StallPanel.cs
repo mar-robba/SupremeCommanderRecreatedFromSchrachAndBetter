@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Sim.Snapshot;
 
@@ -23,7 +23,7 @@ public sealed class StallPanel
     private readonly List<StallRow> _rows = new(EconBreakdown.Categories);
     private int _res; // 0 none, 1 mass, 2 energy
     private bool _pinned;
-    private Rectangle _anchor, _r;
+    private RectF _anchor, _r;
 
     public StallPanel(GameContext ctx, SelectionController sel)
     {
@@ -33,7 +33,7 @@ public sealed class StallPanel
 
     /// <summary>0 = closed, 1 = mass, 2 = energy.</summary>
     public int Showing => _res;
-    public bool Hit(Vector2 m) => _res != 0 && _r.Width > 0 && Raylib.CheckCollisionPointRec(m, _r);
+    public bool Hit(Vector2 m) => _res != 0 && _r.Width > 0 && RectF.Contains(m, _r);
 
     /// <summary>The demand rows of <paramref name="b"/> for one resource: categories with a request, largest first
     /// (equal requests in enum order), share of the summed requests. Empty when <paramref name="b"/> is null.</summary>
@@ -51,7 +51,7 @@ public sealed class StallPanel
 
     /// <summary>Called by the top bar each frame: <paramref name="hovered"/> = the resource group under the mouse
     /// (0 none, 1 mass, 2 energy), <paramref name="clicked"/> = it was clicked; the panel hangs under the rectangle of its group.</summary>
-    public void Feed(int hovered, bool clicked, Rectangle massR, Rectangle energyR)
+    public void Feed(int hovered, bool clicked, RectF massR, RectF energyR)
     {
         var anchor = hovered == 2 ? energyR : massR;
         if (clicked && hovered != 0)
@@ -89,7 +89,7 @@ public sealed class StallPanel
         float h = pad * 2 + hs + Ui.P(6) + 3 * lh
             + (_rows.Count > 0 ? ss + Ui.P(8) + _rows.Count * lh : 0)
             + (consumers > 0 ? ss + Ui.P(8) + consumers * lh : 0);
-        _r = new Rectangle(MathF.Min(_anchor.X, Ui.Sw - w - Ui.P(4)), _anchor.Y + _anchor.Height + Ui.P(2), w, h);
+        _r = new RectF(MathF.Min(_anchor.X, Ui.Sw - w - Ui.P(4)), _anchor.Y + _anchor.Height + Ui.P(2), w, h);
         Ui.Panel(_r);
         float stored = mass ? a.Mass : a.Energy, max = mass ? a.MassMax : a.EnergyMax, inc = mass ? a.MassIncome : a.EnergyIncome;
         float dem = mass ? a.MassDemand : a.EnergyDemand, eff = Math.Clamp(mass ? a.MassEfficiency : a.EnergyEfficiency, 0, 1);
@@ -112,8 +112,8 @@ public sealed class StallPanel
             foreach (var row in _rows)
             {
                 Ui.Text(row.Category.ToString(), x, y, fs, Ui.TextColor);
-                Raylib.DrawRectangleRec(new Rectangle(barX, y + Ui.P(3), barW, lh - Ui.P(8)), new Color(0, 0, 0, 120));
-                Raylib.DrawRectangleRec(new Rectangle(barX, y + Ui.P(3), barW * row.Share, lh - Ui.P(8)), col);
+                Draw2D.RectangleRec(new RectF(barX, y + Ui.P(3), barW, lh - Ui.P(8)), new Colour(0, 0, 0, 120));
+                Draw2D.RectangleRec(new RectF(barX, y + Ui.P(3), barW * row.Share, lh - Ui.P(8)), col);
                 RightText($"{row.Request:0.0}/s", right, y, fs, Ui.TextColor, false);
                 y += lh;
             }
@@ -126,14 +126,14 @@ public sealed class StallPanel
             for (int k = 0; k < consumers; k++)
             {
                 var c = top[k];
-                var rr = new Rectangle(_r.X + Ui.P(3), y - Ui.P(1), _r.Width - Ui.P(6), lh);
+                var rr = new RectF(_r.X + Ui.P(3), y - Ui.P(1), _r.Width - Ui.P(6), lh);
                 bool hov = Ui.Hover(rr);
-                if (hov) Raylib.DrawRectangleRec(rr, new Color(255, 255, 255, 28));
+                if (hov) Draw2D.RectangleRec(rr, new Colour(255, 255, 255, 28));
                 string name = (uint)c.Bp < (uint)_ctx.Db.Count ? _ctx.Db[c.Bp].Name : "?";
                 Ui.Text(Ui.Fit(name, right - Ui.P(120) - x, fs), x, y, fs, hov ? Ui.Accent : Ui.TextColor);
                 Ui.Text(c.Priority.ToString(), right - Ui.P(110), y, ss, Ui.TextFaint);
                 RightText($"{c.Request:0.0}/s", right, y, fs, Ui.TextColor, false);
-                if (hov && Raylib.IsMouseButtonPressed(MouseButton.Left))
+                if (hov && UserInput.MousePressed(MouseKey.Left))
                 {
                     _sel.SelectOnly([c.Unit]);
                     Audio.UiSounds.Click();
@@ -143,6 +143,6 @@ public sealed class StallPanel
         }
     }
 
-    private static void RightText(string s, float right, float y, int size, Color c, bool bold) =>
+    private static void RightText(string s, float right, float y, int size, Colour c, bool bold) =>
         Ui.Text(s, right - Ui.Measure(s, size, bold), y, size, c, bold);
 }

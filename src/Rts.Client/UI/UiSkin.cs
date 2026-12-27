@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
-using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.UI;
 
@@ -22,18 +22,18 @@ public enum FrameStyle
 /// </summary>
 public sealed record UiSkin
 {
-    public Color Panel { get; init; } = new(16, 22, 30, 232);
-    public Color PanelLight { get; init; } = new(28, 37, 49, 240);
-    public Color Border { get; init; } = new(78, 98, 120, 255);
+    public Colour Panel { get; init; } = new(16, 22, 30, 232);
+    public Colour PanelLight { get; init; } = new(28, 37, 49, 240);
+    public Colour Border { get; init; } = new(78, 98, 120, 255);
     /// <summary>Corner ornaments, chamfer edges and the header strip.</summary>
-    public Color Edge { get; init; } = new(140, 170, 200, 255);
-    public Color Accent { get; init; } = new(110, 180, 245, 255);
+    public Colour Edge { get; init; } = new(140, 170, 200, 255);
+    public Colour Accent { get; init; } = new(110, 180, 245, 255);
     /// <summary>Inner glow and bevel highlight.</summary>
-    public Color Glow { get; init; } = new(150, 180, 210, 255);
+    public Colour Glow { get; init; } = new(150, 180, 210, 255);
     /// <summary>Base colour of untinted buttons.</summary>
-    public Color Button { get; init; } = new(44, 58, 76, 255);
+    public Colour Button { get; init; } = new(44, 58, 76, 255);
     /// <summary>Tint of primary / "on" buttons and of the selected tab.</summary>
-    public Color Primary { get; init; } = new(38, 88, 146, 255);
+    public Colour Primary { get; init; } = new(38, 88, 146, 255);
     public FrameStyle Style { get; init; } = FrameStyle.Bracket;
     /// <summary>Chamfer size of the notched corners, base pixels (× <see cref="Ui.S"/>).</summary>
     public float Notch { get; init; } = 6;
@@ -86,7 +86,7 @@ public sealed record UiSkin
     {
         var d = Default;
         if (s.ValueKind != JsonValueKind.Object) return d;
-        Color C(string name, Color def) => s.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && TryHex(v.GetString(), out var c) ? c : def;
+        Colour C(string name, Colour def) => s.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && TryHex(v.GetString(), out var c) ? c : def;
         var style = d.Style;
         if (s.TryGetProperty("Style", out var st) && st.ValueKind == JsonValueKind.String
             && Enum.TryParse<FrameStyle>(st.GetString(), ignoreCase: true, out var fs) && Enum.IsDefined(fs)) style = fs;
@@ -102,13 +102,13 @@ public sealed record UiSkin
     }
 
     /// <summary>"#RRGGBB" (alpha 255) or "#RRGGBBAA".</summary>
-    public static bool TryHex(string? hex, out Color c)
+    public static bool TryHex(string? hex, out Colour c)
     {
         c = default;
         if (hex == null || hex.Length is not (7 or 9) || hex[0] != '#'
             || !uint.TryParse(hex.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint v)) return false;
         if (hex.Length == 7) v = (v << 8) | 0xFF;
-        c = new Color((byte)(v >> 24), (byte)(v >> 16), (byte)(v >> 8), (byte)v);
+        c = new Colour((byte)(v >> 24), (byte)(v >> 16), (byte)(v >> 8), (byte)v);
         return true;
     }
 

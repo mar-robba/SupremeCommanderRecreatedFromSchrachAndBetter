@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Core;
 using Rts.Sim.Data;
 using Rts.Sim.World;
@@ -85,7 +85,7 @@ public static class SelectionFilters
                 if (snap.TryGetUnit(h.Index, h.Generation, out var v)) types.Add(TypeKey(v.Army, v.Bp));
             if (types.Count == 0) return 0;
         }
-        int sw = Raylib.GetScreenWidth(), sh = Raylib.GetScreenHeight();
+        int sw = GameWindow.Width(), sh = GameWindow.Height();
         var picked = new List<UnitHandle>();
         for (int k = 0; k < snap.UnitCount; k++)
         {
@@ -95,7 +95,7 @@ public static class SelectionFilters
             if (f != SelectionFilter.SameTypes && (u.Flags & UnitFlags.UnderConstruction) != 0) continue;
             if (onScreen)
             {
-                var sp = Raylib.GetWorldToScreen(u.Pos, ctx.Camera.Camera);
+                var sp = Draw3D.WorldToScreen(u.Pos, ctx.Camera.Camera);
                 if (sp.X < 0 || sp.Y < 0 || sp.X > sw || sp.Y > sh) continue;
             }
             picked.Add(new UnitHandle(u.Index, u.Gen));

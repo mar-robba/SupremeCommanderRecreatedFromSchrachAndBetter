@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Data;
 using Rts.Sim.Map;
 using Rts.Sim.Snapshot;
@@ -113,7 +114,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         _active.Clear();
     }
 
-    public void Draw(SimSnapshot cur, SimSnapshot? prev, float alpha, Color[] armyColors)
+    public void Draw(SimSnapshot cur, SimSnapshot? prev, float alpha, Colour[] armyColors)
     {
         SyncMaterialModels(); // (V3) UnitRenderer.Materials.cs
         _poseFrame++; // barrel tips: this frame's turret poses (UnitRenderer.Muzzle.cs)

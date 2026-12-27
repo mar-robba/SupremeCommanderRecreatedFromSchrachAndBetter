@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 using Rts.Sim.Orders;
 using Rts.Sim.World;
@@ -35,13 +35,13 @@ public sealed partial class SandboxPanel
                 SandboxToggle.InstantBuild => "Instant build: structures and factory units finish at once",
                 _ => "Build anywhere: extractors don't need a deposit",
             };
-            if (Btn(Cell(cx, y, cw, rowH, i, 3, gap), label, on, tint: on ? new Color(40, 110, 60, 255) : null, tip: $"{tip} ({_c.ArmyLabel(t)})"))
+            if (Btn(Cell(cx, y, cw, rowH, i, 3, gap), label, on, tint: on ? new Colour(40, 110, 60, 255) : null, tip: $"{tip} ({_c.ArmyLabel(t)})"))
                 _c.Execute(new ToggleAction(tg, t, !on));
         }
         y += rowH + gap;
         {
             bool fogOn = ctx.Fog?.Enabled ?? false;
-            if (Btn(Cell(cx, y, cw, rowH, 0, 3, gap), "Reveal", !fogOn, tint: !fogOn ? new Color(40, 110, 60, 255) : null, tip: "Reveal the whole map (fog of war off, client only)"))
+            if (Btn(Cell(cx, y, cw, rowH, 0, 3, gap), "Reveal", !fogOn, tint: !fogOn ? new Colour(40, 110, 60, 255) : null, tip: "Reveal the whole map (fog of war off, client only)"))
                 _c.Execute(new FogAction(!fogOn));
             bool victory = st?.Victory ?? false;
             if (Btn(Cell(cx, y, cw, rowH, 1, 3, gap), victory ? "Victory" : "No end", victory, tip: "Victory on: the game ends when one team is left. Off (default): it never ends"))
@@ -49,7 +49,7 @@ public sealed partial class SandboxPanel
             bool aiOn = st != null && (uint)t < (uint)st.AiOn.Length && st.AiOn[t];
             var diff = st != null && (uint)t < (uint)st.AiDifficulty.Length ? st.AiDifficulty[t] : AiDifficulty.Normal;
             var aiR = Cell(cx, y, cw, rowH, 2, 3, gap);
-            if (Btn(aiR, aiOn ? $"AI {diff}" : "AI off", aiOn, tint: aiOn ? new Color(110, 60, 40, 255) : null,
+            if (Btn(aiR, aiOn ? $"AI {diff}" : "AI off", aiOn, tint: aiOn ? new Colour(110, 60, 40, 255) : null,
                     tip: $"Skirmish AI of {_c.ArmyLabel(t)}: click cycles off → easy → normal → hard"))
             {
                 if (!aiOn) _c.Execute(new AiAction(t, true, AiDifficulty.Easy));
@@ -93,14 +93,14 @@ public sealed partial class SandboxPanel
         // Map tools.
         Label("TOOLS");
         bool nukeOn = _c.Tool == SandboxTool.Nuke && !_c.NukeToolInstant, blastOn = _c.NukeToolInstant;
-        if (Btn(Cell(cx, y, cw, rowH, 0, 4, gap), "NUKE", nukeOn, tint: new Color(120, 40, 30, 255), text: new Color(255, 210, 150, 255),
+        if (Btn(Cell(cx, y, cw, rowH, 0, 4, gap), "NUKE", nukeOn, tint: new Colour(120, 40, 30, 255), text: new Colour(255, 210, 150, 255),
                 tip: "Strategic missile: click the target on the map (Shift+click: several). Launched from your nuke silo, " +
                      "else your commander, else the map edge; launch warning, enemy anti-nukes can shoot it down"))
         {
             if (nukeOn) _c.CancelTool();
             else _c.Execute(new NukeAction(null));
         }
-        if (Btn(Cell(cx, y, cw, rowH, 1, 4, gap), "Blast", blastOn, tint: new Color(90, 40, 30, 255), text: new Color(255, 190, 140, 255),
+        if (Btn(Cell(cx, y, cw, rowH, 1, 4, gap), "Blast", blastOn, tint: new Colour(90, 40, 30, 255), text: new Colour(255, 190, 140, 255),
                 tip: "Instant nuke: the blast right where you click, no missile (Shift+click: several)"))
         {
             if (blastOn) _c.CancelTool();
@@ -123,7 +123,7 @@ public sealed partial class SandboxPanel
         // View aids (client only). (owner session 2026-12-16) The hitboxes of combat.md "Hitboxes".
         Label("VIEW");
         bool hb = Rendering.HitboxOverlay.On;
-        if (Btn(Cell(cx, y, cw, rowH, 0, 3, gap), "Hitbox", hb, tint: hb ? new Color(40, 110, 60, 255) : null,
+        if (Btn(Cell(cx, y, cw, rowH, 0, 3, gap), "Hitbox", hb, tint: hb ? new Colour(40, 110, 60, 255) : null,
                 tip: $"Show the hitboxes: the boxes shots hit, fitted to the 3D models (client only; key {Input.Hotkeys.Hitboxes.Label})"))
             Rendering.HitboxOverlay.On = !hb;
     }

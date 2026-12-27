@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 using Rts.Net.Lobby;
 using Rts.Net.Session;
@@ -47,10 +47,10 @@ public sealed partial class NetLoadingScreen : IScreen
     {
         _time += dt;
         if (HandleEvents()) return;
-        Raylib.ClearBackground(new Color(10, 14, 20, 255));
+        Draw2D.Clear(new Colour(10, 14, 20, 255));
         MenuUi.BeginFrame();
         int sw = Ui.Sw, sh = Ui.Sh;
-        Raylib.DrawRectangleGradientV(0, 0, sw, sh, new Color(18, 26, 36, 255), new Color(6, 9, 13, 255));
+        Draw2D.RectangleGradientV(0, 0, sw, sh, new Colour(18, 26, 36, 255), new Colour(6, 9, 13, 255));
 
         float w = Ui.P(560), h = Ui.P(230);
         var p = Ui.R((sw - w) * 0.5f, (sh - h) * 0.45f, w, h);
@@ -69,7 +69,7 @@ public sealed partial class NetLoadingScreen : IScreen
             string name = s.Kind == NetSlotKind.AI ? $"AI {s.Difficulty}" : s.PlayerId == _s.PlayerId ? "You" : s.Name;
             float nw = Ui.P(14) + Ui.Measure(name, Ui.F(12)) + Ui.P(14);
             if (px + nw > p.X + p.Width - Ui.P(20)) { px = x; y += Ui.P(18); }
-            Raylib.DrawRectangle((int)px, (int)(y + Ui.P(3)), (int)Ui.P(10), (int)Ui.P(10), c);
+            Draw2D.Rectangle((int)px, (int)(y + Ui.P(3)), (int)Ui.P(10), (int)Ui.P(10), c);
             Ui.Text(name, px + Ui.P(14), y, Ui.F(12), Ui.TextDim);
             px += nw;
         }
@@ -87,7 +87,7 @@ public sealed partial class NetLoadingScreen : IScreen
             : _session == null ? "Preparing graphics…" : "Waiting for the other players…");
         MenuUi.Spinner(new Vector2(x + Ui.P(10), y + Ui.P(10)), Ui.P(9), Ui.Accent);
         Ui.Text(stage, x + Ui.P(30), y + Ui.P(2), Ui.F(13), Ui.TextColor);
-        if (MenuUi.BigButton(cancel, "Leave") || MenuUi.Key(KeyboardKey.Escape))
+        if (MenuUi.BigButton(cancel, "Leave") || MenuUi.KeyPressed(Key.Escape))
         {
             _app.Go(new MultiplayerScreen(_app));
             return;

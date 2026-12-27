@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.UI;
 
@@ -51,11 +51,11 @@ public record struct HudLayoutInput(
 /// never depends on the selection.</summary>
 public struct HudRects
 {
-    public Rectangle Band, Top, Minimap, Avatars, Groups, Players, Info, Orders, Build, Enh, Sandbox;
+    public RectF Band, Top, Minimap, Avatars, Groups, Players, Info, Orders, Build, Enh, Sandbox;
     public float EnhX;
 
     /// <summary>All panel rectangles with their names (tests, gallery).</summary>
-    public readonly (string Name, Rectangle R)[] All() =>
+    public readonly (string Name, RectF R)[] All() =>
         [("top", Top), ("minimap", Minimap), ("avatars", Avatars), ("groups", Groups), ("players", Players), ("info", Info),
          ("orders", Orders), ("build", Build), ("enh", Enh), ("sandbox", Sandbox)];
 }
@@ -83,11 +83,11 @@ public static class UiLayout
 
     /// <summary>The HUD area: the whole screen, or with <paramref name="centreBand"/> on a screen wider than 16:9 a centred
     /// 16:9 band (ultrawide: the panels stay near the middle of the view).</summary>
-    public static Rectangle Band(float w, float h, bool centreBand)
+    public static RectF Band(float w, float h, bool centreBand)
     {
-        if (!centreBand || w <= h * 16f / 9f + 0.5f) return new Rectangle(0, 0, w, h);
+        if (!centreBand || w <= h * 16f / 9f + 0.5f) return new RectF(0, 0, w, h);
         float bw = MathF.Round(h * 16f / 9f);
-        return new Rectangle(MathF.Round((w - bw) * 0.5f), 0, bw, h);
+        return new RectF(MathF.Round((w - bw) * 0.5f), 0, bw, h);
     }
 
     /// <summary>Settings names of the layouts (settings row, <c>--hud layout=</c>), in <see cref="HudLayout"/> order.</summary>
@@ -173,7 +173,7 @@ public static class UiLayout
         bool miniOn = (i.Hide & HudHide.Minimap) == 0, infoOn = (i.Hide & HudHide.Info) == 0;
         var r = new HudRects { Band = Band(w, h, i.CentreBand) };
         float left = r.Band.X, right = r.Band.X + r.Band.Width;
-        r.Top = new Rectangle(left, 0, r.Band.Width, topH);
+        r.Top = new RectF(left, 0, r.Band.Width, topH);
 
         float rowY = h - m - H, infoW = infoOn ? P(s, InfoW) : 0;
         float ordersMin = P(s, 48) * 3 + P(s, 6) * 4; // OrdersPanel.Width: 3 columns
@@ -206,14 +206,14 @@ public static class UiLayout
         switch (i.Layout)
         {
             case HudLayout.CompactFaf:
-                if (miniOn) r.Minimap = new Rectangle(left + m, topH + m, side, side);
+                if (miniOn) r.Minimap = new RectF(left + m, topH + m, side, side);
                 break;
             case HudLayout.MinimapRight:
-                if (miniOn) r.Minimap = new Rectangle(right - m - side, h - m - side, side, side);
+                if (miniOn) r.Minimap = new RectF(right - m - side, h - m - side, side, side);
                 if (cornerW > 0) rowR = right - m - cornerW - gap;
                 break;
             default:
-                if (miniOn) r.Minimap = new Rectangle(left + m, h - m - side, side, side);
+                if (miniOn) r.Minimap = new RectF(left + m, h - m - side, side, side);
                 if (cornerW > 0) rowL = left + m + cornerW + gap;
                 break;
         }
@@ -223,28 +223,28 @@ public static class UiLayout
         int avatarN = AvatarCount(i.Hide);
         float av = P(s, AvatarSide), underTop = topH + m;
         float avX = i.Layout == HudLayout.CompactFaf && miniOn ? left + m + side + gap : left + m;
-        if (avatarN > 0) r.Avatars = new Rectangle(avX, underTop, av, avatarN * av + (avatarN - 1) * gap);
+        if (avatarN > 0) r.Avatars = new RectF(avX, underTop, av, avatarN * av + (avatarN - 1) * gap);
         float sbW = P(s, SandboxW), colL = right - m - sbW;
         if ((i.Hide & HudHide.Groups) == 0)
         {
             float gx = avatarN > 0 ? avX + av + gap : avX, gw = MathF.Min(10 * P(s, ChipW) + 9 * P(s, 3), colL - gap - gx);
-            if (gw >= P(s, ChipW)) r.Groups = new Rectangle(gx, underTop, gw, P(s, ChipH));
+            if (gw >= P(s, ChipW)) r.Groups = new RectF(gx, underTop, gw, P(s, ChipH));
         }
 
         // Bottom row: info, orders, build slot; the enhancement slot sits above the build slot.
         float x = rowL;
         if (i.Selection)
         {
-            if (infoOn) { r.Info = new Rectangle(x, rowY, infoW, H); x += infoW + gap; }
+            if (infoOn) { r.Info = new RectF(x, rowY, infoW, H); x += infoW + gap; }
             float ow = MathF.Round(MathF.Min(MathF.Max(i.OrdersWidth, ordersMin), rowR - x));
-            r.Orders = new Rectangle(x, rowY, MathF.Max(0, ow), H);
+            r.Orders = new RectF(x, rowY, MathF.Max(0, ow), H);
             x += r.Orders.Width + gap;
-            if (rowR - x > P(s, BuildMin)) r.Build = new Rectangle(x, rowY, rowR - x, H);
+            if (rowR - x > P(s, BuildMin)) r.Build = new RectF(x, rowY, rowR - x, H);
             // The strip may slide left over the info / orders panels (free space above the row), but not under a
             // minimap that reaches down to it (compact layout).
             float enhL = rowL;
             if (i.Layout == HudLayout.CompactFaf && miniOn && r.Minimap.Y + r.Minimap.Height > enhTop - gap) enhL = MathF.Max(enhL, r.Minimap.X + r.Minimap.Width + gap);
-            if (enhH > 0 && rowR - x > 0) { r.Enh = new Rectangle(enhL, enhTop, rowR - enhL, enhH); r.EnhX = x; }
+            if (enhH > 0 && rowR - x > 0) { r.Enh = new RectF(enhL, enhTop, rowR - enhL, enhH); r.EnhX = x; }
         }
 
         // Sandbox panel: right column from under the perf row down to above the enhancement slot (reserved whether or
@@ -261,11 +261,11 @@ public static class UiLayout
             float ph = MathF.Min(i.PlayersHeight, sbBottom - P(s, SandboxMinH) - gap - py);
             if (ph >= MathF.Min(i.PlayersHeight, P(s, 40))) // the header alone (collapsed) or the header and one row at least
             {
-                r.Players = new Rectangle(right - m - pw, py, pw, ph);
+                r.Players = new RectF(right - m - pw, py, pw, ph);
                 sbTop = MathF.Max(sbTop, py + ph + gap);
             }
         }
-        r.Sandbox = new Rectangle(right - m - sbW, sbTop, sbW, MathF.Max(0, sbBottom - sbTop));
+        r.Sandbox = new RectF(right - m - sbW, sbTop, sbW, MathF.Max(0, sbBottom - sbTop));
         return r;
     }
 }

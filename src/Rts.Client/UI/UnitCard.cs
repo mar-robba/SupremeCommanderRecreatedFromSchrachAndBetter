@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
@@ -23,7 +23,7 @@ public static partial class UnitCard
 {
     private static BlueprintDb? _db;
     private static int _bp = -1, _cmp = -1;
-    private static Rectangle _anchor;
+    private static RectF _anchor;
     private static CardPlace _place;
     private static CardContext _ctx;
 
@@ -40,7 +40,7 @@ public static partial class UnitCard
     private static (int A, int B, float S, float W) _compareKey;
 
     /// <summary>Requests the card of blueprint <paramref name="bp"/> for this frame (the last request wins).</summary>
-    public static void Request(BlueprintDb db, Rectangle anchor, int bp, string? hotkey = null, float buildRate = 0, int builders = 0,
+    public static void Request(BlueprintDb db, RectF anchor, int bp, string? hotkey = null, float buildRate = 0, int builders = 0,
         string? hint = null, CardPlace place = CardPlace.Above)
     {
         _db = db;
@@ -61,7 +61,7 @@ public static partial class UnitCard
     {
         if (_bp < 0 && _pinA >= 0 && _db != null)
         {
-            var c = new Rectangle(Ui.Sw * 0.5f, Ui.Sh * 0.5f, 0, 0);
+            var c = new RectF(Ui.Sw * 0.5f, Ui.Sh * 0.5f, 0, 0);
             _anchor = c; _place = CardPlace.Centre; _bp = _pinA; _cmp = _pinB;
             _ctx = new CardContext(CompareHint: true);
         }
@@ -155,7 +155,7 @@ public static partial class UnitCard
         double now = FrameClock.Time;
         if (Vector2.DistanceSquared(m, _lastMouse) > 9) { _lastMouse = m; _restSince = now; _hoverIdx = -1; _pickCountdown = 0; return; }
         if (blocked || sel.IsDragging || sel.Placement.Active || now - _restSince < 0.35
-            || Raylib.IsMouseButtonDown(MouseButton.Left) || Raylib.IsMouseButtonDown(MouseButton.Right))
+            || UserInput.MouseDown(MouseKey.Left) || UserInput.MouseDown(MouseKey.Right))
         { _hoverIdx = -1; return; }
         if (--_pickCountdown <= 0)
         {
@@ -165,7 +165,7 @@ public static partial class UnitCard
             _hoverGen = pick?.Gen ?? 0;
         }
         if (_hoverIdx < 0 || !snap.TryGetUnit(_hoverIdx, _hoverGen, out var v)) { _hoverIdx = -1; return; }
-        RequestLive(ctx, snap, v, new Rectangle(m.X, m.Y, 0, 0), CardPlace.Cursor);
+        RequestLive(ctx, snap, v, new RectF(m.X, m.Y, 0, 0), CardPlace.Cursor);
     }
 
     private static void PinnedLive(GameContext ctx, SimSnapshot snap)
@@ -174,13 +174,13 @@ public static partial class UnitCard
         if (--_pickCountdown <= 0 || !snap.TryGetUnit(_hoverIdx, _hoverGen, out _))
         {
             _pickCountdown = 10;
-            var c = new Vector2(Raylib.GetScreenWidth() * 0.5f, Raylib.GetScreenHeight() * 0.5f);
+            var c = new Vector2(GameWindow.Width() * 0.5f, GameWindow.Height() * 0.5f);
             float best = float.MaxValue;
             _hoverIdx = -1;
             for (int k = 0; k < snap.UnitCount; k++)
             {
                 ref var u = ref snap.Units[k];
-                var sp = Raylib.GetWorldToScreen(u.Pos, ctx.Camera.Camera);
+                var sp = Draw3D.WorldToScreen(u.Pos, ctx.Camera.Camera);
                 if (sp.X < 0 || sp.Y < 0 || sp.X > c.X * 2 || sp.Y > c.Y * 2) continue; // on screen only
                 float d = Vector2.DistanceSquared(sp, c);
                 if (d < best) { best = d; _hoverIdx = u.Index; _hoverGen = u.Gen; }
@@ -188,13 +188,13 @@ public static partial class UnitCard
         }
         if (_hoverIdx >= 0 && snap.TryGetUnit(_hoverIdx, _hoverGen, out var v))
         {
-            var sp = Raylib.GetWorldToScreen(v.Pos, ctx.Camera.Camera);
-            RequestLive(ctx, snap, v, new Rectangle(sp.X, sp.Y, 0, 0), CardPlace.Cursor);
+            var sp = Draw3D.WorldToScreen(v.Pos, ctx.Camera.Camera);
+            RequestLive(ctx, snap, v, new RectF(sp.X, sp.Y, 0, 0), CardPlace.Cursor);
         }
     }
 
     /// <summary>The live card of unit <paramref name="v"/>: its (variant) blueprint card plus health, veterancy, fuel, cargo.</summary>
-    public static void RequestLive(GameContext ctx, SimSnapshot snap, in UnitView v, Rectangle anchor, CardPlace place)
+    public static void RequestLive(GameContext ctx, SimSnapshot snap, in UnitView v, RectF anchor, CardPlace place)
     {
         var db = ctx.Db;
         var bp = db[v.Bp];

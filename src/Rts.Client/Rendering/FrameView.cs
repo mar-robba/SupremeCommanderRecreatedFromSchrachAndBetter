@@ -36,8 +36,8 @@ public sealed class FrameView
         f.CamUp = Vector3.Normalize(new Vector3(inv.M21, inv.M22, inv.M23));
         f.CamForward = -Vector3.Normalize(new Vector3(inv.M31, inv.M32, inv.M33));
         f.CamPos = new Vector3(inv.M41, inv.M42, inv.M43);
-        f.ScreenW = Raylib.GetScreenWidth();
-        f.ScreenH = Raylib.GetScreenHeight();
+        f.ScreenW = GameWindow.Width();
+        f.ScreenH = GameWindow.Height();
 
         var m = f.ViewProj;
         var c1 = new Vector4(m.M11, m.M21, m.M31, m.M41);

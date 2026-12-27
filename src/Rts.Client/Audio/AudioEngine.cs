@@ -124,7 +124,7 @@ public sealed unsafe class AudioEngine : IDisposable
         }
         var list = _voices[(int)id];
         if (list == null || list.Count == 0) return false;
-        double now = Raylib.GetTime();
+        double now = GameWindow.Time();
         Voice? pick = null;
         int start = _rand.Next(list.Count);
         for (int k = 0; k < list.Count; k++)

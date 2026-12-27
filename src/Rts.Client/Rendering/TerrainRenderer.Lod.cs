@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.Rendering;
 
@@ -99,7 +100,7 @@ public sealed unsafe partial class TerrainRenderer
         mesh.AllocIndices();
         var verts = mesh.VerticesAs<Vector3>();
         var norms = mesh.NormalsAs<Vector3>();
-        var cols = mesh.ColorsAs<Color>();
+        var cols = mesh.ColorsAs<Colour>();
         var idx = mesh.IndicesAs<ushort>();
 
         for (int z = 0; z < vh; z++)
@@ -151,13 +152,13 @@ public sealed unsafe partial class TerrainRenderer
     }
 
     /// <summary>Vertex colour: R = cavity AO, G = (9b-2) ground lit factor of the terrain self-shadows, B = AO.</summary>
-    private void SetVertex(Span<Vector3> verts, Span<Vector3> norms, Span<Color> cols, float[] ao, int v, int wx, int wz, float drop, int stride)
+    private void SetVertex(Span<Vector3> verts, Span<Vector3> norms, Span<Colour> cols, float[] ao, int v, int wx, int wz, float drop, int stride)
     {
         float y = _t.VertexHeight(wx, wz);
         verts[v] = new Vector3(wx, y - drop, wz);
         norms[v] = _t.GetNormal(wx, wz);
         byte a = (byte)Math.Clamp(ao[wz * (_t.Width + 1) + wx] / 1.06f * 255f, 0, 255);
-        cols[v] = new Color(a, GroundLitByte(wx, wz, stride), a, (byte)255);
+        cols[v] = new Colour(a, GroundLitByte(wx, wz, stride), a, (byte)255);
     }
 
     /// <summary>LOD level for a chunk: the coarsest stride whose cell projects to ≤ <see cref="LodCellPixels"/>.</summary>

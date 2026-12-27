@@ -1,6 +1,6 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Client.UI;
 
@@ -25,13 +25,13 @@ public class HotkeyTableTests
     [Fact]
     public void ClashCheckFindsSameKeyInOverlappingScopes()
     {
-        var a = new Hotkey(KeyboardKey.J, KeyMods.None, HotkeyScope.Units, "Orders", "a");
-        var b = new Hotkey(KeyboardKey.J, KeyMods.None, HotkeyScope.Game, "Game", "b");
-        var shared = new Hotkey(KeyboardKey.J, KeyMods.None, HotkeyScope.Units, "Orders", "c", share: "J");
-        var shared2 = new Hotkey(KeyboardKey.J, KeyMods.None, HotkeyScope.Units, "Orders", "d", share: "J");
-        var ctrl = new Hotkey(KeyboardKey.J, KeyMods.Ctrl, HotkeyScope.Units, "Orders", "e");
-        var dialog = new Hotkey(KeyboardKey.J, KeyMods.None, HotkeyScope.Dialog, "Dialogs", "f");
-        var replay = new Hotkey(KeyboardKey.J, KeyMods.None, HotkeyScope.Replay, "Replay", "g");
+        var a = new Hotkey(Key.J, KeyMods.None, HotkeyScope.Units, "Orders", "a");
+        var b = new Hotkey(Key.J, KeyMods.None, HotkeyScope.Game, "Game", "b");
+        var shared = new Hotkey(Key.J, KeyMods.None, HotkeyScope.Units, "Orders", "c", share: "J");
+        var shared2 = new Hotkey(Key.J, KeyMods.None, HotkeyScope.Units, "Orders", "d", share: "J");
+        var ctrl = new Hotkey(Key.J, KeyMods.Ctrl, HotkeyScope.Units, "Orders", "e");
+        var dialog = new Hotkey(Key.J, KeyMods.None, HotkeyScope.Dialog, "Dialogs", "f");
+        var replay = new Hotkey(Key.J, KeyMods.None, HotkeyScope.Replay, "Replay", "g");
 
         Assert.Single(Hotkeys.Clashes([a, b]));
         Assert.Empty(Hotkeys.Clashes([shared, shared2]));
@@ -40,7 +40,7 @@ public class HotkeyTableTests
         Assert.Empty(Hotkeys.Clashes([a, replay]));
         Assert.Single(Hotkeys.Clashes([b, replay])); // Game keys are live in replays too
         // A row of slots clashes on any of its keys.
-        var row = new Hotkey([KeyboardKey.H, KeyboardKey.J], KeyMods.None, HotkeyScope.Units, "Orders", "row");
+        var row = new Hotkey([Key.H, Key.J], KeyMods.None, HotkeyScope.Units, "Orders", "row");
         Assert.Single(Hotkeys.Clashes([row, a]));
     }
 

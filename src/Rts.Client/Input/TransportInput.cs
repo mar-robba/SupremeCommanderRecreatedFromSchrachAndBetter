@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Audio;
 using Rts.Client.UI;
 using Rts.Sim.Core;
@@ -72,7 +72,7 @@ public enum TransportButtons : byte { None = 0, Unload = 1, Launch = 2, Transpor
 /// </summary>
 public static class TransportInput
 {
-    public static readonly Color Cyan = new(100, 220, 240, 255);
+    public static readonly Colour Cyan = new(100, 220, 240, 255);
 
     /// <summary>Ferry mode: the pickup beacon clicked first (transports selected), null before the first click.</summary>
     public static Vector2? PendingBeacon { get; private set; }
@@ -173,7 +173,7 @@ public static class TransportInput
         if (!(u || e || f || d)) return;
         var snap = ctx.Snapshots.Current;
         var b = ButtonsFor(CargoSelection.Of(ctx, sel.Selected, snap));
-        bool queue = Raylib.IsKeyDown(KeyboardKey.LeftShift) || Raylib.IsKeyDown(KeyboardKey.RightShift);
+        bool queue = UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift);
         // U also upgrades selected structures (UpgradeUi): leave it to the upgrade when one can start.
         if (u && (b & (TransportButtons.Unload | TransportButtons.Launch)) != 0 && !(Hotkeys.SameBinding(Hotkeys.Unload, Hotkeys.Upgrade) && UpgradeWantsU(ctx, sel, snap))) StartUnload(ctx, sel, queue);
         // E / D are shared with capture / dive (SharedHotkeys): transports win E; D docks the aircraft while
@@ -325,7 +325,7 @@ public static class TransportInput
     // ------------------------------------------------------------------ HUD
 
     /// <summary>Banner / cursor text / color for the transport order modes (null for other modes).</summary>
-    public static (string? banner, string? cursor, Color color)? ModeHint(GameContext ctx, SelectionController sel) => sel.Mode switch
+    public static (string? banner, string? cursor, Colour color)? ModeHint(GameContext ctx, SelectionController sel) => sel.Mode switch
     {
         Mode.Unload => ("UNLOAD: click the drop point (air carriers: launch point)  ·  Shift: queue  ·  RMB cancel", "Unload here", Cyan),
         Mode.TransportTo => ("TRANSPORT: click the destination, the selected transports carry the selected units there  ·  RMB cancel", "Transport to", Cyan),

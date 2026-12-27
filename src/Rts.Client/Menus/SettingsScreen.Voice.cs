@@ -33,7 +33,7 @@ public sealed partial class SettingsScreen
     {
         MenuUi.Label(label, _lx, _ry, _rowH);
         var bar = Ui.R(_cx, _ry + Ui.P(9), Ui.P(250), Ui.P(12));
-        Raylib_cs.Raylib.DrawRectangleRec(bar, ColorUtil.WithAlpha(Ui.TextFaint, 60));
+        Draw2D.RectangleRec(bar, ColorUtil.WithAlpha(Ui.TextFaint, 60));
         Ui.Text($"{value * 100:0}% (voice off)", bar.X + bar.Width + Ui.P(10), _ry + (_rowH - Ui.F(11f)) * 0.5f, Ui.F(11f), Ui.TextFaint);
         NextRow();
         return value;

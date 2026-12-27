@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
@@ -103,7 +103,7 @@ public sealed partial class EffectsRenderer
         }
     }
 
-    private static Color ToColor(Vector4 c) => new(
+    private static Colour ToColor(Vector4 c) => new(
         (byte)Math.Clamp(c.X * 255, 0, 255), (byte)Math.Clamp(c.Y * 255, 0, 255),
         (byte)Math.Clamp(c.Z * 255, 0, 255), (byte)Math.Clamp(c.W * 255, 0, 255));
 
@@ -199,7 +199,7 @@ public sealed partial class EffectsRenderer
         if (pos.Y > water + 0.05f)
         {
             // Falling from a bomber / deck launcher: dark body in the air, no trail.
-            _uwAlpha!.Streak(pos + dir * 0.45f, dir, 0.9f, 0.2f, fv.CamPos, new Color(40, 44, 48, 235), PShape.Disk, 0);
+            _uwAlpha!.Streak(pos + dir * 0.45f, dir, 0.9f, 0.2f, fv.CamPos, new Colour(40, 44, 48, 235), PShape.Disk, 0);
             _trails[id] = (pos, _frame);
             return;
         }
@@ -207,7 +207,7 @@ public sealed partial class EffectsRenderer
         float zs = Math.Clamp(Atmosphere.CameraDistance / 70f, 1f, 3f);
         // Surface: a thin white streak of churned water trailing the torpedo (what you actually see from above).
         var top = new Vector3(pos.X, water + 0.07f, pos.Z);
-        _uwAlpha!.Streak(top - dir * 0.3f, dir, 3.2f * zs, 0.38f * zs, fv.CamPos, new Color((byte)225, (byte)240, (byte)250, (byte)120), PShape.Streak, 0);
+        _uwAlpha!.Streak(top - dir * 0.3f, dir, 3.2f * zs, 0.38f * zs, fv.CamPos, new Colour((byte)225, (byte)240, (byte)250, (byte)120), PShape.Streak, 0);
         // Body: a dark cigar under the water, seen through it.
         var head = PullAboveWater(pos + dir * 0.6f * zs, out float sh, out float vis);
         var tail = PullAboveWater(pos - dir * 0.6f * zs, out _, out _);
@@ -216,7 +216,7 @@ public sealed partial class EffectsRenderer
         if (len > 1e-4f)
         {
             byte a = (byte)(245 * MathF.Max(0.6f, vis));
-            _uwAlpha.Streak(head, axis / len, len, 0.3f * zs * sh, fv.CamPos, new Color((byte)12, (byte)22, (byte)30, a), PShape.Disk, 0);
+            _uwAlpha.Streak(head, axis / len, len, 0.3f * zs * sh, fv.CamPos, new Colour((byte)12, (byte)22, (byte)30, a), PShape.Disk, 0);
         }
         // Bubble trail along the path travelled since last frame; splash when it just entered the water.
         if (_trails.TryGetValue(id, out var last))

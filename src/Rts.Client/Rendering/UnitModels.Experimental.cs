@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Data;
 
 namespace Rts.Client.Rendering;
@@ -11,17 +11,17 @@ namespace Rts.Client.Rendering;
 /// </summary>
 public static partial class UnitModels
 {
-    private static readonly Color GlowW = Mat.G(205, 238, 255);
-    private static readonly Color GlowGate = Mat.G(120, 190, 255);
+    private static readonly Colour GlowW = Mat.G(205, 238, 255);
+    private static readonly Colour GlowGate = Mat.G(120, 190, 255);
 
     private static Matrix4x4 RotY(float a) => Matrix4x4.CreateRotationY(a);
 
     /// <summary>Horizontal ring of n box segments (radius r around c), alternating colors if 'alt' is given.</summary>
-    private static void Ring(MeshBuilder b, Vector3 c, float r, float thick, float height, int n, Color col, Color? alt = null)
+    private static void Ring(MeshBuilder b, Vector3 c, float r, float thick, float height, int n, Colour col, Colour? alt = null)
     {
         float seg = MathF.Tau * r / n * 1.06f;
         for (int k = 0; k < n; k++)
-            b.Box(V(0, 0, r), V(seg, height, thick), alt is Color a && (k & 1) == 1 ? a : col, null, RotY(k * MathF.Tau / n) * T(c.X, c.Y, c.Z));
+            b.Box(V(0, 0, r), V(seg, height, thick), alt is Colour a && (k & 1) == 1 ? a : col, null, RotY(k * MathF.Tau / n) * T(c.X, c.Y, c.Z));
     }
 
     /// <summary>

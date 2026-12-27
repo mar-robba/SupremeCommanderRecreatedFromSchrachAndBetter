@@ -48,14 +48,14 @@ public sealed unsafe partial class UnitRenderer
         FogRenderer.Bind(sp);
         sp.Use();
         Rlgl.DisableDepthMask();
-        Raylib.BeginBlendMode(BlendMode.Alpha);
+        Draw2D.BeginBlend(Blend.Alpha);
         foreach (var m in _active)
         {
             m.Body.Draw();
             m.Turret?.Draw();
             DrawCalls += m.Turret != null ? 2 : 1;
         }
-        Raylib.EndBlendMode();
+        Draw2D.EndBlend();
         Rlgl.EnableDepthMask();
         Rlgl.DisableShader();
     }

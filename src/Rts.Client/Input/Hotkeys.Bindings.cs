@@ -1,5 +1,5 @@
 using System.Reflection;
-using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.Input;
 
@@ -47,13 +47,13 @@ public static partial class Hotkeys
     public static bool SameBinding(Hotkey a, Hotkey b) => a.Mods == b.Mods && a.Keys.AsSpan().SequenceEqual(b.Keys);
 
     /// <summary>Keys that can never be bound (modifiers alone, Esc, Super).</summary>
-    public static bool Bindable(KeyboardKey k) => k is not (KeyboardKey.Null or KeyboardKey.Escape
-        or KeyboardKey.LeftShift or KeyboardKey.RightShift or KeyboardKey.LeftControl or KeyboardKey.RightControl
-        or KeyboardKey.LeftAlt or KeyboardKey.RightAlt or KeyboardKey.LeftSuper or KeyboardKey.RightSuper)
+    public static bool Bindable(Key k) => k is not (Key.Null or Key.Escape
+        or Key.LeftShift or Key.RightShift or Key.LeftControl or Key.RightControl
+        or Key.LeftAlt or Key.RightAlt or Key.LeftSuper or Key.RightSuper)
         && Enum.IsDefined(k);
 
     /// <summary>Is this a valid binding for <paramref name="h"/> (count, distinct, bindable keys)?</summary>
-    public static bool ValidBinding(Hotkey h, KeyboardKey[] keys)
+    public static bool ValidBinding(Hotkey h, Key[] keys)
     {
         if (keys.Length == 0 || keys.Length != (h.IsRow ? h.DefaultKeys.Length : 1) && !(h.Alternatives && keys.Length <= h.DefaultKeys.Length)) return false;
         for (int i = 0; i < keys.Length; i++)
@@ -64,7 +64,7 @@ public static partial class Hotkeys
         return true;
     }
 
-    private static bool Clash(Hotkey other, KeyboardKey[] keys, KeyMods mods, Hotkey h)
+    private static bool Clash(Hotkey other, Key[] keys, KeyMods mods, Hotkey h)
     {
         if (other.Mods != mods || !Overlaps(other.Scope, h.Scope)) return false;
         if (h.Share != null && h.Share == other.Share) return false;
@@ -73,7 +73,7 @@ public static partial class Hotkeys
     }
 
     /// <summary>The other entries that would clash if <paramref name="h"/> got this binding.</summary>
-    public static List<Hotkey> ClashesWith(Hotkey h, KeyboardKey[] keys, KeyMods mods)
+    public static List<Hotkey> ClashesWith(Hotkey h, Key[] keys, KeyMods mods)
     {
         var res = new List<Hotkey>();
         foreach (var o in All) if (!ReferenceEquals(o, h) && Clash(o, keys, mods, h)) res.Add(o);
@@ -82,7 +82,7 @@ public static partial class Hotkeys
 
     /// <summary>Binds <paramref name="h"/> unless the binding is invalid, the entry fixed or another entry clashes
     /// (<paramref name="clashes"/>; nothing changes then: the caller may offer <see cref="TrySwap"/>).</summary>
-    public static BindResult TryBind(Hotkey h, KeyboardKey[] keys, KeyMods mods, out List<Hotkey> clashes)
+    public static BindResult TryBind(Hotkey h, Key[] keys, KeyMods mods, out List<Hotkey> clashes)
     {
         clashes = [];
         if (!h.Rebindable) return BindResult.Fixed;
@@ -96,7 +96,7 @@ public static partial class Hotkeys
     /// <summary>Binds <paramref name="h"/> and gives the clashing entries its old binding. Refused (nothing changes,
     /// <paramref name="why"/> says why) when a clashing entry is fixed or has another number of keys, or when the swap
     /// would leave any clash in the table.</summary>
-    public static bool TrySwap(Hotkey h, KeyboardKey[] keys, KeyMods mods, out string? why)
+    public static bool TrySwap(Hotkey h, Key[] keys, KeyMods mods, out string? why)
     {
         why = null;
         var r = TryBind(h, keys, mods, out var clashes);
@@ -130,7 +130,7 @@ public static partial class Hotkeys
         Revision++;
     }
 
-    private static void Set(Hotkey h, KeyboardKey[] keys, KeyMods mods)
+    private static void Set(Hotkey h, Key[] keys, KeyMods mods)
     {
         h.SetBinding(keys, mods);
         Revision++;
@@ -139,9 +139,9 @@ public static partial class Hotkeys
     // ------------------------------------------------------------------ text form (settings file, --bind)
 
     /// <summary>"Ctrl+Shift+Z", "Q W E R T Y", "Alt+One Two" (raylib names; parsed by <see cref="TryParseSpec"/>).</summary>
-    public static string Spec(KeyboardKey[] keys, KeyMods mods) => ModsPrefix(mods) + string.Join(" ", keys.Select(k => k.ToString()));
+    public static string Spec(Key[] keys, KeyMods mods) => ModsPrefix(mods) + string.Join(" ", keys.Select(k => k.ToString()));
 
-    public static bool TryParseSpec(string s, out KeyboardKey[] keys, out KeyMods mods)
+    public static bool TryParseSpec(string s, out Key[] keys, out KeyMods mods)
     {
         keys = [];
         mods = KeyMods.None;
@@ -159,19 +159,19 @@ public static partial class Hotkeys
             }
         }
         tokens[0] = parts[^1];
-        var list = new KeyboardKey[tokens.Length];
+        var list = new Key[tokens.Length];
         for (int i = 0; i < tokens.Length; i++)
             if (!TryParseKey(tokens[i], out list[i])) return false;
         keys = list;
         return true;
     }
 
-    public static bool TryParseKey(string t, out KeyboardKey k)
+    public static bool TryParseKey(string t, out Key k)
     {
-        k = KeyboardKey.Null;
-        if (t.Length == 1 && t[0] is >= '0' and <= '9') { k = KeyboardKey.Zero + (t[0] - '0'); return true; }
-        if (t is ".") { k = KeyboardKey.Period; return true; }
-        if (t is "`") { k = KeyboardKey.Grave; return true; }
+        k = Key.Null;
+        if (t.Length == 1 && t[0] is >= '0' and <= '9') { k = Key.Zero + (t[0] - '0'); return true; }
+        if (t is ".") { k = Key.Period; return true; }
+        if (t is "`") { k = Key.Grave; return true; }
         if (t.Length == 0 || char.IsDigit(t[0]) || t[0] == '-') return false; // Enum.TryParse would accept numbers
         return Enum.TryParse(t, ignoreCase: true, out k) && Bindable(k);
     }

@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Data;
 using Rts.Sim.World;
 
@@ -96,11 +96,11 @@ public sealed partial class EffectsRenderer
         float zs = Math.Clamp(Atmosphere.CameraDistance / 90f, 1f, 3f);
         float flicker = 0.85f + 0.15f * MathF.Sin(_frame * 2.3f + id * 0.37f);
         var o = OcColor(army);
-        var outer = new Color((byte)(o.X * 255), (byte)(o.Y * 255), (byte)(o.Z * 255), (byte)150);
+        var outer = new Colour((byte)(o.X * 255), (byte)(o.Y * 255), (byte)(o.Z * 255), (byte)150);
         _proj.Billboard(pos, 3.2f * zs * flicker, 0, fv.CamRight, fv.CamUp, outer, PShape.Glow, 0);
         _proj.Streak(pos, dir, 4.2f * zs, 0.9f * zs, fv.CamPos, outer with { A = 200 }, PShape.Streak, 0);
-        _proj.Billboard(pos, 1.3f * zs, 0, fv.CamRight, fv.CamUp, new Color(255, 250, 225, 255), PShape.Glow, 0);
-        _proj.Streak(pos, dir, 2.4f * zs, 0.35f * zs, fv.CamPos, new Color(255, 255, 240, 240), PShape.Streak, 0);
+        _proj.Billboard(pos, 1.3f * zs, 0, fv.CamRight, fv.CamUp, new Colour(255, 250, 225, 255), PShape.Glow, 0);
+        _proj.Streak(pos, dir, 2.4f * zs, 0.35f * zs, fv.CamPos, new Colour(255, 255, 240, 240), PShape.Streak, 0);
         EnergyTrail(id, pos, 0.22f, o, 1.0f * zs);
     }
 
