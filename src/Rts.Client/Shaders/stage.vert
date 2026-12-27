@@ -12,7 +12,7 @@ void main() {
         const vec2 Corner[6] = vec2[6](vec2(-1, -1), vec2(-1, 1), vec2(1, 1), vec2(-1, -1), vec2(1, 1), vec2(1, -1));
         place = scene.focus + vec3(Corner[gl_VertexIndex].x, 0, Corner[gl_VertexIndex].y) * scene.size * 12;
     } else if (part == Flash) { // a ball of one colour is a disc that faces the eye, as near as the ball's nearest point
-        StageMark mark = marks.rows[gl_InstanceIndex];
+        StageMarkData mark = marks.rows[gl_InstanceIndex];
         float radius = length(mark.place[0].xyz);
         vec3 toward = normalize(scene.eye - mark.place[3].xyz), right = normalize(cross(vec3(0, 1, 0), toward)), up = cross(toward, right);
         float turn = (gl_VertexIndex / 3 + gl_VertexIndex % 3) * 6.2831853 / 24;
@@ -20,7 +20,7 @@ void main() {
         place = mark.place[3].xyz + (toward + rim) * radius;
         colour = mark.colour;
     } else if (part == Streak) { // a shot streak: a camera-facing ribbon along the matrix's Z half-axis with half-width |col 0|
-        StageMark mark = marks.rows[firstStreak + gl_InstanceIndex];
+        StageMarkData mark = marks.rows[firstStreak + gl_InstanceIndex];
         vec3 axis = mark.place[2].xyz, mid = mark.place[3].xyz;
         float r = length(mark.place[0].xyz);
         vec3 side = cross(axis, normalize(scene.eye - mid));
