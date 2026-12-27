@@ -36,6 +36,10 @@ public sealed class CadLegDef
     public int PairCount;
     /// <summary>Cycle phase offset in [0, 1): wave along the body, opposite sides 0.5 apart.</summary>
     public float PhaseOffset;
+    /// <summary>The offset the gait really uses: <see cref="StartOffset"/> + share of the way × <see cref="JoinShift"/>. At the start
+    /// neighbours and the two sides alternate (two groups), so every leg lifts before it is out of reach; while walking each leg's turns
+    /// come a little sooner until the wave of <see cref="PhaseOffset"/> is formed (every offset moved by the same constant).</summary>
+    public float StartOffset, JoinShift;
     /// <summary>Rest hip and foot positions in the straightened body frame (model frame).</summary>
     public Vector3 StraightHip, StraightFoot;
     /// <summary>The node index of each leg joint that belongs to this leg's <see cref="ParentNode"/> subtree.</summary>
@@ -108,6 +112,8 @@ public sealed class CadLocomotionRig
     /// <summary>Where the cycle waits while the body stands: from here the longest wait of a foot for its first step is the
     /// shortest, so no leg is left far behind when the body sets off.</summary>
     public float StartCycle { get; private set; }
+    /// <summary>Gait cycles from the start until the legs are in their wave; 0 = they start in it (one or two pairs).</summary>
+    public float JoinCycles { get; private set; }
     /// <summary>Body travel per full gait cycle (game units).</summary>
     public readonly float CycleDistance;
     /// <summary>Most gait cycles a second its legs can follow under <see cref="CadGait.MaxJointRateDegPerSec"/> (measured with the
@@ -264,6 +270,7 @@ public sealed class CadLocomotionRig
         if (rig.Legs.Length > 0)
         {
             rig.StartCycle = BestStart(rig.Legs, duty);
+            rig.JoinCycles = rig.Legs.Max(l => l.JoinShift) / JoinRate;
             rig.MeasureTopSpeed(pose);
             if (logWarnings)
                 Console.WriteLine(FormattableString.Invariant(
@@ -282,7 +289,7 @@ public sealed class CadLocomotionRig
             float c = k / (float)steps, longest = 0f, sum = 0f;
             foreach (var leg in legs)
             {
-                float p = c + leg.PhaseOffset;
+                float p = c + leg.StartOffset;
                 p -= MathF.Floor(p);
                 // a turn that began a little ago is taken at once (from the ground, with what is left of it); a later one is lost until next cycle
                 float wait = p < duty ? duty - p : p < duty + 0.4f * swing ? 0f : 1f - p + duty;
@@ -295,6 +302,9 @@ public sealed class CadLocomotionRig
         return best;
     }
 
+    /// <summary>The most a leg's turns come sooner while it joins the wave (share of a cycle per cycle): its stance and swing are then
+    /// shorter by 1 + this, which the margin of <see cref="RateShare"/> covers.</summary>
+    public const float JoinRate = 0.15f;
     /// <summary>Share of the joint rate cap a straight walk may use: the rest is for turning, slopes and a late step.</summary>
     public const float RateShare = 0.75f;
     private const int PathSamples = 24;
@@ -847,6 +857,13 @@ public sealed class CadLocomotionRig
             // If a synthetic model puts multiple legs at the same side & Z, offset them half-cycle apart.
             float phase = (basePhase + sideOff + (extra % 2) * 0.5f) % 1f;
             l.PhaseOffset = phase < 0f ? phase + 1f : phase;
+            // The start has two alternating groups (a half cycle from neighbour to neighbour) instead of the wave; the way from one to
+            // the other goes only forward in phase (a turn that comes sooner is always within reach) and evenly from pair to pair, so
+            // neighbours stay at least a swing apart all the way.
+            float apart = step - 0.5f;
+            float start = l.PhaseOffset - l.PairIndex * MathF.Min(apart, 0f);
+            l.StartOffset = start - MathF.Floor(start);
+            l.JoinShift = -MathF.Min(apart, 0f) * (pairCount - 1 - l.PairIndex);
         }
 
         // Cycle distance derived from the smallest safe half-stride across all legs so fast units step faster.

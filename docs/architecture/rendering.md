@@ -425,7 +425,9 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
 - (G3) Automatic walk, any number of legs, no clip and no `model.json` needed: `CadPose.Locomotion` = a `CadLocomotionRig` per (asset, scale), from
   the manifest's `locomotion` roles or else from recognition at load; null = no usable legs or spine. The legs are solved by damped least squares on
   their true axes and limits (`CadLegSolver`), the gait is `CadGait` (header): one cycle for the body advanced by the distance its feet's rest
-  points cover, a fixed share per leg, a planted foot keeps its world point. Limit: `MaxWalkSpeed` is measured per rig (the joint rate cap against
+  points cover, a fixed share per leg, a planted foot keeps its world point. With three pairs or more the walk is a wave, but it cannot start as one
+  (some legs would get their first turn long after they are out of reach): it starts as two alternating groups and each leg's turns come a little
+  sooner until the wave is formed (`CadLegDef.StartOffset` / `JoinShift`, at most `JoinRate` per cycle; a long body takes about 10 cycles). Limit: `MaxWalkSpeed` is measured per rig (the joint rate cap against
   the fastest joint and the shortest stride of all legs); faster, the cycle holds its top rate and the planted feet slip evenly by the excess.
   A leg's stride is what it can walk without a break, not only reach point by point from rest: one where the solver would change pose on the way
   (error, or a joint turning far more per unit of travel than at the start of the stride) is cut short at load.

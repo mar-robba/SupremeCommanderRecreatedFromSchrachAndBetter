@@ -53,7 +53,8 @@ public sealed class CadLocomotionState
 /// <summary>
 /// (Track C, G3) The gait of any number of legs, and their contact with the ground. One cycle for the whole body, advanced by the
 /// distance covered (the leg that is farthest along its own stride sets the pace), with a fixed share for each leg
-/// (<see cref="CadLegDef.PhaseOffset"/>): neighbours never lift together and half the feet stay down by construction. A foot that is down
+/// (<see cref="CadLegDef.PhaseOffset"/>; setting off, two alternating groups that turn into it, see
+/// <see cref="CadLegDef.StartOffset"/>): neighbours never lift together and half the feet stay down by construction. A foot that is down
 /// keeps its world point; one that swings goes to where it will be needed. A foot that runs out of reach (a sharp change of direction)
 /// steps early if its neighbours let it. No allocation; no drawing.
 /// </summary>
@@ -65,6 +66,9 @@ public static class CadGait
     public const float SettleSeconds = 1f;
     /// <summary>The first cycle after standing is shorter by this share: a foot then waits less for its first turn than a stride lasts.</summary>
     public const float FirstStepShare = 0.6f;
+    /// <summary>The first cycles after standing, in which both starting groups take their first steps: they may use part of the rate
+    /// margin, and no leg starts towards its wave before they are over (its swings would be shorter still).</summary>
+    public const float OpeningCycles = 0.4f;
     /// <summary>The shortest stride, as a share of the leg's length: a leg that cannot follow this way steps in place, not endlessly fast.</summary>
     public const float MinHalfStrideShare = 0.06f;
 
@@ -128,7 +132,8 @@ public static class CadGait
         float carry = fastest > top && fastest > 0f ? 1f - top / fastest : 0f;
         // never so fast that a swing is over in one frame
         // The first cycle may use part of the rate margin (see CadLocomotionRig.RateShare): its short first steps have to be quick.
-        advance = MathF.Min(advance, MathF.Min(state.Awake < 1f ? 1.25f * top : top, 0.5f * swingShare));
+        // Where legs have still to join their wave, only the opening half: a swing shortened by the join has no margin left.
+        advance = MathF.Min(advance, MathF.Min(state.Awake < (rig.JoinCycles > 0f ? OpeningCycles : 1f) ? 1.25f * top : top, 0.5f * swingShare));
         if (carry > 0f)
             for (int i = 0; i < legs.Length; i++)
             {
@@ -143,6 +148,7 @@ public static class CadGait
         if (idle) Stand(rig, state);
         else state.Awake += advance;
 
+        float previousAwake = idle ? state.Awake : state.Awake - advance;
         float previous = state.Cycle;
         state.Cycle = Frac(previous + advance);
 
@@ -151,7 +157,11 @@ public static class CadGait
         {
             var leg = legs[i];
             ref var ls = ref state.Legs[i];
-            float before = Frac(previous + leg.PhaseOffset), after = before + advance;
+            float offset = Offset(rig, leg, previousAwake);
+            // how far the leg's own phase goes this frame: a little more than the body's while it joins the wave
+            float own = advance + (Offset(rig, leg, state.Awake) - offset);
+            float rate = advance > 1e-7f ? own / advance : 1f;
+            float before = Frac(previous + offset), after = before + own;
             if (after >= 1f) ls.Pending = false;
             bool turn = before < duty && after >= duty;
             if (turn) ls.Pending = true;
@@ -164,7 +174,7 @@ public static class CadGait
             {
                 float was = ls.Swing;
                 ls.Swing = was + advance / ls.SwingLength;
-                float landPhase = Frac(before + (1f - was) * ls.SwingLength);
+                float landPhase = Frac(before + (1f - was) * ls.SwingLength * rate);
                 var lead = Lead(leg, perCycle, landPhase, duty, world[leg.ParentNode] * unit);
                 var from = ls.FromWorld;
                 if (ls.Swing >= 1f)
@@ -198,7 +208,8 @@ public static class CadGait
             float enough = ls.Pending && state.Awake < 1f && advance > 0f ? 0.1f * StepTolerance(leg) : StepTolerance(leg);
             if (away <= enough) continue;
 
-            float phase = Frac(state.Cycle + leg.PhaseOffset);
+            float phase = Frac(state.Cycle + Offset(rig, leg, state.Awake));
+            float rate = state.Awake > OpeningCycles && state.Awake < OpeningCycles + rig.JoinCycles ? 1f + leg.JoinShift / rig.JoinCycles : 1f;
             var parent = world[leg.ParentNode] * unit;
             bool urgent = away > 1.05f * HalfStride(leg, ls.PlantedWorld - state.Rest[i], parent) || ls.Residual > 0.008f * leg.LinkLength;
             bool inTurn = ls.Pending && phase >= duty && phase < duty + 0.5f * swingShare;
@@ -206,18 +217,18 @@ public static class CadGait
 
             // When the cycle passed the lift inside this frame, the swing counts from that point; any later lift starts on the
             // ground (never half way through the arc) and ends with the turn.
-            bool crossing = inTurn && phase - duty <= advance + 1e-5f;
+            bool crossing = inTurn && phase - duty <= advance * rate + 1e-5f;
             float length = !crossing && phase >= duty ? MathF.Max(1f - phase, 0.5f * swingShare) : swingShare;
             ls.Swinging = true;
             ls.Pending = false;
             ls.FromWorld = ls.PlantedWorld;
-            ls.SwingLength = length;
+            ls.SwingLength = length / rate; // in the body's cycle
             ls.Swing = crossing ? (phase - duty) / length : 0f;
             if (ls.Swing > 0f)
             {
                 var lead = Lead(leg, state.PerCycle[i], Frac(phase + (1f - ls.Swing) * length), duty, parent);
                 state.TargetWorld[i] = SwingPoint(pose, leg, unit, ground, ls.FromWorld,
-                    state.Rest[i] + state.PerCycle[i] * ((1f - ls.Swing) * length) + lead, ls.Swing);
+                    state.Rest[i] + state.PerCycle[i] * ((1f - ls.Swing) * ls.SwingLength) + lead, ls.Swing);
             }
         }
 
@@ -249,8 +260,12 @@ public static class CadGait
         state.Awake = 0f;
         state.Cycle = rig.StartCycle;
         for (int i = 0; i < rig.Legs.Length; i++)
-            state.Legs[i].Pending = Frac(rig.StartCycle + rig.Legs[i].PhaseOffset) >= rig.Duty;
+            state.Legs[i].Pending = Frac(rig.StartCycle + rig.Legs[i].StartOffset) >= rig.Duty;
     }
+
+    /// <summary>A leg's place in the cycle after <paramref name="awake"/> cycles of walking (see <see cref="CadLegDef.StartOffset"/>).</summary>
+    private static float Offset(CadLocomotionRig rig, CadLegDef leg, float awake) =>
+        leg.StartOffset + (rig.JoinCycles > 0f ? leg.JoinShift * Math.Clamp((awake - OpeningCycles) / rig.JoinCycles, 0f, 1f) : 0f);
 
     private static void Solve(CadPose pose, CadLocomotionRig rig, CadLocomotionState state, ReadOnlySpan<Matrix4x4> world, in Matrix4x4 unit, float dt)
     {

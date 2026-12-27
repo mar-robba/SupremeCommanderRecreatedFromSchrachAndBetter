@@ -174,6 +174,9 @@ public class CadGaitTests
     [InlineData(4, 4)]
     [InlineData(6, 3)]
     [InlineData(6, 4)]
+    [InlineData(8, 4)]
+    [InlineData(12, 4)]
+    [InlineData(22, 4)]
     [InlineData(42, 4)]
     public void WalksForwardAndStopsOnFlatGround(int legs, int joints)
     {
@@ -254,9 +257,36 @@ public class CadGaitTests
                 AssertFeetStayInOnePlane(w);
                 _out.WriteLine($"legs={legs} j={joints} {move.Name} (geometric, not asked): {m}");
             }
-            // 42 legs setting off backward at full speed: the legs at odds with the wave wait for their neighbours. Measured 2.5 %.
-            else Check($"legs={legs} j={joints} {move.Name}", w, m, legs == 42 && move.Name == "backward" ? 3f : 1f);
+            else Check($"legs={legs} j={joints} {move.Name}", w, m);
             Assert.True(w.State.Legs.All(l => !l.Swinging), $"{move.Name}: a foot still in the air");
+        }
+    }
+
+    /// <summary>Setting off at full speed (half a second) every way, on the flat: with many pairs the wave alone gives some legs their
+    /// first turn long after they are out of reach.</summary>
+    [Theory]
+    [InlineData(6)]
+    [InlineData(8)]
+    [InlineData(12)]
+    [InlineData(22)]
+    [InlineData(42)]
+    public void SettingOffHoldsItsFeetEveryWay(int legs)
+    {
+        foreach (var (name, forward, left) in new[] { ("forward", 1f, 0f), ("backward", -1f, 0f), ("sideways", 0f, 1f) })
+        {
+            var w = new Walker(legs, 4);
+            w.Step(Matrix4x4.Identity, Dt);
+            var watch = new Watch(w);
+            var m = new Measure();
+            var pos = Vector3.Zero;
+            var velocity = Vector3.UnitZ * w.Speed(forward) + Vector3.UnitX * (left != 0 ? w.SideSpeed(left) : 0);
+            for (int f = 1; f <= 420; f++)
+            {
+                pos += velocity * (Math.Clamp(MathF.Min(f, 300 - f) / 30f, 0, 1) * Dt);
+                w.Step(Matrix4x4.CreateTranslation(pos), Dt);
+                watch.Frame(m, Dt);
+            }
+            Check($"legs={legs} setting off {name}", w, m);
         }
     }
 
@@ -329,9 +359,8 @@ public class CadGaitTests
                     unevenness = MathF.Max(unevenness, MathF.Abs((w.State.Legs[i].PlantedWorld.Z - was[i].PlantedWorld.Z) / (speed * Dt) - 2f / 3f));
         }
         _out.WriteLine($"3x top speed, legs={legs} j={joints}, setting off: {start}");
-        // Set off at three times the top speed in one frame: contact is exact once under way, except with 42 legs where the start
-        // takes longer to work out (measured 3.3 % under the ground, 7.6 % off the point).
-        Assert.True(start.Penetration <= (legs == 42 ? 4f : 1f) && start.Residual <= (legs == 42 ? 8f : 1f), start.ToString());
+        // Set off at three times the top speed in one frame: no foot under the ground or off its point, from the first frame.
+        Assert.True(start.Penetration <= 1f && start.Residual <= 1f, start.ToString());
         Assert.False(start.Neighbours);
         _out.WriteLine($"3x top speed, legs={legs} j={joints}: {m} cycles/s={cycle:0.000} of {w.Rig.MaxCycleRate:0.000}; a planted foot goes along at 2/3 of the body +- {unevenness:0.000}");
         Assert.True(cycle <= w.Rig.MaxCycleRate * 1.001f);
