@@ -31,7 +31,7 @@ public sealed partial class CadSkeletonTests(ITestOutputHelper output)
         for (int n = 0; n < nodes.Count; n++)
             foreach (int i in nodes[n].Pieces) nodeOfPiece[i] = n;
         for (int i = 0; i < pieces.Length; i++) pieces[i].Index = i;
-        return new CadAsset { Name = "made", Glb = new GlbModel { File = "made.glb", Pieces = pieces }, Nodes = [.. nodes], NodeOfPiece = nodeOfPiece, TeamPiece = new bool[pieces.Length] };
+        return new CadAsset { Name = "made", Sheet = new KinematicSheet(), Glb = new GlbModel { File = "made.glb", Pieces = pieces }, Nodes = [.. nodes], NodeOfPiece = nodeOfPiece, TeamPiece = new bool[pieces.Length] };
     }
 
     /// <summary>A piece from triangles given in the model frame at rest (metres), one normal a triangle.</summary>
@@ -69,6 +69,49 @@ public sealed partial class CadSkeletonTests(ITestOutputHelper output)
         Assert.Equal([0, 2], s.NodeOfBone);
         Assert.Equal([0, -1, 1], s.BoneOfNode);
         Assert.Equal([CadJointFate.Kept, CadJointFate.Merged, CadJointFate.Kept], s.Fate);
+    }
+
+    /// <summary>A tube of 96 sides about model X: rings of radius 0.5 from x0 to x1, one material, sides from..to.</summary>
+    static GlbPiece Tube(string material, float x0, float x1, int from = 0, int to = 96, float r = 0.5f)
+    {
+        Vector3 At(float x, int i) => new(x, r * MathF.Cos(i * MathF.Tau / 96), r * MathF.Sin(i * MathF.Tau / 96));
+        var p = Piece(material, Enumerable.Range(from, to - from).SelectMany(i => new[]
+        {
+            (At(x0, i), At(x0, i + 1), At(x1, i + 1)), (At(x0, i), At(x1, i + 1), At(x1, i)),
+            (new Vector3(x0, 0, 0), At(x0, i + 1), At(x0, i)), (new Vector3(x1, 0, 0), At(x1, i), At(x1, i + 1)),
+        }));
+        for (int k = 0; k < p.Positions.Length; k++) // the side smooth, as the export's
+        {
+            Vector3 m = Vector3.Transform(p.Positions[k], CadFrame.PieceToModel(Matrix4x4.Identity, 1));
+            if (k % 12 >= 6) continue;
+            Assert.True(Matrix4x4.Invert(CadFrame.PieceToModel(Matrix4x4.Identity, 1), out Matrix4x4 back));
+            p.Normals[k] = Vector3.Normalize(Vector3.TransformNormal(new Vector3(0, m.Y, m.Z), back));
+        }
+        return p;
+    }
+
+    static CadJointFate Fate(params GlbPiece[] wheel)
+    {
+        var a = Made([Box("hull", new(-1, -2, -1), new(1, -1, 1)), .. wheel], Joint("wheel", 0, default, Vector3.UnitX, [.. Enumerable.Range(1, wheel.Length)]));
+        return Skeleton(a).Fate[1];
+    }
+
+    [Fact]
+    public void OnlyWhatLooksTheSameTurnedIsWelded()
+    {
+        Assert.Equal(CadJointFate.Welded, Fate(Tube("tyre", 0, 0.2f)));
+        Assert.Equal(CadJointFate.Kept, Fate(Tube("tyre", 0, 0.2f), Box("tyre", new(0.2f, 0.3f, -0.01f), new(0.22f, 0.32f, 0.01f)))); // one bolt off axis
+        Assert.Equal(CadJointFate.Welded, Fate(Tube("tyre", 0, 0.1f), Tube("rim", 0.1f, 0.2f))); // two materials, split along the axis
+        Assert.Equal(CadJointFate.Kept, Fate(Tube("tyre", 0, 0.2f, 0, 48), Tube("rim", 0, 0.2f, 48, 96))); // and by sector
+    }
+
+    [Fact]
+    public void AWeldedWheelLeavesTheSkeleton()
+    {
+        var a = Made([Box("hull", new(-1, -2, -1), new(1, -1, 1)), Tube("tyre", 0, 0.2f)], Joint("wheel", 0, default, Vector3.UnitX, 1));
+        CadSkeleton s = Skeleton(a);
+        Assert.Equal([0], s.NodeOfBone);
+        Assert.Equal([0, 0], s.BoneOfNode);
     }
 
     // ------------------------------------------------------------------ the real models stand where they stood
@@ -180,6 +223,7 @@ public sealed partial class CadSkeletonTests(ITestOutputHelper output)
         var (kept, welded, points) = Off(a, s, poses.Concat(Poses(a, new CadPose(a, 1))));
         output.WriteLine($"carro_hover: {points} points, largest distance {kept:F4} mm, on welded joints {welded:F3} mm");
         Assert.InRange(kept, 0, PointTolMm);
+        Assert.InRange(welded, 0, CadRoundness.ToleranceMm);
     }
 
     [Fact]
@@ -192,6 +236,8 @@ public sealed partial class CadSkeletonTests(ITestOutputHelper output)
             var (kept, welded, points) = Off(a, s, Poses(a, new CadPose(a, 1)));
             output.WriteLine($"{name}: {a.Nodes.Length - 1} joints, {a.Nodes.Length} nodes -> {s.Bones} bones; {points} points, largest distance {kept:F4} mm, on welded joints {welded:F3} mm");
             Assert.InRange(kept, 0, PointTolMm);
+            Assert.InRange(welded, 0, CadRoundness.ToleranceMm);
+            output.WriteLine($"  welded {s.Fate.Count(f => f == CadJointFate.Welded)}, channels {CadChannels.Of(a).Length}");
         }
     }
 }
