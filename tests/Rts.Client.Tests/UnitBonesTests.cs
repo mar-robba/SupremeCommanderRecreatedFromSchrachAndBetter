@@ -222,15 +222,14 @@ public class UnitBonesTests
         Assert.Equal(1, bones[0].Scale);
     }
 
-    /// <summary>The mouth of every barrel in the pose of the frame against the matrices of <see cref="UnitRig"/>: raised, sliding back, on the turret as built from afar; and
-    /// none where the weapon aims elsewhere than the turret.</summary>
     /// <summary>One question for the lists and for the shots: who is drawn from bones shoots from them, and nobody else, also at the border and for a ship ashore.</summary>
     [Fact]
     public void AShotLeavesTheModelThatIsDrawn() => UnitGpu.Run(device =>
     {
         using var pool = new MeshPool(device, Db);
         pool.Fill(Enumerable.Range(0, Db.Count));
-        int[] guns = [.. Enumerable.Range(0, Db.Count).Where(bp => pool[bp].Turret == (uint)TurretMode.Weapon && pool.RigOf(bp) is { } r && r.Parts.Any(p => p.OnTurret && p.Channel is RigChannel.Pitch))];
+        // a raised barrel, or a walking ship: that one has bones at any distance, whatever its barrels do
+        int[] guns = [.. Enumerable.Range(0, Db.Count).Where(bp => pool[bp].Turret == (uint)TurretMode.Weapon && pool.RigOf(bp) is { } r && (r.Ship != default || r.Parts.Any(p => p.OnTurret && p.Channel is RigChannel.Pitch)))];
         Assert.Contains(guns, bp => pool.RigOf(bp)!.Ship != default);
         float[] away = [60, 109, 109.5f, 109.9f, 110, 110.1f, 110.5f, 111, 170];
         var focus = new Vector3(500, 0, 500);
@@ -267,6 +266,8 @@ public class UnitBonesTests
         Assert.Contains(false, raised);
     });
 
+    /// <summary>The mouth of every barrel in the pose of the frame against the matrices of <see cref="UnitRig"/>: raised, sliding back, on the turret as built from afar; and
+    /// none where the weapon aims elsewhere than the turret.</summary>
     [Fact]
     public void AShotLeavesTheBarrelAsItIsDrawn() => UnitGpu.Run(device =>
     {

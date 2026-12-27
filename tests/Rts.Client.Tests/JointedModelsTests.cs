@@ -2,6 +2,7 @@ using System.Numerics;
 using Rts.Client.Rendering;
 using Rts.Client.Rendering.Cad;
 using Rts.Client.ShaderData;
+using Rts.Sim.Core;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
@@ -124,6 +125,7 @@ public class JointedModelsTests
 
         int Jointed()
         {
+            bones.End(); // as UnitPass.Draw: the frame before is over
             frame.Clear();
             bones.Begin(poses, before, now, part, time);
             Vector3? tip = bones.TryMuzzle(new UnitHandle(now.Units[1].Index, 1), 0, 0, default, out Vector3 mouth) ? mouth : null;
@@ -135,7 +137,8 @@ public class JointedModelsTests
             foreach (ref readonly UnitRow row in frame.Rows)
             {
                 Assert.True((row.ModelAndArmy & 0xFFFF) >= pool.FirstJointed);
-                int k = Enumerable.Range(0, 12).Single(k => poses.At(now.Units[k].Index, part).Rotation == row.Rotation);
+                Quaternion turned = row.Rotation;
+                int k = Enumerable.Range(0, 12).Single(k => poses.At(now.Units[k].Index, part).Rotation == turned);
                 CadMesh mesh = bones.Joints.Of(tank)!.Mesh;
                 Matrix4x4 stands = Matrix4x4.CreateFromQuaternion(row.Rotation) * Matrix4x4.CreateTranslation(row.Position);
                 var world = new Matrix4x4[mesh.World.Length];
