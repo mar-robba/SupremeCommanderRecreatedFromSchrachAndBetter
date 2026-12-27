@@ -126,7 +126,7 @@ public static partial class UnitModels
     /// <summary>Cull radius of a <c>cad:</c> model about (0, (minY + maxY) / 2, 0) at any pose within its joints'
     /// limits (0 = another shape): per piece, its farthest vertex from its node's pivot plus the chain of pivots to the
     /// root (each joint's pivot from its parent's, a translation joint its travel), a bound that holds at every pose.</summary>
-    private static float CadRadius(UnitBlueprint bp, string shape, float minY, float maxY)
+    internal static float CadRadius(UnitBlueprint bp, string shape, float minY, float maxY)
     {
         if (!CadOf(bp, shape, out var a, out float s)) return 0;
         var centre = new Vector3(0, 0.5f * (minY + maxY), 0) - LiftOf(a, s); // the pieces below are not lifted
@@ -159,16 +159,28 @@ public static partial class UnitModels
         {
             var key = (a.Folder, s);
             if (CadMeshes.TryGetValue(key, out var m)) return m;
-            CadMeshes[key] = m = CadMesh.Build(a, s, CadColors(a));
-            m.Pose.Root = Matrix4x4.CreateTranslation(LiftOf(a, s));
-            var proxy = CadProxyOf(a, s, bp.Weapons.Length > 0);
-            Console.WriteLine($"cad: {a.Name} for {bp.Id} at {s:0.0000} u/m: {a.Glb.Pieces.Length} pieces, {m.Vertices:N0} vertices, {m.Triangles:N0} triangles, " +
-                              $"{a.Nodes.Length} nodes, {m.Chunks.Length} chunks; load {a.LoadMs:F0} ms (glb {a.Glb.ReadMs:F0}), chunks {m.BuildMs:F0} ms, " +
-                              $"upload {m.UploadMs:F0} ms; proxy {proxy.Vertices:N0} vertices, cell {proxy.Cell:0.0000} u, {proxy.BuildMs:F0} ms");
-            foreach (var problem in CadDebug.Problems(a, CadDebug.Pose, CadDebug.Clip)) Console.WriteLine($"cad: WARNING {problem}");
-            if (CadInfo) PrintCadInfo(a, m, proxy);
-            return m;
+            return CadMeshes[key] = MakeJointed(bp, a, s, keep: false);
         }
+    }
+
+    /// <summary>(Vulkan) The same with its chunks in <see cref="CadMesh.Kept"/> for <see cref="ModelMesh.Jointed"/>, made anew for each game: the pool belongs to one.</summary>
+    public static CadMesh? KeptJointed(UnitBlueprint bp)
+    {
+        if (!CadOf(bp, ShapeOf(bp), out var a, out float s)) return null;
+        lock (CadLock) return MakeJointed(bp, a, s, keep: true);
+    }
+
+    private static CadMesh MakeJointed(UnitBlueprint bp, CadAsset a, float s, bool keep)
+    {
+        var m = CadMesh.Build(a, s, CadColors(a), keep);
+        m.Pose.Root = Matrix4x4.CreateTranslation(LiftOf(a, s));
+        var proxy = CadProxyOf(a, s, bp.Weapons.Length > 0);
+        Console.WriteLine($"cad: {a.Name} for {bp.Id} at {s:0.0000} u/m: {a.Glb.Pieces.Length} pieces, {m.Vertices:N0} vertices, {m.Triangles:N0} triangles, " +
+                          $"{a.Nodes.Length} nodes, {m.Chunks.Length} chunks; load {a.LoadMs:F0} ms (glb {a.Glb.ReadMs:F0}), chunks {m.BuildMs:F0} ms, " +
+                          $"upload {m.UploadMs:F0} ms; proxy {proxy.Vertices:N0} vertices, cell {proxy.Cell:0.0000} u, {proxy.BuildMs:F0} ms");
+        foreach (var problem in CadDebug.Problems(a, CadDebug.Pose, CadDebug.Clip)) Console.WriteLine($"cad: WARNING {problem}");
+        if (CadInfo) PrintCadInfo(a, m, proxy);
+        return m;
     }
 
     /// <summary><c>--cad-info</c>: the pose nodes with their pieces, vertices and chunks, the team share.</summary>

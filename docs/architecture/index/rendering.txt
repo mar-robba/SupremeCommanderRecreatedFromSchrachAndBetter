@@ -40,11 +40,13 @@ src/Rts.Client/Rendering/CinematicCamera.cs: CinematicCamera -- (V11) Cinematic 
 src/Rts.Client/Rendering/CinematicMath.cs: CinematicMath, ActionScorer, CinematicDirector -- (V11) Pure maths of the cinematic camera (no raylib;
 src/Rts.Client/Rendering/Core/CargoPlaces.cs: CargoPlaces -- (R5) Where the units a carrier holds are on it, in the space of its model:
 src/Rts.Client/Rendering/Core/FrameUnits.cs: FrameUnits -- The frame's own table:
+src/Rts.Client/Rendering/Core/JointedModels.cs: JointedModel, JointedModels -- A blueprint's jointed CAD model:
 src/Rts.Client/Rendering/Core/MeshPool.cs: MeshPool -- The models of all blueprints on the card:
 src/Rts.Client/Rendering/Core/ModelMesh.cs: ModelMesh -- A blueprint's model as the card wants it (units.glsl), before any card has it:
 src/Rts.Client/Rendering/Core/PoseRules.cs: PoseKind{Ground Hover Structure Naval Air}, PoseRules -- What a unit leans on:
 src/Rts.Client/Rendering/Core/PoseTable.cs: PoseTable -- (R3) How every unit stands at the last two snapshots:
 src/Rts.Client/Rendering/Core/SpecialUnits.cs: SpecialUnits -- (R5) Writes what a frame shows of units beside the units of the snapshot, before UnitPass.Choose.
+src/Rts.Client/Rendering/Core/UnitBones.Jointed.cs: UnitBones -- The units drawn with a jointed CAD model (JointedModels):
 src/Rts.Client/Rendering/Core/UnitBones.cs: PartsMotion, UnitBones -- What moves the parts of one unit in one frame, beside where it stands.
 src/Rts.Client/Rendering/Core/UnitLists.cs: UnitList{Status Burning Builders Fatboys Teleporting Aircraft Kennels Upgrading Wakes IconStructures IconGround IconAir IconCommand Hurt Hit Working MotionSounds Commanders Experimentals IdleEngineers IdleFactories Ordered Structures Mobiles}, UnitLists, SlotSet, SnapshotSlots -- What the code of a frame looks for among all units, one name for each question.
 src/Rts.Client/Rendering/Core/UnitMarks.Bars.cs: UnitMarks -- Health, build, shield and fuel bars and the marks of rank near the camera.

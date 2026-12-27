@@ -23,8 +23,10 @@ public sealed partial class EffectsRenderer
     {
         float dt = (float)Math.Clamp((tick - _jetTick) * TickSeconds, 0, 0.3);
         _jetTick = tick;
-        if (Units == null || Units.CadJets.Count == 0 || Atmosphere.CameraDistance > JetGlowDistance) return;
-        foreach (var j in Units.CadJets)
+        if (Atmosphere.CameraDistance > JetGlowDistance) return;
+        List<Cad.CadJet>? jets = Bones != null ? Bones.JetsIn(fv) : Units?.CadJets;
+        if (jets == null || jets.Count == 0) return;
+        foreach (var j in jets)
         {
             if (!fv.SphereVisible(j.Pos, j.Radius * 4)) continue;
             float flicker = 0.92f + 0.08f * MathF.Sin(Atmosphere.Time * 31f + j.Pos.X * 7f + j.Pos.Z * 5f);
@@ -40,7 +42,7 @@ public sealed partial class EffectsRenderer
         if (_jetAcc < 0.05f) return;
         float step = MathF.Min(_jetAcc, 0.3f) * _ps.Lod;
         _jetAcc = 0;
-        foreach (var j in Units.CadJets)
+        foreach (var j in jets)
         {
             if (!fv.SphereVisible(j.Pos, j.Radius * 4)) continue;
             float n = (JetDustIdle + (JetDustFull - JetDustIdle) * j.Speed) * step;
