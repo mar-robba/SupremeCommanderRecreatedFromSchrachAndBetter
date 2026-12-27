@@ -778,3 +778,5 @@ acceptance: [track-C-simplify.md](track-C-simplify.md) section 5.
   error of its brief, corrected: shots were to start at the sim's muzzle "as in the game"; the game draws them from the drawn barrel. Found on the way:
   the stage darkened a model at any loss of health, the game only below half of it; the stage now has the game's rule. Left to later modules: without
   `model.json` nothing but the hull aims and no leg, wheel or track moves while the model drives (G2-G4).
+- 2026-12-27, G1 merged whole (2d0455ae), after the repairs of its review (Q1, Q2, Q9) and the port of its step 5 to Vulkan. No second full review
+  (owner, the same day).

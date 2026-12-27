@@ -3637,6 +3637,9 @@ same as main's. Never tried: mouse in the CAD tab, a sandbox restart, heavy mode
 **Try it:** a fight: `dotnet run --project src/Rts.Client -- --sandbox --cad-dir cadlab --cad-test all` → F9, CAD tab. The stage: `dotnet run --project src/Rts.Client -- --stage zampa,torretta_binata,carro_hover` (models from `cadlab/`, gitignored:
 plan section 3.5). In a game: `dotnet run --project src/Rts.Client -- --sandbox` → CAD tab, or `--model-swap
 uef_t2_amphibious_tank=cad:carro_hover --scene studio:uef_t2_amphibious_tank --screenshot screenshots/cad/studio.png`.
+- 2026-12-27: module G1 complete and merged (2d0455ae): the simulation on the stage. After one review, the repair of three points (Q1: shots after a
+  jump in time; Q2: the tick of the flash; Q9: why only the cube lights up) and the port of the step to Vulkan; the gate then found the stage's
+  shader structure named unlike its C# twin (17caf74f). Gate: 15 pass, 0 fail.
 
 ### Sessione straordinaria del proprietario, 2026-12-25: the owner's laboratory of effects in the game (branch `owner/fx-lab`)
 **Asked** (owner, in Italian): "nello stesso paradigma degli altri laboratori istituiscine uno nuovo per gli effetti speciali (spari,
