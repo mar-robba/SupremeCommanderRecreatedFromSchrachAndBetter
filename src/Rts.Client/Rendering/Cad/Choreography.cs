@@ -13,7 +13,7 @@ public readonly record struct ChoreoPhase(string Name, double Start, double Leng
 /// the drivers do can be judged without a unit. Rest, look left / right / up / down, start, cruise, turn (a quarter, to
 /// the left), stop, a burst, damage, rest.
 /// <para>The size rule, from the longest side L of the model's bounds in metres: top speed = 0.4·√(g·L) (the same Froude
-/// number for all: a big one looks heavy, not slow); every phase lasts its base time × clamp((L/12)^¼, 0.7, 1.5); a hit
+/// number for all: a big one looks heavy, not slow), and no more than the caller's limit (what a model's legs can walk); every phase lasts its base time × clamp((L/12)^¼, 0.7, 1.5); a hit
 /// rocks the body 3° × clamp(√(12/L), 0.4, 1.3). Angles of view do not scale. The last rest is never shortened: a hatch opens
 /// after <see cref="CadMotion.HatchAfter"/> seconds.</para>
 /// <para>Ramps are quintic, so speeds, angles and their rates never jump; only shots are instants, on whole ticks as in the
@@ -47,11 +47,11 @@ public sealed class Choreography
     private readonly int _firstShot, _shotEvery; // ticks
     private readonly Vector2[] _path; // (x, z) every PathStep
 
-    public Choreography(float length, int aims)
+    public Choreography(float length, int aims, float maxSpeed = float.PositiveInfinity)
     {
         length = MathF.Max(length, 0.01f);
         Aims = Math.Clamp(aims, 0, MotionSignals.MaxAims);
-        TopSpeed = 0.4f * MathF.Sqrt(Gravity * length);
+        TopSpeed = MathF.Min(0.4f * MathF.Sqrt(Gravity * length), maxSpeed);
         double k = Math.Clamp(Math.Pow(length / 12, 0.25), 0.7, 1.5);
         _rock = RockDegrees * Math.Clamp(MathF.Sqrt(12 / length), 0.4f, 1.3f) * MathF.PI / 180;
         Phases = new ChoreoPhase[Script.Length];
