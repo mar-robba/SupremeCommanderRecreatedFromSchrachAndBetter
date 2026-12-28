@@ -392,16 +392,23 @@ def name_filter(names, up=None):
     return "&".join([f"({inc})", "Category!=soak"] + [f"FullyQualifiedName!~.{u}" + ("" if "." in u else ".") for u in out])
 
 
+def cpu_cap(cores):
+    """The test processes of merge run side by side: told the whole machine, each starts that many sim threads, test
+    classes and software-driver threads, and they all slow down. Sim results do not depend on the thread count."""
+    return {"DOTNET_PROCESSOR_COUNT": str(cores), "LP_NUM_THREADS": "2"}
+
+
 def key_lines(tmp, files):
     sim = key_names(T.SIM_AREAS, T.SIM_CORE, files, "Rts.Sim.Tests")
     measured = load_durations()
     weights = {n: max(1, round(measured.get(n, 3.0) * 10)) for n in sim}
-    shards = [test_task(f"simkey{i}", "Rts.Sim.Tests", name_filter(p), est=60, trx=os.path.join(tmp, f"simkey{i}.trx"))
+    shards = [test_task(f"simkey{i}", "Rts.Sim.Tests", name_filter(p), est=60, trx=os.path.join(tmp, f"simkey{i}.trx"),
+                        env=cpu_cap(4))
               for i, p in enumerate(p for p in shard_classes(weights, 3) if p)]
     client = key_names(T.CLIENT_AREAS, T.CLIENT_CORE, files, "Rts.Client.Tests")
     return [Line("sim key", ("merge",), shards, eval_tests),
             Line("client key", ("merge",), [test_task("clientkey", "Rts.Client.Tests", name_filter(client), est=100,
-                                                      trx=os.path.join(tmp, "clientkey.trx"))], eval_tests)]
+                                                      trx=os.path.join(tmp, "clientkey.trx"), env=cpu_cap(8))], eval_tests)]
 
 
 def load_durations(path=DURATIONS):
@@ -411,11 +418,11 @@ def load_durations(path=DURATIONS):
         return {}
 
 
-def test_task(name, proj, flt=None, deps=("build",), group=None, est=60, trx=None):
+def test_task(name, proj, flt=None, deps=("build",), group=None, est=60, trx=None, env=None):
     cmd = ["dotnet", "test", os.path.join("tests", proj), "--no-build"] + (["--filter", flt] if flt else [])
     if trx:  # (A7) per-test durations for the duration report
         cmd += ["--logger", f"trx;LogFileName={trx}"]
-    return Task(name, cmd, deps=deps, group=group, weight=2, est=est)
+    return Task(name, cmd, deps=deps, group=group, weight=2, est=est, env=env)
 
 
 TRX_NS = "{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}"
@@ -575,7 +582,7 @@ def make_lines(tmp, base, ref, files=None):
     L.append(Line("picture tests", ("medium", "mega"), [test_task("picture", "Rts.Client.Tests", "Category=picture", est=120,
                                                        trx=os.path.join(tmp, "picture.trx"))], eval_tests))
     L.append(Line("gpu tests", TIERS, [test_task("gpu", "Rts.Gpu.Tests", est=15)], eval_gpu))  # no window, no graphics card
-    L.append(Line("net tests", ("merge", "medium"), [test_task("net", "Rts.Net.Tests", group="net", est=60,
+    L.append(Line("net tests", ("merge", "medium"), [test_task("net", "Rts.Net.Tests", group="net", est=60, env=cpu_cap(4),
                                                       trx=os.path.join(tmp, "net.trx"))], eval_tests))
 
     def eval_ref(ts):

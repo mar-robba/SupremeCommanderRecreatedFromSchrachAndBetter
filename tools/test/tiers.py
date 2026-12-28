@@ -14,7 +14,7 @@ MEDIUM_EVERY = 6  # merges into main since the last green medium (or mega) run; 
 
 # Never in merge, even when their class is picked: slow, and the main behaviour has a quick test beside them.
 UP = (
-    "ReplayTests.BackwardSeeksOnAFortyMinuteReplayAreInstant",  # ~170 s; quick: CheckpointRingSeeksBackToTheSameState...
+    "ReplayTests.BackwardSeeksOnAFortyMinuteReplayAreInstant",  # ~170 s; quick: RecordedReplayResimulatesToIdenticalHashes
     "ReplayTests.CheckpointRingSeeksBackOnARichWorld",  # ~20 s; the same quick one
     "ReplayTests.DamagedAndIncompatibleFilesFailCleanly",  # ~15 s, edge cases
     "UpgradeTests.EveryTechBlueprintSpawnsCompleteThroughDebugSpawn",  # ~50 s; quick: LeanBlueprintSpawnTests
@@ -24,6 +24,16 @@ UP = (
     "GamesInARowTests",  # ~30 s
     "CadAimTests.EveryShotLeavesABarrelThatPointsAtTheEnemy",  # ~60 s loaded; quick: EveryArmedModelShootsAlongItsBarrels
     "CadAimTests.MeasureTheRemoteGuns",  # ~15 s, a measurement
+    # 15-65 s each on a loaded machine; the quick test or line beside each one:
+    "ReplayTests.SaveGameKeepsTheFullReplayAndContinuesIt",  # RecordedReplayResimulates..., "mp save"
+    "ReplayTests.CheckpointRingSeeksBackToTheSameStateAsAStraightRun",  # the same
+    "ReplayTests.TamperedCommandIsReportedAsDesync",  # an edge case
+    "AiTests.AiVersusAiReachesCombat",  # "soak lean" plays AI games
+    "AiTests.AiGameIsDeterministicAcrossThreadCounts",  # "soak lean" at 1 and 4 threads
+    "AiSaveLoadTests.AiBattleContinuesIdenticallyAfterSaveLoad",  # PersistenceTests; the AI is not developed further
+    "FuzzTests.ShortInvalidFuzzRunIsCleanAndDeterministic",  # ShortMixedFuzzRunIsClean
+    "EndingTests.ALostWindowSavesTheGameToo",  # AutosaveTests
+    "MusicTests",  # ~60 s; MixerTests, SynthTests
     "SettingsOnVulkanTests.EveryOptionChangesThePictureAndBack",  # ~20 s
 )
 
@@ -79,10 +89,10 @@ CLIENT_AREAS = {
     "input": (("src/Rts.Client/Input/*", "src/Rts.Client/*Camera*"),
               ("InputHabitsTests", "KeyBindingTests", "UnitPickerTests", "SelectionMathTests", "ArmyCommandsTests")),
     "audio": (("src/Rts.Client/Audio/*", "data/audio/*"),
-              ("MixerTests", "MusicTests", "SynthTests", "SoundRecipeTests", "VoiceTests")),
+              ("MixerTests", "SynthTests", "SoundRecipeTests", "VoiceTests")),
     "game": (("src/Rts.Client/Persistence/*", "src/Rts.Client/Game*", "src/Rts.Client/Program.cs", "src/Rts.Client/ClientOptions*",
               "src/Rts.Client/Ending.cs"),
-             ("AutosaveTests", "GameConfigTests", "EndingTests.ALostWindowSavesTheGameToo")),
+             ("AutosaveTests", "GameConfigTests")),
     "frame": (("src/Rts.Client/SnapshotInterpolator.cs", "src/Rts.Client/FrameClock.cs", "src/Rts.Client/GroundPick.cs"),
               ("PoseTableTests", "FixedPumpTests", "UnitPickerTests")),
     "fx": (("data/effects/*", "src/Rts.Client/Rendering/Fx/*"), ("FxLibraryTests", "EffectRowsTests", "FxGoldenTests")),
