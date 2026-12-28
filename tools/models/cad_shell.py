@@ -272,7 +272,8 @@ class Tree:
         for bit in range(10):
             for k in range(3):
                 code |= ((q[:, k] >> bit) & 1) << (3 * bit + k)
-        self.T = T[np.argsort(code, kind="stable")]
+        self.order = np.argsort(code, kind="stable")  # self.T[i] is the caller's triangle order[i]
+        self.T = T[self.order]
         at = np.arange(0, len(T), LEAF)
         self.levels = [(np.minimum.reduceat(self.T.min(1), at), np.maximum.reduceat(self.T.max(1), at))]
         while len(self.levels[-1][0]) > 1:

@@ -14,6 +14,7 @@ src/Rts.Client/Rendering/Cad/CadFrame.cs: CadFrame -- (Track C, C1) The CAD fram
 src/Rts.Client/Rendering/Cad/CadGait.cs: CadLegState, CadLocomotionState, CadGait -- (Track C, G3) One leg of one unit between two frames (world frame).
 src/Rts.Client/Rendering/Cad/CadJets.cs: CadJet, CadJetSet -- (Track C, C4) A thruster of a unit as drawn this frame:
 src/Rts.Client/Rendering/Cad/CadLegSolver.cs: CadLegSolver -- (Track C, G3) General zero-allocation inverse kinematics solver for a 3–5 joint leg chain with arbitrary (including tilted) axes and hard joint limits.
+src/Rts.Client/Rendering/Cad/CadLevels.cs: CadLevel, CadLevels -- One level of detail of a light model:
 src/Rts.Client/Rendering/Cad/CadLocomotion.cs: CadLegDef, CadSpineJointDef, CadSpineChainDef, CadLocomotionRig -- (Track C, G3) One leg chain measured once from a model's glb and roles, at a given scale (model frame).
 src/Rts.Client/Rendering/Cad/CadManifest.cs: CadPointKind{Literal Tip Tips Top At}, CadPoint, CadVirtualJoint, CadDriverKind{WeaponYaw WeaponPitch WeaponRecoil Scan Hatch Sway Spin Fixed Rest Clip WeaponRaise}, CadDriver, CadDriverRule, CadLocomotionManifest, CadManifest -- Where a point of a CAD model is:
 src/Rts.Client/Rendering/Cad/CadMarkers.cs: CadMarker, CadMarkers -- (Track C, C3) A point of the manifest resolved on the rest pose:

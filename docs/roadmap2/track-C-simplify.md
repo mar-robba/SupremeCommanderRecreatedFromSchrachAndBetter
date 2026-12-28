@@ -147,6 +147,26 @@ tank: 27 today).
 ### S3 LODs and budgets (RTS, S, ~700 lines, after S1 + S2)
 - Three levels at about 0.1 / 0.4 / 1 % of L, switched by pixel size, taking the place of `CadProxy`. Replaces the suspended C7.
 - Accept: 50 tanks at 1920×1080 ≥ 60 fps (today 27); no visible jump at a switch.
+**What was built, first half (2026-12-28): offline levels, nothing draws them.** `simplify_cad.py --levels`, `CadLevels` (rendering.md "CAD models").
+Triangles / error mm per level (error = bound of the distance from the original in any pose, sampled, frozen motions added up: rendering.md "CAD models";
+level 1 = S1's light model, its exact largest deviation):
+
+| model | L1 | L2 | L3 | L4 | L5 |
+|---|---|---|---|---|---|
+| giunto_cardanico | 5822 / 3 | 1142 / 58 | 80 / 750 |  |  |
+| zampa | 8622 / 6 | 2306 / 32 | 766 / 58 | 88 / 326 |  |
+| minigun | 7118 / 1 | 2334 / 6 | 454 / 27 | 92 / 53 |  |
+| torretta_binata | 8492 / 9 | 1986 / 55 | 370 / 173 | 98 / 600 |  |
+| busto_marine | 30282 / 2 | 8120 / 10 | 408 / 92 | 80 / 241 |  |
+| carro_hover | 32504 / 28 | 4832 / 163 | 1818 / 320 | 388 / 1241 | 94 / 5203 |
+| centipiede_tronco | 53094 / 34 | 7082 / 150 | 2198 / 585 |  |  |
+| centipiede | 86550 / 78 | 6454 / 624 | 2454 / 16262 |  |  |
+| propulsione_lanciatore | 166038 / 64 | 16182 / 783 | 5782 / 1087 | 16 / 11162 |  |
+| centipiede_eroe | not made: the run is ended by a signal (exit 143, twice; probably the memory watchdog of the machine) | | | | |
+
+Open: memory (propulsione_lanciatore peaks at 7.9 GB, earlier 6.7); centipiede's last level is far coarser than the one before
+(624 mm, then 16 m); the switch by pixel size, the drawing and the 60 fps acceptance are the second half.
+
 ### S4 Checks and protocol (RTS, S, ~500 lines, feeds G5)
 - A sheet original / light / difference at game distances; joints swept over their limits to find holes; outline and colour share compared; a written protocol.
 - Accept: a deliberately broken shell (a hole, a lost joint, a lost material) is caught each time.
