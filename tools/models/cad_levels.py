@@ -102,7 +102,7 @@ def motions(pieces, sheet, man):
             joints[f[1]] = (f[3], np.array(f[4].split(), float) / 1000, np.array(f[5].split(), float), float(f[6]), float(f[7]), float(f[8]))
     for v in (man.doc or {}).get("virtualJoints", []):
         parent[v["name"]] = v["parent"]
-        joints[v["name"]] = (v["kind"], man.point(v["pivot"])[0][0] / 1000, np.array(v["axis"].split(), float), v["rest"], v["min"], v["max"])
+        joints[v["name"]] = (v["kind"], np.array(man.point(v["pivot"])[0][0]) / 1000, np.array(v["axis"].split(), float), v["rest"], v["min"], v["max"])
     belts = {f[1]: "" if f[2] == "-" else f[2] for f in (l.split("\t") for l in sheet.lines) if f[0] == "cingolo"}
     under = {n: [] for n in joints}
     for p in pieces:
