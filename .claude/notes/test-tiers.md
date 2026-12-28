@@ -27,3 +27,7 @@
 - owner/test-select is merged into main (5c466275): merge main into this branch first.
 - Measurements: table in tools/test/tiers.py comments; no merge / medium wall time measured by this agent.
   Earlier sim suite 821 s of test time (4 shards), client alone 508 s, coverage 184 s, sim line 266 s, net 82-113 s.
+
+## Agent test-tiers-2 (2026-12-28)
+Done: main merged; items 1-2 (100 tools tests pass; lean spawn test 0.5 s, shown red both ways). The receipt failures were
+the test repo not copying tiers.py, not defects. Next: measure merge --all and medium, then docs.

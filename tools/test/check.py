@@ -247,12 +247,8 @@ CODE = {"sim", "net", "client", "client-gpu", "platform", "gpu", "sim-tests", "n
 # Line name -> the parts that can change its result. A line not named here depends on SIM_GAME (the bench lines).
 LINE_PARTS = {
     "build": CODE,
-    "sim tests": {"sim", "sim-tests"},
     "sim key": {"sim", "sim-tests"},
-    "client key": {"sim", "client", "client-gpu", "platform", "gpu", "client-tests", "gpu-tests"},
-    "client tests": {"sim", "net", "client", "client-gpu", "platform", "gpu", "client-tests", "gpu-tests"},
-    # Category=picture: the game as a process of its own draws; everything that can change the drawing, which the net code cannot
-    "picture tests": {"sim", "client", "client-gpu", "platform", "gpu", "client-tests", "gpu-tests"},
+    "client key": {"sim", "net", "client", "client-gpu", "platform", "gpu", "client-tests", "gpu-tests"},
     "gpu tests": {"sim", "gpu", "platform", "client-gpu", "gpu-tests"},
     "net tests": {"sim", "net", "net-tests"},
 }

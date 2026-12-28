@@ -29,10 +29,16 @@ HOW = ("Run the gate on exactly this tree, then commit. In the branch's worktree
        "Docs: DEV_GUIDE \"Tests\".")
 
 
+_CHECK = []  # check.py, loaded once: merges_since_medium asks it for every changed path
+
+
 def _check():
+    if _CHECK:
+        return _CHECK[0]
     spec = importlib.util.spec_from_file_location("check", os.path.join(os.path.dirname(os.path.abspath(__file__)), "check.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
+    _CHECK.append(mod)
     return mod
 
 
