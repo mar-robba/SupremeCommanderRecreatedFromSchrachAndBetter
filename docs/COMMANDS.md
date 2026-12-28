@@ -46,7 +46,7 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
 ## Play and client flags
 - Play: `dotnet run --project src/Rts.Client` (main menu), or straight into a game:
   `dotnet run --project src/Rts.Client -- [--demo] [--map 256|512|1024|2048|4096] [--seed N] [--players N] [--preset plains|lakes|highlands|canyon|archipelago] [--water 0..1]`
-- The engine is Vulkan (1.3) since VK8; `--gfx gl` = the old one (raylib, OpenGL), until it is deleted. A machine without Vulkan gets a message that names the flag, never the other engine by itself. Vulkan does not draw yet: a unit with a jointed model (`--model-swap` to a `cad:` shape: not drawn at all): add `--gfx gl` to look at it. What was never tested on Vulkan: `roadmap2/track-R-render-core.md`, VK8 "Not tested yet".
+- The engine is Vulkan (1.3) since VK8; `--gfx gl` = the old one (raylib, OpenGL), until it is deleted. A machine without Vulkan gets a message that names the flag, never the other engine by itself. What was never tested on Vulkan: `roadmap2/track-R-render-core.md`, VK8 "Not tested yet".
   More about playing:
   (`--mapfile NAME` = play on the map file `data/maps/NAME.rtsmap` (or a path) instead of a generated map; also presets `--setup`)
   (`--biome temperate|desert|tundra|lava|tropical` = visual biome (terrain/water/sky/trees, no sim effect; default = the map file's or temperate); also presets `--setup`)
@@ -151,7 +151,7 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
   `--exec "ai enemy on; spawn cadtest_carro_hover 3 enemy at 128,128"`. Such a session cannot be saved. Values come
   from the model's size; an optional `test.json` in the model's folder replaces any of `health`, `damage` (per shot of a weapon), `range`, `reload`
   (seconds), `speed` (units a second), `turnRate` (degrees a second), `weapons` (0 to 4), e.g. `{ "health": 500, "reload": 2 }`.
-- CAD models (track C, architecture/rendering.md "CAD models"; drawn only with `--gfx gl` for now: add it to every line here): a blueprint shape `cad:NAME` (or `--model-swap BP=cad:NAME`) draws the owner's
+- CAD models (track C, architecture/rendering.md "CAD models"): a blueprint shape `cad:NAME` (or `--model-swap BP=cad:NAME`) draws the owner's
   jointed model `data/models/cad/NAME/` (its fallback shape when the asset is broken or the switch is off); `--cad on|off` (Graphics preset: on from Medium),
   `--cad-info` (per CAD model drawn: glb, sheet, fit box, fallback, stand-in, one line per pose node with pieces / vertices / chunks, team share, proxy); e.g. `--model-swap uef_t2_amphibious_tank=cad:carro_hover --scene studio:uef_t2_amphibious_tank --screenshot screenshots/cad/studio.png`;
   (C3) joints: `--cad-pose JOINT=V[,...]` (hold values, degrees / mm), `--cad-clip NAME[@T]` (every CAD unit loops the clip, or holds it at T s), `--cad-joints` (pivots, axes, names and values over the model),

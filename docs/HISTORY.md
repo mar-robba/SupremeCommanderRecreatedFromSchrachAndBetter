@@ -4531,6 +4531,11 @@ compared for every kind of unit. OpenGL's reference run: no difference that was 
 **Numbers** (integrated card, 1080p, Release, under load, from gpu.md): 16,000 units cost the processor 0.29 to 0.44 ms a frame; the card 6.9 to 7.7 ms with 14,244 in view, 3.6 to 4.1 with 2,402, 1.9 to 2.1 with
 120 near. A pattern's number that went from corner to pixel as a float came out as another texture on thin triangles; the repair (`flat`, a fifth place) made "world" about 17 % longer with all in view.
 
+### (CAD on Vulkan) Jointed models drawn by the new engine — report (merged 2026-12-27)
+Written 2026-12-24 by two agents and stopped before it had run; finished 2026-12-27 by one session on Sonnet. A unit with a `cad:` model is one more model of the pool with its pose nodes as
+bones (gpu.md "Jointed CAD models"). Found by the first runs: two faults of the new tests, and one of the picture (the models much darker: the dirt toward the foot did not know the lift of
+node 0, and gl has none on unskinned faces). Seen beside gl: studio, a fight, joints, clip, pose, `--cad off`, the ten models of `cadlab/`. Open: speed of a crowd (rendering.md "CAD models").
+
 ### (VK8, the switch) Vulkan is the game's normal engine — report (merged 2026-12-24, 94c9eaa4)
 Part of VK8 (its sound was merged before): two agent runs on Opus, stopped by the owner before the long tests. 38 files, +291 -100, tests and docs included.
 **By the owner's word it went in without a review and without the merge gate** (WORKFLOW "Owner decisions"). The four suites were green on the branch alone (67e4c9ed); of its join with R5 (b) only the build was tried.

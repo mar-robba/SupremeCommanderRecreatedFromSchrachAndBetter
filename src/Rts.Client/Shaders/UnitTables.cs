@@ -64,7 +64,8 @@ public struct ModelRow
 
     /// <summary>Half the height of its tracks (the pivot of a tread): above it the links run ahead, below it back. 0 = none that move.</summary>
     public float TrackMiddle;
-    public uint Unused;
+    /// <summary>1 = no dirt toward its foot: a CAD model, whose surfaces are its own, as gl draws it.</summary>
+    public uint Clean;
     public LevelRows Levels;
 
     /// <summary>Where each turret turns, in model space.</summary>

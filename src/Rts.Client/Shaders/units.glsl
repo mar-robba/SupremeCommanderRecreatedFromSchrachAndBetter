@@ -28,7 +28,7 @@ struct ModelRow {
     uint boneCount;
     float slack;
     float trackMiddle;
-    uint unused;
+    uint clean;
     LevelRow levels[6];
     vec4 pivots[6];
 };
@@ -70,8 +70,9 @@ uint ArmyOf(UnitRow row) { return row.modelAndArmy >> 16; }
 // A corner's bone: 0 the body, 1 the turret, from FirstMoving on a part that moves (UnitBones.cs). And the turret it hangs on: its pivot's number + 1, 0 = none.
 uint BoneOf(UnitVertex corner) { return corner.boneAndPivot & 0xffffu; }
 uint TurretOf(UnitVertex corner) { return corner.boneAndPivot >> 16; }
-// How high it is above the foot of the model, at rest.
+// How high it is above the foot of the model, at rest: what gathers dirt. A clean model (CAD) gathers none, it stands above the dirt.
 float HeightOf(ModelRows models, uint model, UnitVertex corner) {
+    if (models.rows[model].clean != 0) return 100;
     uint turret = TurretOf(corner);
     return corner.y + (turret != 0 ? models.rows[model].pivots[turret - 1].y : 0);
 }

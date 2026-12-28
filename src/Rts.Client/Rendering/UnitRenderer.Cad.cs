@@ -26,8 +26,8 @@ public sealed unsafe partial class UnitRenderer
         Materials.TerrainStrataRules.PresetLevel(quality, postFxSpec) >= 1;
 
     /// <summary>Units drawn with a jointed CAD model last frame and their triangles (perf log).</summary>
-    public static int CadUnits { get; private set; }
-    public static long CadTriangles { get; private set; }
+    public static int CadUnits { get; internal set; }
+    public static long CadTriangles { get; internal set; }
 
     private readonly List<(CadMesh Mesh, UnitModel Model)> _cadActive = new();
     private int _cadFrame;

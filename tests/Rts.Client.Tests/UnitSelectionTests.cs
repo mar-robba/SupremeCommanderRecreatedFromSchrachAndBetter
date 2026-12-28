@@ -192,7 +192,7 @@ public class UnitSelectionTests
     {
         using var pool = new MeshPool(device, Db);
         var sea = new Terrain(128, 128, Enumerable.Repeat(10f, 129 * 129).ToArray(), 20f, [], [new Vector2(20, 20), new Vector2(100, 100)], 1);
-        var selection = new UnitSelection(pool, sea) { WarpsIn = (slot, gen) => (slot, gen) == (7, 2) };
+        var selection = new UnitSelection(pool, sea) { WarpsIn = (slot, gen) => (slot, gen) == (7, 2), Bones = new UnitBones(pool, new FrameUnits(), sea) };
         int tank = Db.IndexOf("uef_t1_tank"), structure = Enumerable.Range(0, Db.Count).First(i => Db[i].IsStructure), plane = Enumerable.Range(0, Db.Count).First(i => PoseRules.IsAir(Db[i]));
         UnitView Unit(int bp, float y) => new() { Index = 7, Gen = 1, Bp = bp, Pos = new(50, y, 50), BuildFrac = 1 };
         Assert.Equal(UnitLook.Solid, selection.LookOf(Unit(tank, 20)));
@@ -205,8 +205,16 @@ public class UnitSelectionTests
         Assert.Equal(UnitLook.Solid, selection.LookOf(Unit(tank, 20) with { Status = UnitStatus.RadarStealth }));
         Assert.Equal(UnitLook.WarpingIn, selection.LookOf(Unit(tank, 20) with { Gen = 2 }));
         Assert.Equal(UnitLook.Solid, selection.LookOf(Unit(plane, 20)));
-        UnitModels.SetSwap(Db[plane].Id, UnitModels.CadPrefix + "any");
-        try { Assert.Equal(UnitRenderer.CadOn ? UnitLook.Cad : UnitLook.Solid, selection.LookOf(Unit(plane, 20))); }
+        try
+        {
+            foreach (string cad in (string[])["none of this name", "carro_hover"]) // the first cannot be read: its stand-in is a solid unit
+            {
+                UnitModels.SetSwap(Db[plane].Id, UnitModels.CadPrefix + cad);
+                selection.Bones!.Joints.Sync();
+                Assert.Equal(UnitRenderer.CadOn && cad == "carro_hover" ? UnitLook.Cad : UnitLook.Solid, selection.LookOf(Unit(plane, 20)));
+                Assert.Equal(UnitLook.Building, selection.LookOf(Unit(plane, 20) with { Flags = UnitFlags.UnderConstruction }));
+            }
+        }
         finally { UnitModels.SetSwap(Db[plane].Id, ""); }
     });
 }
