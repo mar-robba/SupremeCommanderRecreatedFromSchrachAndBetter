@@ -2,6 +2,10 @@ using System.Globalization;
 using System.Numerics;
 using Rts.Client.Rendering;
 using Rts.Client.Rendering.Cad;
+using Rts.Client.ShaderData;
+using Rts.Platform;
+using Rts.Sim.Snapshot;
+using Rts.Sim.World;
 using Rts.Sim.Data;
 using Xunit.Abstractions;
 
@@ -113,6 +117,66 @@ public sealed partial class CadSkeletonTests(ITestOutputHelper output)
         Assert.Equal([0], s.NodeOfBone);
         Assert.Equal([0, 0], s.BoneOfNode);
     }
+
+    /// <summary>In a model with a welded and an empty node a bone is not a node: the rows of a unit's bones are the skeleton's, and every corner finds in them the matrix of its node.</summary>
+    [Fact]
+    public void ACornerFindsTheMatrixOfItsNodeAmongTheBonesOfAUnit() => UnitGpu.Run(device =>
+    {
+        // every joint rests outside its limits, so it stands turned and no two matrices are the same
+        static CadNode Turned(CadNode n) => new() { Name = n.Name, Parent = n.Parent, Kind = n.Kind, PivotMm = n.PivotMm, Axis = n.Axis, Rest = 0, Min = 30, Max = 60, Pieces = n.Pieces };
+        CadAsset made = Made([Box("hull", new(-1, -2, -1), new(1, -1, 1)), Tube("tyre", 0, 0.2f), Box("arm", new(0, 1, 0), new(1, 2, 3))],
+            Joint("wheel", 0, default, Vector3.UnitX, 1), Joint("cross/inner", 0, default, Vector3.UnitY), Joint("cross/outer", 2, default, Vector3.UnitX, 2));
+        for (int n = 1; n < made.Nodes.Length; n++) made.Nodes[n] = Turned(made.Nodes[n]);
+        Assert.Equal([0, 3], made.Skeleton.NodeOfBone);
+
+        var blueprints = BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir);
+        int blueprint = blueprints.IndexOf("uef_t3_heavy_bot"); // no test swaps its shape
+        var colors = new Colour[made.Glb.Pieces.Length];
+        CadMesh cad = CadMesh.Build(made, 1, colors, keep: true);
+        (int Node, int Corners)[] chunks = [.. cad.Kept.Select(c => (c.Node, c.Builder.VertexCount))];
+        Assert.Equal([0, 1, 3], chunks.Select(c => c.Node));
+
+        var hills = PoseTableTests.Hills;
+        using var pool = new MeshPool(device, blueprints);
+        SimSnapshot now = PoseTableTests.Crowd(5, 12, hills);
+        for (int k = 0; k < 12; k++) now.Units[k].Bp = blueprint;
+        using var poses = new PoseTable(blueprints, hills, 0);
+        poses.Build(now, null);
+        var frame = new FrameUnits();
+        var bones = new UnitBones(pool, frame, hills);
+        ModelMesh mesh = bones.Joints.Give(blueprint, cad);
+        var selection = new UnitSelection(pool, hills) { Bones = bones };
+        bones.LookOf = unit => selection.LookOf(unit);
+        frame.Clear();
+        bones.Begin(poses, null, now, 1, 0);
+        selection.Update(poses, now);
+        selection.Take(frame);
+        selection.SetLevels(View.Of(new(60, 0, 60), new(0, 400, 0.1f), Vector3.UnitY, 0.8f, 1.6f, 0.1f, 1), 1000);
+        selection.Select(View.Of(new(60, 0, 60), new(0, 400, 0.1f), Vector3.UnitY, 0.8f, 1.6f, 0.1f, 1), new UnitDraws());
+        Assert.NotEqual(0, frame.Count);
+
+        var world = new Matrix4x4[made.Nodes.Length]; // no driver and no clip: the joints are at their rest, limited
+        cad.Pose.Compute(new float[made.Nodes.Length], world);
+        Assert.NotEqual(world[0], world[1]);
+        Assert.NotEqual(world[1], world[3]);
+        foreach (ref readonly UnitRow row in frame.Rows)
+        {
+            Assert.Equal(2u, row.Bones >> 22);
+            ReadOnlySpan<BoneRow> rows = bones.Rows.Slice((int)(row.Bones & 0x3FFFFF), 2);
+            int at = 0;
+            foreach (var (node, corners) in chunks)
+            {
+                Matrix4x4 wanted = world[node == 3 ? 3 : 0]; // the welded tyre stands with the hull
+                foreach (ref readonly UnitVertex v in mesh.Vertices.Slice(at, corners))
+                {
+                    BoneRow bone = rows[(int)(v.Bone - UnitVertex.FirstMoving)];
+                    Assert.True(Vector3.Distance(Vector3.Transform(v.Position, wanted), bone.Position + Vector3.Transform(v.Position * bone.Scale, bone.Rotation)) < 1e-4f, $"node {node}");
+                }
+                at += corners;
+            }
+            Assert.Equal(mesh.Vertices.Length, at);
+        }
+    });
 
     // ------------------------------------------------------------------ the real models stand where they stood
 

@@ -40,11 +40,27 @@ public sealed class JointedModels
         if (!_on || !UnitModels.IsCadShape(shape, out _)) return _of[blueprint] = null;
         if (!_made.TryGetValue((blueprint, shape), out JointedModel? model))
         {
-            if (UnitModels.KeptJointed(_pool.Blueprints[blueprint]) is { } mesh)
-                _numbered.Add(model = new JointedModel(_pool.AddJointed(ModelMesh.Jointed(_pool.Blueprints[blueprint], mesh)), mesh));
+            if (UnitModels.KeptJointed(_pool.Blueprints[blueprint]) is { } mesh) (_, model) = Numbering(blueprint, mesh);
             _made[(blueprint, shape)] = model;
         }
         return _of[blueprint] = model;
+    }
+
+    /// <summary>For tests: from now on <paramref name="blueprint"/> is drawn with <paramref name="cad"/>, whatever its shape says; a model made in a test has no name to load it by.</summary>
+    /// <returns>What went to the card.</returns>
+    public ModelMesh Give(int blueprint, CadMesh cad)
+    {
+        var (mesh, model) = Numbering(blueprint, cad);
+        (_of[blueprint], _asked[blueprint]) = (model, true);
+        return mesh;
+    }
+
+    (ModelMesh, JointedModel) Numbering(int blueprint, CadMesh cad)
+    {
+        ModelMesh mesh = ModelMesh.Jointed(_pool.Blueprints[blueprint], cad);
+        var model = new JointedModel(_pool.AddJointed(mesh), cad);
+        _numbered.Add(model);
+        return (mesh, model);
     }
 
     /// <summary>By its number in the pool, also when its blueprint has another by now: the lists of a tick live on for some frames.</summary>
