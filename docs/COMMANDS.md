@@ -140,7 +140,7 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
   looked up in `data/models/cad/`, then in `--cad-dir DIR`, default `<repo>/cadlab/`; fill that with
   `python3 -I tools/models/import_cad.py --all LIBRARY/uscite --dest cadlab`. The simulation uses the model's `test.json` too (`--cad-test`, below); a wrong one ends the program with one line, exit 1.
 - **Light models** (track C, S1): `tools/models/.venv/bin/python -I tools/models/simplify_cad.py data/models/cad/carro_hover [cadlab/zampa ...] [--dest cadlight]
-  [--tolerance 0.1] [--detail 1] [--levels]` (% of the longest side; 4-70 s a model; an existing folder is replaced only when the tool made it) → `cadlight/NAME/` + `semplificazione.txt` (`--levels`, S3: also `NAME.lod2.glb`… + `NAME.livelli.txt`, rendering.md "CAD models"); the one-time set-up is in DEV_GUIDE "Tools". Look:
+  [--tolerance 0.1] [--detail 1] [--levels]` (% of the longest side; 4-70 s a model, with `--levels` up to ~300 s and 8 GB of memory (propulsione_lanciatore); an existing folder is replaced only when the tool made it) → `cadlight/NAME/` + `semplificazione.txt` (`--levels`, S3: also `NAME.lod2.glb`… + `NAME.livelli.txt`, rendering.md "CAD models"); the one-time set-up is in DEV_GUIDE "Tools". Look:
   `--stage cadlight/NAME` (the FOLDER: a bare name finds the original in `data/` first). Tests: `tools/models/.venv/bin/python -I tools/models/test_simplify_cad.py` (skipped
   without the libraries; `--fixture` writes again the small pair the C# tests read, after a wanted change); same motion as the originals: `dotnet test tests/Rts.Client.Tests --filter CadLightModel` (the pair in `Fixtures/cad`, then
   `cadlight/` or `RTS_CAD_LIGHT` when it is there).
