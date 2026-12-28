@@ -1,0 +1,129 @@
+using System.Numerics;
+using Rts.Client.Rendering;
+using Rts.Client.Rendering.Cad;
+using Rts.Sim;
+using Rts.Sim.Core;
+using Rts.Sim.Data;
+using Rts.Sim.Map;
+using Rts.Sim.Orders;
+using Rts.Sim.Snapshot;
+using Rts.Sim.World;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Rts.Client.Tests;
+
+/// <summary>(Track C, G6) Aim before fire, on the hover tank's test unit: at every shot of the simulation the barrel as the game draws it
+/// (simulation → snapshot → drivers) points at the aim point, and the shot starts at its mouth.</summary>
+public class CadAimTests(ITestOutputHelper output)
+{
+    private const float Ground = 10, Distance = 12, Tolerance = 3.05f, Deg = 180 / MathF.PI;
+
+    /// <summary>A shot: the angles in degrees between the drawn barrel and the line the aim point is on; <c>Mouth</c> = the way from the
+    /// shot's start as drawn to the drawn mouth (0 = the game starts it there; else the game took the simulation's muzzle).</summary>
+    private readonly record struct Shot(int Tick, int Weapon, int Barrel, float Yaw, float Pitch, float FromMouth, float Mouth);
+
+    /// <summary>The tank at the centre looking along +x, the cube <paramref name="degrees"/> off its nose, on ground
+    /// <paramref name="height"/> above the tank's.</summary>
+    private List<Shot> Fight(float degrees, float height = 0, int ticks = 150)
+    {
+        var asset = CadAsset.Load("carro_hover");
+        var unit = CadTestUnits.Make(asset, CadAsset.Dir("carro_hover"));
+        var foe = CadTestUnits.TargetOf(unit);
+        foe.MaxHealth = 1e7f;
+        var db = BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir, extra: [unit, foe]);
+
+        const int size = 64;
+        var mid = new Vector2(32, 32);
+        var at = mid + Distance * new Vector2(MathF.Cos(degrees / Deg), MathF.Sin(degrees / Deg));
+        var heights = new float[(size + 1) * (size + 1)];
+        for (int z = 0; z <= size; z++)
+            for (int x = 0; x <= size; x++)
+                heights[z * (size + 1) + x] = Ground + height * Math.Clamp((5 - Vector2.Distance(new Vector2(x, z), at)) / 2, 0, 1);
+        var terrain = new Terrain(size, size, heights, 0f, [], [mid, at], 1);
+        var world = new SimWorld(db, terrain, [new Army { Index = 0, Team = 0 }, new Army { Index = 1, Team = 1 }], 7, unitCapacity: 16, projectileCapacity: 1024);
+        var sim = new Simulation(world);
+        var me = world.SpawnUnit(db.IndexOf(unit.Id), 0, mid, 0);
+        var them = world.SpawnUnit(db.IndexOf(foe.Id), 1, at, 0);
+
+        var pose = new CadPose(asset, asset.FitScale(unit.Visual.Size));
+        var muzzles = new CadMuzzles(pose);
+        var animator = new CadAnimator();
+        var matrices = new Matrix4x4[pose.Asset.Nodes.Length];
+        var tips = new List<CadTip>();
+        var seen = new HashSet<int>();
+        var barrels = new int[UnitStore.MaxWeapons];
+        var shots = new List<Shot>();
+        SimSnapshot? prev = null;
+
+        for (int tick = 0; tick < ticks; tick++)
+        {
+            sim.Step(tick == 0 ? [new SetFireStateCommand(1, [them], FireState.HoldFire)] : []);
+            var cur = new SimSnapshot { Units = new UnitView[2], Weapons = new WeaponView[2 * UnitStore.MaxWeapons], Projectiles = new ProjectileView[64], Props = new PropView[2] };
+            SnapshotWriter.Write(world, cur);
+            int k = cur.SlotToView[me.Index];
+            var v = cur.Units[k];
+            var place = Matrix4x4.CreateRotationY(MathF.PI / 2 - v.Heading) * Matrix4x4.CreateTranslation(v.Pos);
+            var signals = GameSignals.Of(prev, cur, k, cur.Tick, db, place, null);
+            animator.BeginFrame(cur.Tick);
+            animator.Animate(pose, me.Index, me.Generation, signals, matrices);
+            tips.Clear();
+            muzzles.Record(matrices, place, tips);
+            prev = cur;
+
+            var p = world.Projectiles;
+            for (int n = 0; n < p.AliveCount; n++)
+            {
+                int i = p.AliveList[n];
+                if (!seen.Add(p.Id[i]) || p.Army[i] != 0) continue;
+                int w = p.WeaponIndex[i];
+                var marks = CadMarkers.OfWeapon(asset, w).SelectMany(m => m.PointsMm.Select(_ => m.Node)).ToArray();
+                int barrel = barrels[w]++ % marks.Length, node = marks[barrel];
+                float rest = 0; // the barrel is modelled at the rest of its pitch joints
+                for (int a = node; a > 0; a = asset.Nodes[a].Parent)
+                    if (pose.Drivers.Rules[a]?.Primary.Kind == CadDriverKind.WeaponPitch) rest += asset.Nodes[a].Rest / Deg;
+                var drawn = Vector3.Normalize(Vector3.TransformNormal(Vector3.TransformNormal(new Vector3(0, MathF.Sin(rest), MathF.Cos(rest)), matrices[node]), place));
+                int first = 0;
+                for (int b = 0; b < w; b++) first += muzzles.Barrels(b);
+                var mouth = tips[first + barrel].Pos;
+
+                var origin = new Vector3(v.Pos.X, v.Pos.Y + unit.Visual.Size.Y * 0.6f, v.Pos.Z); // where the simulation aims from
+                var (yaw, pitch) = Angles(p.TargetPos[i] - origin);
+                var (yaw2, pitch2) = Angles(drawn);
+                bool found = muzzles.Find(tips, 0, w, barrel, signals.Aims[w].Yaw, UnitRenderer.MuzzleYawTolerance, out _);
+                float off = MathF.Acos(Math.Clamp(Vector3.Dot(drawn, Vector3.Normalize(p.TargetPos[i] - mouth)), -1, 1)) * Deg;
+                // a launcher fires upwards: its bearing counts, not its elevation
+                shots.Add(new Shot(tick, w, barrel, MathF.Abs(DMath.AngleDiff(yaw, yaw2)) * Deg, w == 1 ? 0 : MathF.Abs(pitch - pitch2) * Deg,
+                    w == 1 ? 0 : off, found ? 0 : Vector3.Distance(WeaponSystemMuzzle(v, unit, w, barrel, signals.Aims[w].Yaw), mouth)));
+            }
+        }
+        foreach (var g in shots.GroupBy(s => s.Weapon).OrderBy(g => g.Key))
+            output.WriteLine(FormattableString.Invariant(
+                $"{degrees,4:0}° h{height,3:0} w{g.Key}: {g.Count(),3} shots, first tick {g.Min(s => s.Tick)}, yaw ≤ {g.Max(s => s.Yaw):0.0}°, pitch ≤ {g.Max(s => s.Pitch):0.0}°, from the mouth ≤ {g.Max(s => s.FromMouth):0.0}°, sim muzzle used {g.Count(s => s.Mouth > 0)} times, ≤ {g.Max(s => s.Mouth):0.00} from the drawn mouth"));
+        return shots;
+    }
+
+    private static Vector3 WeaponSystemMuzzle(in UnitView v, UnitBlueprint bp, int w, int barrel, float yaw) =>
+        Rts.Sim.Systems.WeaponSystem.MuzzleWorld(new Vector2(v.Pos.X, v.Pos.Z), v.Pos.Y, yaw, bp.Weapons[w].Muzzles[barrel % bp.Weapons[w].Muzzles.Length]);
+
+    private static (float Yaw, float Pitch) Angles(Vector3 d) => (MathF.Atan2(d.Z, d.X), MathF.Atan2(d.Y, MathF.Sqrt(d.X * d.X + d.Z * d.Z)));
+
+    /// <summary>The weapons whose drivers follow them always: cannons and the launcher on the same turret. The remote guns and the sensor
+    /// pod scan while idle and may fire from a barrel still on its way (G6 step 4).</summary>
+    private static readonly int[] Checked = [0, 1];
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(45)]
+    [InlineData(90)]
+    [InlineData(180)]
+    public void EveryShotLeavesABarrelThatPointsAtTheEnemy(float degrees)
+    {
+        var shots = Fight(degrees);
+        foreach (int w in Checked) Assert.Contains(shots, s => s.Weapon == w); // the first shot does come
+        Assert.All(shots.Where(s => Checked.Contains(s.Weapon)), s =>
+        {
+            Assert.True(s.Yaw <= Tolerance && s.Pitch <= Tolerance && s.Mouth == 0, s.ToString());
+        });
+    }
+}
