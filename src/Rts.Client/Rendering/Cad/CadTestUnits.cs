@@ -82,7 +82,9 @@ public static class CadTestUnits
         bool isStatic = CadManifest.Default(name, glb, sheet, out _).FitBox == "static";
         var (min, max) = glb.BoundsCad();
         var (fmin, fmax) = glb.BoundsCad(p => !isStatic || !sheet.PieceJoint.ContainsKey(p.Index));
-        return Make(name, min, max, fmin, fmax, dir, [], false, false);
+        // (G3) legs are recognized from the vertices: only a sheet with a joint on a joint may have them
+        var walker = sheet.Joints.Any(j => j.Parent != null) && CadAsset.TryGet(name, out var read, out _, dir) ? read : null;
+        return Make(name, min, max, fmin, fmax, dir, [], false, false, walker == null ? null : Legs(walker));
     }
 
     /// <summary>The same of a model already loaded (the stage's own copy); <paramref name="dir"/> = where its <c>test.json</c> may be.</summary>
@@ -92,12 +94,33 @@ public static class CadTestUnits
         var (fmin, fmax) = asset.FitBoundsCad();
         var weapons = asset.Manifest.Markers.Keys.Where(k => k < UnitStore.MaxWeapons).Select(k => CadMarkers.OfWeapon(asset, k)).ToArray();
         return Make(asset.Name, min, max, fmin, fmax, dir, weapons.Select(w => w.SelectMany(m => m.PointsMm).ToArray()).ToArray(),
-            asset.Manifest.Drivers.Count > 0, asset.Manifest.Effects.Any(e => e.Effect == "thrusters"));
+            asset.Manifest.Drivers.Count > 0, asset.Manifest.Effects.Any(e => e.Effect == "thrusters"), Legs(asset));
     }
+
+    /// <summary>(G3) The share of its legs' top walking speed a unit drives at: what is left is for the outer feet in a turn.</summary>
+    public const float WalkSpeedShare = 0.8f;
+
+    /// <summary>(G3) A unit with legs moves no faster than they do, or its planted feet skate: its speed is
+    /// <see cref="WalkSpeedShare"/> of the gait's top at the drawn scale, its turn rate the most the outer feet follow at that
+    /// speed (<see cref="CadTurnPace"/>). The values of the folder stay where they are lower; without legs they are not touched.</summary>
+    private static Func<float, CadTestValues, CadTestValues> Legs(CadAsset asset) => (scale, v) =>
+    {
+        var pose = new CadPose(asset, scale);
+        if (pose.Locomotion is not { Legs.Length: > 0, MaxWalkSpeed: > 0 } rig) return v;
+        float speed = MathF.Min(v.Speed, WalkSpeedShare * rig.MaxWalkSpeed), low = 0, high = float.DegreesToRadians(v.TurnRate);
+        for (int i = 0; i < 24; i++)
+        {
+            float yaw = 0.5f * (low + high);
+            if (MathF.Max(CadTurnPace.Demand(pose, rig, speed, yaw), CadTurnPace.Demand(pose, rig, speed, -yaw)) <= 1f) low = yaw;
+            else high = yaw;
+        }
+        return v with { Speed = speed, TurnRate = MathF.Min(v.TurnRate, float.RadiansToDegrees(low)) };
+    };
 
     /// <summary>The same from the numbers alone: the box of the whole model and its fit box (CAD frame, metres), the muzzles
     /// per weapon (CAD mm; empty = one weapon, its muzzle at the front of the box, 60 % up).</summary>
-    public static UnitBlueprint Make(string name, Vector3 min, Vector3 max, Vector3 fitMin, Vector3 fitMax, string dir, Vector3[][] muzzles, bool drivers, bool hover)
+    public static UnitBlueprint Make(string name, Vector3 min, Vector3 max, Vector3 fitMin, Vector3 fitMax, string dir, Vector3[][] muzzles, bool drivers, bool hover,
+        Func<float, CadTestValues, CadTestValues>? legs = null)
     {
         var metres = max - min; // CAD: X long, Y wide, Z high
         float longest = MathF.Max(metres.X, MathF.Max(metres.Y, metres.Z));
@@ -109,6 +132,7 @@ public static class CadTestUnits
         var centre = CadFrame.PointM(0.5f * (min + max), s) + new Vector3(0, lift, 0);
         var fit = CadFrame.PointM(fitMax - fitMin, s);
         var v = CadTestValues.Load(dir, box, Math.Max(1, muzzles.Length));
+        if (legs != null) v = legs(s, v);
 
         // a blueprint's muzzles have X the other way round than the model frame and its hit boxes (combat.md "Hitboxes")
         static Vector3 Muzzle(Vector3 m) => new(-m.X, m.Y, m.Z);
