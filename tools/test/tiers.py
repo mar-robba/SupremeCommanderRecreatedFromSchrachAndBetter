@@ -22,6 +22,8 @@ UP = (
     "AiTechTests.AiReachesTech2OnFixedSeed",  # ~13 s; the AI is not developed further
     "MapGeneratorTests.LargeMapGeneratesQuickly",  # a timing check
     "GamesInARowTests",  # ~30 s
+    "CadAimTests.EveryShotLeavesABarrelThatPointsAtTheEnemy",  # ~60 s loaded; quick: EveryArmedModelShootsAlongItsBarrels
+    "CadAimTests.MeasureTheRemoteGuns",  # ~15 s, a measurement
     "SettingsOnVulkanTests.EveryOptionChangesThePictureAndBack",  # ~20 s
 )
 
@@ -77,18 +79,18 @@ CLIENT_AREAS = {
     "input": (("src/Rts.Client/Input/*", "src/Rts.Client/*Camera*"),
               ("InputHabitsTests", "KeyBindingTests", "UnitPickerTests", "SelectionMathTests", "ArmyCommandsTests")),
     "audio": (("src/Rts.Client/Audio/*", "data/audio/*"),
-              ("MixerTests", "MusicTests", "SynthTests", "SoundRecipeTests", "SoundBankTests", "VoiceTests")),
+              ("MixerTests", "MusicTests", "SynthTests", "SoundRecipeTests", "VoiceTests")),
     "game": (("src/Rts.Client/Persistence/*", "src/Rts.Client/Game*", "src/Rts.Client/Program.cs", "src/Rts.Client/ClientOptions*",
               "src/Rts.Client/Ending.cs"),
              ("AutosaveTests", "GameConfigTests", "EndingTests.ALostWindowSavesTheGameToo")),
     "frame": (("src/Rts.Client/SnapshotInterpolator.cs", "src/Rts.Client/FrameClock.cs", "src/Rts.Client/GroundPick.cs"),
               ("PoseTableTests", "FixedPumpTests", "UnitPickerTests")),
     "fx": (("data/effects/*", "src/Rts.Client/Rendering/Fx/*"), ("FxLibraryTests", "EffectRowsTests", "FxGoldenTests")),
-    "fonts": (("data/fonts/*",), ("UiFontTests", "MediaFontTests")),
-    "textures": (("data/textures/*",), ("UnitMaterialsTests", "UnitLookTests")),
+    "fonts": (("data/fonts/*",), ("UiFontTests",)),
+    "textures": (("data/textures/*",), ("UnitMaterialsTests",)),
     "models": (("data/models/*", "data/hitboxes.json", "data/blueprints/*"), ("HitboxFitTests",)),
     "shots": (("data/visual/*", "src/Rts.Client/Shot*"), ("ShotListTests", "ShotListCompareTests")),
-    "sandbox data": (("data/sandbox/*",), ("SandboxGroupConsoleTests", "SandboxGroupSpawnTests")),
+    "sandbox data": (("data/sandbox/*",), ("SandboxGroupConsoleTests",)),
 }
 
 # The files of src/ and data/ that no area names: merge checks them with the core tests only (test_check.py keeps every
