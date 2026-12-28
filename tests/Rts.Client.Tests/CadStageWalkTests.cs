@@ -123,6 +123,25 @@ public class CadStageWalkTests(ITestOutputHelper output)
             output.WriteLine(FormattableString.Invariant($"  {c.Phases[i].Name,-10} slide {phases[i].Slide,8:0.00}% @{phases[i].SlideFrame,4}  depth {phases[i].Depth,6:0.00}% @{phases[i].DepthFrame}"));
     }
 
+    /// <summary>The stage (metres) and the game (fitted to the unit's size) build the same rig, only scaled.</summary>
+    [Theory]
+    [InlineData("centipiede")]
+    [InlineData("centipiede_tronco")]
+    public void TheRigIsTheSameAtAnyScale(string name)
+    {
+        string dir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../cadlab", name));
+        if (!Directory.Exists(dir))
+        {
+            output.WriteLine($"{dir} absent: skipped");
+            return;
+        }
+        Assert.True(CadAsset.TryGet(name, out var a, out string error, dir), error);
+        var metres = new CadPose(a!, 1).Locomotion!;
+        var small = new CadPose(a!, 0.22f).Locomotion!;
+        for (int i = 0; i < metres.Spine.Length; i++) Assert.Equal(metres.Spine[i].StraightValue, small.Spine[i].StraightValue, 2);
+        for (int i = 0; i < metres.Legs.Length; i++) Assert.Equal(metres.Legs[i].PairIndex, small.Legs[i].PairIndex);
+    }
+
     [Theory]
     [InlineData("zampa")]
     [InlineData("centipiede")]

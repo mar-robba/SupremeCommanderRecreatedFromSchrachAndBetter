@@ -602,6 +602,9 @@ public sealed class CadLocomotionRig
         return (defs.ToArray(), chains.ToArray());
     }
 
+    /// <summary>Metres of the model: a point this near a spine pivot, seen from above, gives no direction to its segment.</summary>
+    private const float NearAnchorM = 0.1f;
+
     private static Vector3 FindChildAnchorRest(
         CadAsset a,
         CadPose pose,
@@ -610,11 +613,13 @@ public sealed class CadLocomotionRig
         Dictionary<int, CadJointRole> spineRoles,
         List<int>[] children)
     {
-        // Prefer the first descendant spine pivot at a different horizontal position (> 2 % of segment or 0.05 u).
+        // Prefer the first descendant spine pivot at a different horizontal position (more than NearAnchorM of the model). A point
+        // nearer than that says nothing about the direction: a hinge's own pieces centre a few centimetres off its pivot.
         var queue = new Queue<int>();
         foreach (int ch in children[node]) queue.Enqueue(ch);
         Vector3 bestDiffPivot = pivotRest;
-        float bestDistSq = 1e-4f;
+        float near = NearAnchorM * pose.Scale; // scaled: the stage (metres) and the game must build the same rig
+        float bestDistSq = near * near;
         while (queue.Count > 0)
         {
             int cur = queue.Dequeue();

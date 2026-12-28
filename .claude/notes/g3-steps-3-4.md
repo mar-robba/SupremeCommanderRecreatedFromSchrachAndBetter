@@ -139,3 +139,14 @@ Spine leads: hollows and crests need per-segment pitch to bring `Raise` to ~0; t
   eroe 1.61/26 -> 0.30/0.8. Slide after <= 0.07 %; with 3x the turn rate 9-17 %. eroe needs ~2 min for 90 deg: to be judged.
 - Stage videos screenshots/cad/g3_video_{4 models}.mp4 (sheet g3_sheet.png); feet small on the long ones.
 - Open: sandbox terrain video; the spine on the stage; step 7 docs; full `~Cad` run; arch sync/check result.
+
+## Spine on the stage repaired, mostly (agent trackC-G3-11)
+Cause of the big red: `FindChildAnchorRest` skipped only points within 1e-4 m2 (1 cm), absolute. The stage builds rigs at scale 1,
+the game at FitScale (0.22): a hinge's pieces centred 4 cm off its pivot gave a tip segment a random direction on the stage, the
+straightening turned it 20 deg (tronco spine node 5, centipiede node 19), legs 4/18 moved, 12 leg pairs instead of 11 -> planted
+foot out of reach (residual 10 %, slide 8.4, depth 4.8). Now `NearAnchorM` 0.1 x scale; test `TheRigIsTheSameAtAnyScale`.
+STILL RED (2), not loosened: stop phase slide centipiede 1.19 %, tronco 1.13 % (limit 1); turn and depth fine (<= 0.31 %), zampa
+and eroe pass. Residual 0.05 %, several legs at once while the spine unbends (yaw 6 deg): the target itself moves, so probably
+`carry` in CadGait (rest points faster than the cycle cap: body + spine bend, pacing knows no spine). One honest attempt left:
+log `carry` in the stop / turn; candidates: lower `CadSpine.BendSpeedShare` for the yaw rate, or slower walker stop ramp.
+Videos and terrain video NOT redone (context).
