@@ -1,8 +1,8 @@
 """Levels of detail of a light CAD model (track C, S3; `simplify_cad.py --levels`): lighter and lighter copies of level 1
 (S1's shells), each with the largest distance it can be from the original, for the game to choose by size on screen.
 
-A level has a tolerance T. A joint (or a belt) whose motion moves no point further than T is frozen: its pieces join its
-parent's part at rest (each joint by itself: a chain of frozen joints can add up to more than T). Each part left is rebuilt from its solids: what is out of sight or within T of the large solids goes,
+A level has a tolerance T. Joints (and belts) are frozen, those that move least first, as long as the motions of the
+frozen ones above any point add up to no more than T: a frozen joint's pieces join its parent's part at rest. Each part left is rebuilt from its solids: what is out of sight or within T of the large solids goes,
 and clusters of solids become their convex hull, or one solid its own collapsed mesh, whichever needs fewer triangles
 within T.
 
@@ -315,8 +315,27 @@ class Model:
     def code(cells):
         return ((cells[:, 0] + 4096) << 26) + ((cells[:, 1] + 4096) << 13) + cells[:, 2] + 4096
 
+    def chain_of(self, piece):
+        """(joint or belt, how far it moves) of everything above a piece."""
+        belt = None if piece.pad is None else self.sheet.pads[piece.pad][1]
+        if belt:
+            yield belt, self.pitch[belt][1]
+        node = self.pitch[belt][0] if belt else piece.node
+        while node:
+            yield node, self.far[node]
+            node = self.parent[node]
+
     def frozen(self, tol):
-        return [n for n in self.far if self.far[n] <= tol] + [b for b, (_, pitch) in self.pitch.items() if pitch <= tol]
+        """What is held still at `tol`: those that move least first, while no piece's frozen chain adds up to more."""
+        chains = [dict(self.chain_of(p)) for p in self.pieces]
+        total, out = np.zeros(len(self.pieces)), []
+        moves = [*self.far.items(), *((b, pitch) for b, (_, pitch) in self.pitch.items())]
+        for name, far in sorted(moves, key=lambda m: (m[1], m[0])):
+            under = [i for i, c in enumerate(chains) if name in c]
+            if far + (total[under].max() if under else 0.0) <= tol:
+                total[under] += far
+                out.append(name)
+        return out
 
     def groups(self, frozen):
         """label of a part -> (its node, its pieces), with `frozen` held at rest."""
@@ -383,8 +402,17 @@ class Model:
         want = {k: self.share[k] * total for k in self.share}
         far = {}  # kind -> how far every triangle is from that material on level 1
 
+        tot = dict.fromkeys({*self.share, *(int(q) for q in kinds)}, 0.0)  # visible area of every material, kept up to date
+        for v, q in zip(vis, kinds):
+            tot[int(q)] += v
+
         def have(k):
-            return sum(v for v, q in zip(vis, kinds) if q == k)
+            return tot.get(k, 0.0)
+
+        def give(i, k):
+            tot[int(kinds[i])] -= vis[i]
+            tot[k] += vis[i]
+            kinds[i] = k
 
         def distance(k):
             if k not in far:
@@ -404,6 +432,9 @@ class Model:
             F[i] = (n, [A, B, C])
             around = [[a, b, B], [a, B, A], [b, c, C], [b, C, B], [c, a, A], [c, A, C]]
             v, s = vis[i], area[i]
+            tot[int(kinds[i])] -= v
+            tot[inner] += share * v
+            tot[ring] += (1 - share) * v
             kinds[i], vis[i], area[i] = inner, share * v, share * s
             cut.add(i)
             for f in around:
@@ -419,7 +450,7 @@ class Model:
                 if now <= most:
                     break
                 if now - vis[i] >= (want[k] if k in wanted else 0.0):
-                    kinds[i] = base
+                    give(i, base)
                     now -= vis[i]
                 elif vis[i] > 0:  # keep a patch of it
                     keep = (want[k] if k in wanted else 0.0) - (now - vis[i])
@@ -439,7 +470,7 @@ class Model:
                 if now >= UNDER * want[k]:
                     break
                 if now + vis[i] <= OVER * want[k] and spare(i, vis[i]):
-                    kinds[i] = k
+                    give(i, k)
                     now += vis[i]
             while now < UNDER * want[k]:
                 need = want[k] - now
@@ -466,16 +497,7 @@ class Model:
 
     def held(self, level):
         """For every piece of level 1: how far the joints and belts `level` holds still move it, all of them added up."""
-        out = []
-        for p in self.pieces:
-            belt = None if p.pad is None else self.sheet.pads[p.pad][1]
-            node = self.pitch[belt][0] if belt else p.node
-            total = self.pitch[belt][1] if belt in level.frozen else 0.0
-            while node:
-                total += self.far[node] if node in level.frozen else 0.0
-                node = self.parent[node]
-            out.append(total)
-        return np.array(out)
+        return np.array([sum(far for n, far in self.chain_of(p) if n in level.frozen) for p in self.pieces])
 
     def measure(self, level):
         """The level's error and outline difference against level 1 (without level 1's own)."""

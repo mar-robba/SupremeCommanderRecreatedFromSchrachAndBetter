@@ -561,11 +561,12 @@ class Levels(unittest.TestCase):
         chord = 2 * float(np.sin(np.radians(.5)))
         self.assertAlmostEqual(chord * 1.0, model.far["a/b"], delta=.003)
         self.assertGreater(model.far["a"], chord * (2.0 + model.far["a/b"]) - 1e-9)  # the child carries its tip further out
-        tol = model.far["a"] * 1.01
-        level = model.make(tol)
+        both = model.far["a"] + model.far["a/b"]
+        self.assertEqual(["a/b"], model.frozen(model.far["a"] * 1.01))  # each is under it, the two together are not
+        level = model.make(both * 1.01)
         self.assertEqual({"a", "a/b"}, set(level.frozen))
         model.measure(level)
-        self.assertGreaterEqual(level.error, model.far["a"] + model.far["a/b"])  # more than the tolerance that froze them
+        self.assertGreaterEqual(level.error, both)  # the two motions added up, not the larger one
 
     def test_only_what_hardly_moves_is_held_still(self):
         L = 7.4  # about: the longest side
