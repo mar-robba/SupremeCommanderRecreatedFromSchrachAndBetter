@@ -7,7 +7,7 @@ using Rts.Sim.World;
 namespace Rts.Client.Rendering;
 
 /// <summary>
-/// The units drawn with a jointed CAD model (<see cref="JointedModels"/>): the pose of <see cref="CadAnimator"/> as bones, one a pose node, at every distance. A unit is posed
+/// The units drawn with a jointed CAD model (<see cref="JointedModels"/>): the pose of <see cref="CadAnimator"/> as bones, the nodes of <see cref="CadSkeleton"/>, at every distance. A unit is posed
 /// once a frame, by whoever asks first: its thrusters, a shot that leaves its barrel, or the list that draws it. So all three see one pose.
 /// </summary>
 public sealed partial class UnitBones
@@ -74,15 +74,16 @@ public sealed partial class UnitBones
         mesh.Muzzles.Record(mesh.World, stands, _tips);
         mesh.Jets.Record(mesh.World, signals, _jets);
         if (CadDebug.Joints) CadDebug.Record(mesh.Pose, state.Values, mesh.World, stands);
-        while (_nodes.Length < _nodeCount + mesh.World.Length) Array.Resize(ref _nodes, _nodes.Length * 2);
-        foreach (Matrix4x4 node in mesh.World) _nodes[_nodeCount++] = Bone(node);
+        int[] bones = mesh.Asset.Skeleton.NodeOfBone;
+        while (_nodes.Length < _nodeCount + bones.Length) Array.Resize(ref _nodes, _nodes.Length * 2);
+        foreach (int node in bones) _nodes[_nodeCount++] = Bone(mesh.World[node]);
         return posed;
     }
 
     uint TakeJointed(int slot, JointedModel model)
     {
         Posed posed = Pose(slot, model);
-        int bones = model.Mesh.World.Length;
+        int bones = model.Mesh.Asset.Skeleton.Bones;
         while (_rows.Length < Count + bones) Array.Resize(ref _rows, _rows.Length * 2);
         _nodes.AsSpan(posed.FirstBone, bones).CopyTo(_rows.AsSpan(Count));
         ref readonly UnitView unit = ref _now!.At(slot);

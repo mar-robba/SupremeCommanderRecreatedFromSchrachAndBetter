@@ -62,14 +62,14 @@ public class JointedModelsTests
             ModelMesh mesh = ModelMesh.Jointed(Blueprints[0], cad);
 
             Assert.Empty(cad.Kept);
-            Assert.Equal((1u, (uint)asset.Nodes.Length, (uint)cad.Triangles * 3), (mesh.Row.LevelCount, mesh.Row.BoneCount, mesh.Row.Levels[0].IndexCount));
+            Assert.Equal((1u, (uint)asset.Skeleton.Bones, (uint)cad.Triangles * 3), (mesh.Row.LevelCount, mesh.Row.BoneCount, mesh.Row.Levels[0].IndexCount));
             Assert.Equal(mesh.Vertices.Length, mesh.Skins.Length);
             Assert.Equal(1u, mesh.Row.Clean); // gl puts no dirt on a CAD model
             int at = 0, index = 0;
             foreach (var (node, vertices, first, triangles) in wanted)
             {
                 Assert.Equal(first, mesh.Vertices[at].Position);
-                foreach (ref readonly UnitVertex v in mesh.Vertices.Slice(at, vertices)) Assert.Equal((UnitVertex.FirstMoving + (uint)node, -1), (v.Bone, v.Pivot));
+                foreach (ref readonly UnitVertex v in mesh.Vertices.Slice(at, vertices)) Assert.Equal((UnitVertex.FirstMoving + (uint)asset.Skeleton.BoneOfNode[node], -1), (v.Bone, v.Pivot));
                 foreach (uint corner in mesh.Indices.Slice(index, triangles * 3)) Assert.InRange(corner, (uint)at, (uint)(at + vertices - 1));
                 (at, index) = (at + vertices, index + triangles * 3);
             }
@@ -146,11 +146,12 @@ public class JointedModelsTests
                 var own = new CadAnimator();
                 own.BeginFrame(before.Tick + part);
                 own.Animate(mesh.Pose, 2 * k, 1, GameSignals.Of(before, now, k, before.Tick + part, Blueprints, stands, null), world);
-                Assert.Equal((uint)world.Length, row.Bones >> 22);
-                ReadOnlySpan<BoneRow> rows = bones.Rows.Slice((int)(row.Bones & 0x3FFFFF), world.Length);
+                int[] nodes = mesh.Asset.Skeleton.NodeOfBone;
+                Assert.Equal((uint)nodes.Length, row.Bones >> 22);
+                ReadOnlySpan<BoneRow> rows = bones.Rows.Slice((int)(row.Bones & 0x3FFFFF), nodes.Length);
                 var corner = new Vector3(1, 2, 3);
-                for (int n = 0; n < world.Length; n++)
-                    Assert.True(Vector3.Distance(Vector3.Transform(corner, world[n]), rows[n].Position + Vector3.Transform(corner, rows[n].Rotation)) < 1e-4f, $"unit {k}, node {n}");
+                for (int b = 0; b < nodes.Length; b++)
+                    Assert.True(Vector3.Distance(Vector3.Transform(corner, world[nodes[b]]), rows[b].Position + Vector3.Transform(corner, rows[b].Rotation)) < 1e-4f, $"unit {k}, node {nodes[b]}");
                 if (k != 1) continue;
                 var tips = new List<CadTip>();
                 mesh.Muzzles.Record(world, stands, tips);

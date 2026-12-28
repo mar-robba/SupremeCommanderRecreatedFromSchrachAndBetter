@@ -6,6 +6,7 @@ src/Rts.Client/Rendering/BuildFxMath.cs: BuildFx, BuildFxMath -- (V6) The "Build
 src/Rts.Client/Rendering/Cad/CadAnimator.cs: CadClipRequest, CadUnitState, CadAnimator -- What a unit's clip layer is asked to play:
 src/Rts.Client/Rendering/Cad/CadAsset.cs: CadNode, CadAsset -- (Track C, C2) A pose node of a CAD model:
 src/Rts.Client/Rendering/Cad/CadBelt.cs: CadPad, CadBelt -- (Track C, G1) A pad of a CadBelt:
+src/Rts.Client/Rendering/Cad/CadChannels.cs: CadMember, CadChannel, CadChannels -- (Track C, S2) A joint a CadChannel moves:
 src/Rts.Client/Rendering/Cad/CadClip.cs: CadClip -- (Track C, C3) A clip of the kinematic sheet bound to a model's pose nodes, and its sampling, which is the owner's library's (Traccia.valore, pinned by the golden fixtu...
 src/Rts.Client/Rendering/Cad/CadDebug.cs: CadDebug -- (Track C, C3) The debug tools of the jointed CAD models (rendering.md "CAD models"):
 src/Rts.Client/Rendering/Cad/CadDrivers.cs: CadAim, CadTarget, CadDrivers -- (Track C, C4) The aim solver (rendering.md "CAD models"):
@@ -20,6 +21,9 @@ src/Rts.Client/Rendering/Cad/CadPose.cs: CadPose -- (Track C, C3) The pose of a 
 src/Rts.Client/Rendering/Cad/CadProxy.cs: CadProxyResult, CadProxy -- (Track C, C2) The rest-pose proxy of a CAD model:
 src/Rts.Client/Rendering/Cad/CadRecognize.Rules.cs: CadRecognize
 src/Rts.Client/Rendering/Cad/CadRecognize.cs: CadJointRole{Unknown TurretYaw RemoteYaw GunPitch MissilePitch Recoil BarrelSpin SensorYaw Hatch AntennaSway MountYaw TorsoYaw HeadYaw ArmPitch ArmElbow LegCoxa LegFemur LegKnee LegAnkle SpineYaw SpinePitch Wheel Steering Suspension GimbalYaw GimbalPitch}, CadConfidence{Low Medium High}, CadJointDecision, CadSectionDecision, CadRecognitionResult, CadComparison, CadRecognize -- (Track C, G2) The mechanical role recognized for a CAD joint (or a proposed virtual joint).
+src/Rts.Client/Rendering/Cad/CadRoundness.cs: CadRoundness -- (Track C, S2) Whether pieces are a surface of revolution about an axis, to the eye:
+src/Rts.Client/Rendering/Cad/CadSkeleton.cs: CadJointFate{Kept Merged Welded Shared}, CadSkeleton -- (Track C, S2) What became of a pose node in the game's skeleton (CadSkeleton).
+src/Rts.Client/Rendering/Cad/CadSkeletonReport.cs: CadSkeletonReport -- (Track C, S2) --cad-skeleton NAME|all [--cad-dir DIR]:
 src/Rts.Client/Rendering/Cad/CadStage.cs: StageError, CadStage -- (Track C, G1) What the user of the stage got wrong (arguments, files, ffmpeg):
 src/Rts.Client/Rendering/Cad/CadTestUnits.cs: CadTestUnits -- (Track C, G1b) A unit of the simulation made in memory from any CAD model folder, to watch the model live:
 src/Rts.Client/Rendering/Cad/CadTestValues.cs: CadTestValues -- (Track C, G1b) The test values of a CAD model:

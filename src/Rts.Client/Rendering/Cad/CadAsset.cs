@@ -42,6 +42,9 @@ public sealed class CadNode
 public sealed class CadAsset
 {
     public string Name = "";
+    CadSkeleton? _skeleton;
+    /// <summary>(S2) The bones it has on the card, made when first asked for.</summary>
+    public CadSkeleton Skeleton => _skeleton ??= CadSkeleton.Of(this);
     public string Folder = "";
     public GlbModel Glb = null!;
     public KinematicSheet Sheet = null!;
