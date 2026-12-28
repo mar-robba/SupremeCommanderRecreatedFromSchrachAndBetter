@@ -40,12 +40,18 @@ public static class WeaponArcs
         return DMath.WrapAngle(hull + rel);
     }
 
-    /// <summary>(G6) Elevation step toward <paramref name="desired"/> kept inside the weapon's arc (<see cref="WeaponInfo.HasPitch"/>).</summary>
-    public static float Elevate(in WeaponInfo wi, float pitch, float desired, float dt)
+    /// <summary>(G6) The weapon's elevation is limited or takes time (WeaponBlueprint.PitchMin / PitchMax / TurretPitchRate). Read
+    /// from the blueprint, not from <see cref="WeaponInfo"/>: the catalog is saved and hashed, a new field of it would move the
+    /// reference values of games without any such weapon.</summary>
+    public static bool HasPitch(WeaponBlueprint w) => w.PitchMin > -90f || w.PitchMax < 90f || w.TurretPitchRate > 0;
+
+    /// <summary>(G6) Elevation step toward <paramref name="desired"/> (radians) kept inside the weapon's arc (<see cref="HasPitch"/>);
+    /// a rate of 0 = at once.</summary>
+    public static float Elevate(WeaponBlueprint w, float pitch, float desired, float dt)
     {
-        float want = Math.Clamp(desired, wi.PitchMin, wi.PitchMax);
-        float d = want - pitch, step = wi.PitchRate * dt;
-        return wi.PitchRate <= 0 || MathF.Abs(d) <= step ? want : pitch + MathF.Sign(d) * step;
+        float want = Math.Clamp(desired, Math.Max(-90f, w.PitchMin) * DMath.Deg2Rad, Math.Min(90f, w.PitchMax) * DMath.Deg2Rad);
+        float d = want - pitch, step = w.TurretPitchRate * DMath.Deg2Rad * dt;
+        return w.TurretPitchRate <= 0 || MathF.Abs(d) <= step ? want : pitch + MathF.Sign(d) * step;
     }
 
     /// <summary>Facing request of a unit with a hull-aimed weapon and no move goal (MovementSystem, parallel: own slot
