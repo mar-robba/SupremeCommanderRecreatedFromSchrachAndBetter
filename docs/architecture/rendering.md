@@ -432,6 +432,10 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   A leg's stride is what it can walk without a break, not only reach point by point from rest: one where the solver would change pose on the way
   (error, or a joint turning far more per unit of travel than at the start of the stride) is cut short at load.
   Client only, no drawing code.
+- (G3) Slopes: the unit matrix carries the game's lean (`PoseRules.Lean`, 85 % of the tilt), so a long body's end feet sit higher or lower than it
+  holds them (`CadLegState.Raise`). The rig measures the stride left at those heights (`CadLegDef.HeightShareZ/X`); the gait shortens strides,
+  steps up to `SlopeRateShare` faster and lowers the lift. Beyond what the leg folds (end legs, roughly raise 0.14 of its length) feet slip
+  and miss their points: known limit, waiting for the spine.
 - (G3) Place in the animator: a leg joint's base value (L0) is what the gait asks instead of rest, so an explicit driver of the manifest wins over
   it and clips and held values go on top. Order: the nodes not below a leg (parents first), `CadGait.Step`, then the legs and what hangs from them
   (`AfterLegs`). The unit's `CadLocomotionState` lives and is pruned with its `CadUnitState`, stops in a pause and is set again on a seek.

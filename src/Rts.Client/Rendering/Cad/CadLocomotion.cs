@@ -6,6 +6,11 @@ namespace Rts.Client.Rendering.Cad;
 /// <summary>(Track C, G3) One leg chain measured once from a model's glb and roles, at a given scale (model frame).</summary>
 public sealed class CadLegDef
 {
+    /// <summary>Foot heights off the modelled one (shares of the leg's length, up positive) at which the stride was measured, and the
+    /// share of the level stride each way that is left there.</summary>
+    public static readonly float[] Heights = [-0.2f, -0.1f, 0f, 0.05f, 0.1f, 0.15f, 0.2f];
+    public readonly float[] HeightShareZ = new float[7], HeightShareX = new float[7];
+
     /// <summary>Pose node indices, ordered root → distal (3..5 joints).</summary>
     public int[] Nodes = [];
     /// <summary>Parent node the leg hangs from (0 = static hull, or a spine segment).</summary>
@@ -727,6 +732,14 @@ public sealed class CadLocomotionRig
         def.HalfStrideZ = WalkableHalf(pose, def, Vector3.UnitZ, zSym * StrideShare, tol);
         def.HalfStrideX = WalkableHalf(pose, def, Vector3.UnitX, xSym * StrideShare, tol);
         strideCheck.Stop();
+        // How the stride shrinks with a foot higher or lower than modelled (a long body on a slope).
+        for (int h = 0; h < CadLegDef.Heights.Length; h++)
+        {
+            float dy = CadLegDef.Heights[h] * linkLen;
+            float At(Vector3 dir) => ProbeReach(pose, def, restQ, dir, stepLift, probeMax, tol, dy);
+            def.HeightShareZ[h] = dy == 0f || zSym <= 0f ? 1f : MathF.Min(1f, MathF.Min(At(Vector3.UnitZ), At(-Vector3.UnitZ)) / zSym);
+            def.HeightShareX[h] = dy == 0f || xSym <= 0f ? 1f : MathF.Min(1f, MathF.Min(At(Vector3.UnitX), At(-Vector3.UnitX)) / xSym);
+        }
         float walked = zSym >= 0.04f * linkLen ? def.HalfStrideZ : MathF.Max(def.HalfStrideZ, def.HalfStrideX);
         def.MaxHalfStride = MathF.Max(walked, linkLen * 0.04f);
         return def;
@@ -745,7 +758,8 @@ public sealed class CadLocomotionRig
         Vector3 dir,
         float lift,
         float maxDist,
-        float tol)
+        float tol,
+        float height = 0f)
     {
         Span<float> q = stackalloc float[CadLegSolver.MaxChain];
         float lo = 0f, hi = maxDist;
@@ -757,7 +771,7 @@ public sealed class CadLocomotionRig
             // is high only near the middle, never at the ends).
             bool ok = true;
             foreach (var (along, up) in SwingProfile)
-                if (CadLegSolver.Solve(pose, leg, leg.FootRest + dir * (mid * along) + new Vector3(0f, lift * up, 0f), q, tol * 0.25f, 24) > tol)
+                if (CadLegSolver.Solve(pose, leg, leg.FootRest + dir * (mid * along) + new Vector3(0f, height + lift * up, 0f), q, tol * 0.25f, 24) > tol)
                 {
                     ok = false;
                     break;

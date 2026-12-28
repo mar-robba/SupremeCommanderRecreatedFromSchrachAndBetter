@@ -19,6 +19,8 @@ public struct CadLegState
     public Vector3 RestWorld;
     /// <summary>How far the solved foot was from its target, last frame.</summary>
     public float Residual;
+    /// <summary>How far above where the body would hold it the ground puts this foot, in shares of the leg's length.</summary>
+    public float Raise;
 }
 
 /// <summary>(Track C, G3) The walking state of one unit, allocated once when a unit with a rig appears.</summary>
@@ -72,6 +74,13 @@ public static class CadGait
     /// <summary>The shortest stride, as a share of the leg's length: a leg that cannot follow this way steps in place, not endlessly fast.</summary>
     public const float MinHalfStrideShare = 0.06f;
 
+    /// <summary>The raise (share of the leg) at which a swing would have no lift left, and the lift always kept.</summary>
+    public const float LiftRaise = 0.05f, MinLiftShare = 0.15f;
+    /// <summary>How much faster than on the level the cycle may go where the ground shortens the strides.</summary>
+    public const float SlopeRateShare = 1.6f;
+    /// <summary>A leg out of reach does not shorten its stride below this share: the rest of the body would pay for it.</summary>
+    public const float MinHeightShare = 0.5f;
+
     /// <summary>Advances the unit's gait to this frame and solves every leg's joints into <paramref name="state"/>.
     /// <paramref name="world"/> must already hold the matrices of the nodes the legs hang from (this frame's).
     /// <paramref name="ground"/> gives the ground's height at world (x, z); null = flat, at the unit's own height.</summary>
@@ -89,7 +98,9 @@ public static class CadGait
         {
             var leg = legs[i];
             var rest = Vector3.Transform(leg.FootRest, world[leg.ParentNode] * unit);
+            float held = rest.Y;
             rest.Y = Height(pose, leg, unit, ground, rest.X, rest.Z);
+            state.Legs[i].Raise = ground == null ? 0f : (rest.Y - held) / leg.LinkLength;
             state.Rest[i] = rest;
             // a jump of more than a leg in one frame is no walk
             if (!snap && Flat(rest - state.Legs[i].RestWorld).Length() > leg.LinkLength) snap = true;
@@ -107,6 +118,7 @@ public static class CadGait
         // The pace: the distance each rest point has covered, against the stride its leg can take that way.
         float advance = 0f, fastest = 0f;
         bool needs = false;
+        float shorter = 1f;
         for (int i = 0; i < legs.Length; i++)
         {
             var leg = legs[i];
@@ -115,7 +127,10 @@ public static class CadGait
             float d = moved.Length();
             if (d > 1e-7f)
             {
-                float cycle = 2f * HalfStride(leg, moved, world[leg.ParentNode] * unit) / duty;
+                float half = HalfStride(leg, moved, world[leg.ParentNode] * unit);
+                float there = HalfStride(leg, moved, world[leg.ParentNode] * unit, ls.Raise);
+                shorter = MathF.Max(shorter, half / there);
+                float cycle = 2f * there / duty;
                 advance = fastest = MathF.Max(fastest, d / cycle);
             }
             needs |= ls.Swinging || Flat(ls.PlantedWorld - state.Rest[i]).Length() > StepTolerance(leg);
@@ -128,7 +143,8 @@ public static class CadGait
         else advance = fastest = 0f;
         // Faster than the legs can follow: the cycle holds its top rate and the ground under the planted feet goes along by the
         // excess, evenly. The rest of the gait is then exactly the walk at top speed.
-        float top = rig.MaxCycleRate * dt;
+        // Where the ground shortens strides the body steps more often: the joints turn with the ground covered, not with the cycle.
+        float top = rig.MaxCycleRate * MathF.Min(shorter, SlopeRateShare) * dt;
         float carry = fastest > top && fastest > 0f ? 1f - top / fastest : 0f;
         // never so fast that a swing is over in one frame
         // The first cycle may use part of the rate margin (see CadLocomotionRig.RateShare): its short first steps have to be quick.
@@ -175,7 +191,7 @@ public static class CadGait
                 float was = ls.Swing;
                 ls.Swing = was + advance / ls.SwingLength;
                 float landPhase = Frac(before + (1f - was) * ls.SwingLength * rate);
-                var lead = Lead(leg, perCycle, landPhase, duty, world[leg.ParentNode] * unit);
+                var lead = Lead(leg, perCycle, landPhase, duty, world[leg.ParentNode] * unit, ls.Raise);
                 var from = ls.FromWorld;
                 if (ls.Swing >= 1f)
                 {
@@ -188,7 +204,7 @@ public static class CadGait
                     ls.Swing = 0f;
                     state.TargetWorld[i] = land;
                 }
-                else state.TargetWorld[i] = SwingPoint(pose, leg, unit, ground, from, state.Rest[i] + perCycle * ((1f - ls.Swing) * ls.SwingLength) + lead, ls.Swing);
+                else state.TargetWorld[i] = SwingPoint(pose, leg, unit, ground, from, state.Rest[i] + perCycle * ((1f - ls.Swing) * ls.SwingLength) + lead, ls.Swing, ls.Raise);
             }
             else
             {
@@ -211,7 +227,7 @@ public static class CadGait
             float phase = Frac(state.Cycle + Offset(rig, leg, state.Awake));
             float rate = state.Awake > OpeningCycles && state.Awake < OpeningCycles + rig.JoinCycles ? 1f + leg.JoinShift / rig.JoinCycles : 1f;
             var parent = world[leg.ParentNode] * unit;
-            bool urgent = away > 1.05f * HalfStride(leg, ls.PlantedWorld - state.Rest[i], parent) || ls.Residual > 0.008f * leg.LinkLength;
+            bool urgent = away > 1.05f * HalfStride(leg, ls.PlantedWorld - state.Rest[i], parent, ls.Raise) || ls.Residual > 0.008f * leg.LinkLength;
             bool inTurn = ls.Pending && phase >= duty && phase < duty + 0.5f * swingShare;
             if (!(inTurn || urgent) || !CanLift(rig, state, i)) continue;
 
@@ -226,9 +242,9 @@ public static class CadGait
             ls.Swing = crossing ? (phase - duty) / length : 0f;
             if (ls.Swing > 0f)
             {
-                var lead = Lead(leg, state.PerCycle[i], Frac(phase + (1f - ls.Swing) * length), duty, parent);
+                var lead = Lead(leg, state.PerCycle[i], Frac(phase + (1f - ls.Swing) * length), duty, parent, ls.Raise);
                 state.TargetWorld[i] = SwingPoint(pose, leg, unit, ground, ls.FromWorld,
-                    state.Rest[i] + state.PerCycle[i] * ((1f - ls.Swing) * ls.SwingLength) + lead, ls.Swing);
+                    state.Rest[i] + state.PerCycle[i] * ((1f - ls.Swing) * ls.SwingLength) + lead, ls.Swing, ls.Raise);
             }
         }
 
@@ -307,38 +323,50 @@ public static class CadGait
     }
 
     /// <summary>How far ahead of its rest point a foot lands: half of what the body will cover while it stands.</summary>
-    private static Vector3 Lead(CadLegDef leg, Vector3 perCycle, float landPhase, float duty, in Matrix4x4 parent)
+    private static Vector3 Lead(CadLegDef leg, Vector3 perCycle, float landPhase, float duty, in Matrix4x4 parent, float raise)
     {
         float stance = landPhase < duty ? duty - landPhase : duty;
         var lead = perCycle * (0.5f * stance);
         float length = lead.Length();
         if (length < 1e-7f) return Vector3.Zero;
-        float half = HalfStride(leg, lead, parent);
+        float half = HalfStride(leg, lead, parent, raise);
         return length > half ? lead * (half / length) : lead;
     }
 
     private static Vector3 SwingPoint(CadPose pose, CadLegDef leg, in Matrix4x4 unit, Func<float, float, float>? ground,
-        Vector3 from, Vector3 to, float s)
+        Vector3 from, Vector3 to, float s, float raise)
     {
         float u = s * s * (3f - 2f * s);
         to.Y = Height(pose, leg, unit, ground, to.X, to.Z);
         var p = Vector3.Lerp(from, to, u);
-        p.Y = MathF.Max(p.Y, Height(pose, leg, unit, ground, p.X, p.Z)) + MathF.Sin(MathF.PI * s) * leg.StepLift;
+        p.Y = MathF.Max(p.Y, Height(pose, leg, unit, ground, p.X, p.Z)) // a foot the ground already holds high has less room to lift
+        + MathF.Sin(MathF.PI * s) * leg.StepLift * Math.Clamp(1f - raise / LiftRaise, MinLiftShare, 1f);
         return p;
     }
 
     /// <summary>Half the stride the leg can take along a world direction (the ellipse of what it was measured to reach forward and sideways).</summary>
-    private static float HalfStride(CadLegDef leg, Vector3 direction, in Matrix4x4 parent)
+    private static float HalfStride(CadLegDef leg, Vector3 direction, in Matrix4x4 parent, float raise = 0f)
     {
         // into the parent's frame: the transpose of its rotation
         float x = direction.X * parent.M11 + direction.Y * parent.M12 + direction.Z * parent.M13;
         float z = direction.X * parent.M31 + direction.Y * parent.M32 + direction.Z * parent.M33;
         float length = MathF.Sqrt(x * x + z * z);
         float floor = MinHalfStrideShare * leg.LinkLength;
-        if (length < 1e-9f) return MathF.Max(leg.HalfStrideZ, floor);
-        x /= length * MathF.Max(leg.HalfStrideX, floor);
-        z /= length * MathF.Max(leg.HalfStrideZ, floor);
+        float halfZ = leg.HalfStrideZ * AtHeight(leg.HeightShareZ, raise), halfX = leg.HalfStrideX * AtHeight(leg.HeightShareX, raise);
+        if (length < 1e-9f) return MathF.Max(halfZ, floor);
+        x /= length * MathF.Max(halfX, floor);
+        z /= length * MathF.Max(halfZ, floor);
         return 1f / MathF.Sqrt(x * x + z * z);
+    }
+
+    private static float AtHeight(float[] shares, float raise)
+    {
+        var at = CadLegDef.Heights;
+        if (raise == 0f) return 1f;
+        int k = 1;
+        while (k < at.Length - 1 && at[k] < raise) k++;
+        float f = Math.Clamp((raise - at[k - 1]) / (at[k] - at[k - 1]), 0f, 1f);
+        return MathF.Max(MinHeightShare, float.Lerp(shares[k - 1], shares[k], f));
     }
 
     /// <summary>A foot this close to its rest point is not worth a step.</summary>

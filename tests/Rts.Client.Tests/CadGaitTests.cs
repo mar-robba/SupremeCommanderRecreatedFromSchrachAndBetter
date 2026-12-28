@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Numerics;
+using Rts.Client.Rendering;
 using Rts.Client.Rendering.Cad;
 using Xunit.Abstractions;
 
@@ -234,8 +235,7 @@ public class CadGaitTests
             var w = new Walker(legs, joints);
             var pos = Vector3.Zero;
             float heading = 0;
-            Matrix4x4 Unit() => Matrix4x4.CreateRotationY(heading) *
-                Matrix4x4.CreateTranslation(pos.X, move.Ground?.Invoke(pos.X, pos.Z) ?? 0, pos.Z);
+            Matrix4x4 Unit() => Standing(pos, heading, move.Ground);
             w.Step(Unit(), Dt, ground: move.Ground);
             var watch = new Watch(w);
             var m = new Measure();
@@ -250,9 +250,9 @@ public class CadGaitTests
                 w.Step(Unit(), Dt, ground: move.Ground);
                 watch.Frame(m, Dt, move.Ground);
             }
-            // A leg with no coxa turns about lateral axes only: its foot never leaves one plane, so a turn on the spot (which asks it
-            // to move sideways) cannot be walked. Proven here; the contact is printed, not asked.
-            if (joints == 3 && move.Name == "turn on the spot")
+            // A leg with no coxa turns about lateral axes only: its foot never leaves one plane, so a turn (which asks it
+            // to move sideways, walking or not) cannot be walked. Proven here; the contact is printed, not asked.
+            if (joints == 3 && move.Turn != 0)
             {
                 AssertFeetStayInOnePlane(w);
                 _out.WriteLine($"legs={legs} j={joints} {move.Name} (geometric, not asked): {m}");
@@ -288,6 +288,135 @@ public class CadGaitTests
             }
             Check($"legs={legs} setting off {name}", w, m);
         }
+    }
+
+    /// <summary>A unit's matrix as the game builds it (<see cref="PoseRules"/>: it takes part of the ground's tilt). Heading 0 = +Z.</summary>
+    private static Matrix4x4 Standing(Vector3 pos, float heading, Func<float, float, float>? ground)
+    {
+        if (ground == null) return Matrix4x4.CreateRotationY(heading) * Matrix4x4.CreateTranslation(pos.X, 0, pos.Z);
+        const float e = 0.5f;
+        var normal = Vector3.Normalize(new Vector3(
+            (ground(pos.X - e, pos.Z) - ground(pos.X + e, pos.Z)) / (2 * e), 1f,
+            (ground(pos.X, pos.Z - e) - ground(pos.X, pos.Z + e)) / (2 * e)));
+        pos.Y = ground(pos.X, pos.Z);
+        return PoseRules.Body(pos, MathF.PI * 0.5f - heading, PoseRules.Lean(normal));
+    }
+
+    /// <summary>Straight slopes, the body leaning as in the game: up, down, across and diagonal, walking and turning. A long body
+    /// takes only part of the ground's tilt (<see cref="PoseRules.Lean"/>), so its end legs find the ground higher or lower than it
+    /// holds them; where that is more than the leg can fold, contact cannot be asked (proven with the reach, see
+    /// <see cref="Reaches"/>): the joints stay inside limits and rate and no foot is farther from its point than the leg is.</summary>
+    [Theory]
+    [InlineData(4, 0.06f)]
+    [InlineData(6, 0.06f)]
+    [InlineData(8, 0.06f)]
+    [InlineData(12, 0.06f)]
+    [InlineData(22, 0.06f)]
+    [InlineData(42, 0.06f)]
+    [InlineData(4, 0.15f)]
+    [InlineData(6, 0.15f)]
+    [InlineData(8, 0.15f)]
+    [InlineData(12, 0.15f)]
+    [InlineData(22, 0.15f)]
+    [InlineData(42, 0.15f)]
+    [InlineData(4, 0.30f)]
+    [InlineData(6, 0.30f)]
+    [InlineData(8, 0.30f)]
+    [InlineData(12, 0.30f)]
+    [InlineData(22, 0.30f)]
+    [InlineData(42, 0.30f)]
+    public void StraightSlopesUnderALeaningBody(int legs, float grade)
+    {
+        foreach (var (name, gx, gz) in new[] { ("up", 0f, 1f), ("down", 0f, -1f), ("across", 1f, 0f), ("diagonal", 0.7071f, 0.7071f) })
+        foreach (var (walk, forward, turning) in new[] { ("forward", 0.9f, 0f), ("turning", 0.5f, -0.3f) })
+        {
+            Func<float, float, float> g = (x, z) => grade * (gx * x + gz * z);
+            var w = new Walker(legs, 4);
+            var pos = Vector3.Zero;
+            float heading = 0, excess = 0;
+            w.Step(Standing(pos, 0, g), Dt, ground: g);
+            var watch = new Watch(w);
+            var m = new Measure();
+            var raise = new float[legs];
+            var far = new bool[legs];
+            float turn = turning * w.Rig.MaxWalkSpeed / w.FootRadius;
+            for (int f = 1; f <= 420; f++)
+            {
+                float share = Math.Clamp(MathF.Min(f, 300 - f) / 30f, 0, 1);
+                heading += turn * share * Dt;
+                pos += new Vector3(MathF.Sin(heading), 0, MathF.Cos(heading)) * (w.Speed(forward) * share * Dt);
+                w.Step(Standing(pos, heading, g), Dt, ground: g);
+                watch.Frame(m, Dt, g);
+                for (int i = 0; i < legs; i++)
+                {
+                    float r = w.State.Legs[i].Raise;
+                    if (MathF.Abs(r) > MathF.Abs(raise[i])) raise[i] = r;
+                }
+            }
+            for (int i = 0; i < legs; i++) far[i] = !Reaches(w, i, raise[i]);
+            string what = $"legs={legs} slope {grade * 100:0}% {name} {walk}";
+            if (!far.Any(x => x)) Check(what, w, m);
+            else
+            {
+                // the same walk again, each foot against what its leg can do for the very point it was asked
+                w = new Walker(legs, 4);
+                pos = Vector3.Zero;
+                heading = 0;
+                w.Step(Standing(pos, 0, g), Dt, ground: g);
+                for (int f = 1; f <= 420; f++)
+                {
+                    float share = Math.Clamp(MathF.Min(f, 300 - f) / 30f, 0, 1);
+                    heading += turn * share * Dt;
+                    pos += new Vector3(MathF.Sin(heading), 0, MathF.Cos(heading)) * (w.Speed(forward) * share * Dt);
+                    w.Step(Standing(pos, heading, g), Dt, ground: g);
+                    for (int i = 0; i < legs; i++)
+                    {
+                        var leg = w.Rig.Legs[i];
+                        // what the solver found for this point (the joints may still be on their way there: the rate guard)
+                        float off = w.State.Legs[i].Residual;
+                        if (off <= 0.01f * leg.LinkLength) continue;
+                        var local = Vector3.Transform(w.State.TargetWorld[i], CadLegSolver.InverseRigid(w.World[leg.ParentNode] * w.Unit));
+                        float e = 100f * (off - Nearest(w, i, local)) / leg.LinkLength;
+                        excess = MathF.Max(excess, e);
+                    }
+                }
+                _out.WriteLine($"{what} (out of reach: {far.Count(x => x)} legs, raise up to {raise.Max(MathF.Abs):0.000} of the leg): {m} beyondReach={excess:0.00}%");
+                Assert.True(excess <= 1f, $"{what}: a foot is {excess:0.00}% farther from its point than its leg is");
+                Assert.True(m.Rate <= CadGait.MaxJointRateDegPerSec + 1, $"{what}: a joint jumps ({m.Rate:0} deg/s)");
+                Assert.False(m.Neighbours, $"{what}: two neighbours of a side in the air");
+                Assert.True(m.MinDown * 2 >= legs, $"{what}: {m.MinDown}/{legs} feet down");
+            }
+        }
+    }
+
+    /// <summary>Whether the leg, its foot this much (share of its length) higher or lower than modelled, still reaches both ends of
+    /// a stride of 40 % of the level one.</summary>
+    private static bool Reaches(Walker w, int i, float raise)
+    {
+        var leg = w.Rig.Legs[i];
+        foreach (float along in new[] { -0.4f, 0.4f })
+            if (Nearest(w, i, leg.FootRest + new Vector3(0, raise * leg.LinkLength, along * leg.HalfStrideZ)) > 0.005f * leg.LinkLength)
+                return false;
+        return true;
+    }
+
+    /// <summary>How near the leg's foot can get to a point of its parent's frame: the best of the solver from many poses.</summary>
+    private static float Nearest(Walker w, int i, Vector3 local)
+    {
+        var leg = w.Rig.Legs[i];
+        var random = new Random(11);
+        Span<float> q = stackalloc float[CadLegSolver.MaxChain];
+        float best = float.MaxValue;
+        for (int t = 0; t < 8 && best > 0.005f * leg.LinkLength; t++)
+        {
+            for (int j = 0; j < leg.Nodes.Length; j++)
+            {
+                var n = w.Asset.Nodes[leg.Nodes[j]];
+                q[j] = t == 0 ? n.Rest : float.Lerp(n.Min, n.Max, random.NextSingle());
+            }
+            best = MathF.Min(best, CadLegSolver.Solve(w.Pose, leg, local, q[..leg.Nodes.Length], maxIterations: 48));
+        }
+        return best;
     }
 
     private static void AssertFeetStayInOnePlane(Walker w)
