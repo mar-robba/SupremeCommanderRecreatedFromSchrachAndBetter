@@ -44,7 +44,7 @@ class SelectByChangeTests(unittest.TestCase):
         for n in ("sim tests", "net tests", "reference match", "bench hash", "soak", "replay 2v2-lakes", "replay map-twin",
                   "mp save", "scenario all", "coverage gate", "gpu tests"):
             self.assertIn(n, skipped)
-        for n in ("build", "client tests", "arch check", "arch review", "source checks"):
+        for n in ("build", "client tests", "picture tests", "arch check", "arch review", "source checks"):
             self.assertIn(n, names)
         self.assertEqual(self.checks(keep), ["BlueprintFieldUseTests", "ContractTests"])
 
@@ -53,6 +53,24 @@ class SelectByChangeTests(unittest.TestCase):
             _, keep, skipped, _ = self.pick([f])
             self.assertNotIn("gpu tests", skipped)
             self.assertIn("soak", skipped)
+
+    def test_picture_tests_run_for_whatever_can_change_the_drawing(self):
+        for f in ("src/Rts.Client/Audio/Mixer.cs", "src/Rts.Client/Shaders/units-pass.glsl", "src/Rts.Platform/Draw2D.cs", "src/Rts.Gpu/GpuDevice.cs",
+                  "src/Rts.Sim/World/SimWorld.cs", "tests/Rts.Client.Tests/VulkanFrameTests.cs", "tests/Rts.Gpu.Tests/CpuDevice.cs", "data/x.json", "something_new/x"):
+            self.assertNotIn("picture tests", self.pick([f])[2], f)
+        _, _, skipped, _ = self.pick(["src/Rts.Net/Lobby.cs"])
+        self.assertIn("picture tests", skipped)
+        self.assertNotIn("client tests", skipped)
+
+    def test_the_two_client_lines_cover_the_whole_suite(self):
+        lines = {ln.name: ln for ln in check.make_lines(tempfile.gettempdir(), "main", check.read_reference())}
+        filters = []
+        for name in ("client tests", "picture tests"):
+            (task,) = lines[name].tasks
+            self.assertEqual(task.cmd[2], os.path.join("tests", "Rts.Client.Tests"))
+            filters.append(task.cmd[task.cmd.index("--filter") + 1])
+            self.assertEqual(lines[name].tiers, check.TIERS)  # nightly and --all run both
+        self.assertEqual(filters, ["Category!=picture", "Category=picture"])
 
     def test_sim_change_runs_every_line(self):
         all_, keep, skipped, _ = self.pick(["src/Rts.Sim/World/SimWorld.cs"])
@@ -127,8 +145,10 @@ class SelectionTableTests(unittest.TestCase):
     """The table of check.py against the projects and the tests of this checkout: a new reference or a new test that
     opens repository files turns this red until the table knows it."""
 
-    PROJECTS = {"sim tests": "tests/Rts.Sim.Tests", "client tests": "tests/Rts.Client.Tests",
+    PROJECTS = {"sim tests": "tests/Rts.Sim.Tests", "client tests": "tests/Rts.Client.Tests", "picture tests": "tests/Rts.Client.Tests",
                 "gpu tests": "tests/Rts.Gpu.Tests", "net tests": "tests/Rts.Net.Tests", "soak": "tools/Rts.Bench"}
+    # parts a project is built from that cannot change the line's result
+    CANNOT = {"picture tests": {"net"}}  # linked into the program, but a run that draws a picture plays no net game
     # test files that open sources or docs of the repository -> covered: by their own suite's parts, or a source check
     READERS = {"AbCompareTests", "FixedPumpTests", "HotkeyTableTests", "UnitLoopsTests", "UnitModelMeshTests", "UnitPassTests",
                "VectorMathTests", "DeterministicMathTests", "ArchitectureDocsTests", "AdapterTests", "PipelineTests"}
@@ -167,7 +187,7 @@ class SelectionTableTests(unittest.TestCase):
                 elif os.path.isdir(os.path.join(check.ROOT, path)):
                     path += "/x"
                 part = check.part_of(path)
-                self.assertTrue(part is None or part in need, f"{line}: built from {name} ({part}), not in its parts {sorted(need)}")
+                self.assertTrue(part is None or part in need or part in self.CANNOT.get(line, ()), f"{line}: built from {name} ({part}), not in its parts {sorted(need)}")
 
     def test_every_test_that_opens_repository_files_is_known(self):
         known = self.READERS | {cls for _, _, cls, _ in check.SOURCE_CHECKS}

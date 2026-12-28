@@ -235,6 +235,8 @@ LINE_PARTS = {
     "build": CODE,
     "sim tests": {"sim", "sim-tests"},
     "client tests": {"sim", "net", "client", "client-gpu", "platform", "gpu", "client-tests", "gpu-tests"},
+    # Category=picture: the game as a process of its own draws; everything that can change the drawing, which the net code cannot
+    "picture tests": {"sim", "client", "client-gpu", "platform", "gpu", "client-tests", "gpu-tests"},
     "gpu tests": {"sim", "gpu", "platform", "client-gpu", "gpu-tests"},
     "net tests": {"sim", "net", "net-tests"},
 }
@@ -502,7 +504,9 @@ def make_lines(tmp, base, ref):
     full_sh = [test_task(f"sim{i}", "Rts.Sim.Tests", f, est=60, trx=os.path.join(tmp, f"sim{i}.trx"))
                for i, f in enumerate(shard_filters(sim_test_classes(load_durations()), 4, "Category!=soak"))]
     L.append(Line("sim tests", ("merge", "nightly"), full_sh, eval_tests))
-    L.append(Line("client tests", TIERS, [test_task("client", "Rts.Client.Tests", est=15)], eval_tests))
+    # One suite in two processes that run beside each other; the two filters are each other's complement (test_check.py).
+    L.append(Line("client tests", TIERS, [test_task("client", "Rts.Client.Tests", "Category!=picture", est=200)], eval_tests))
+    L.append(Line("picture tests", TIERS, [test_task("picture", "Rts.Client.Tests", "Category=picture", est=120)], eval_tests))
     L.append(Line("gpu tests", ("fast", "merge"), [test_task("gpu", "Rts.Gpu.Tests", est=15)], eval_gpu))  # no window, no graphics card
     L.append(Line("net tests", ("merge",), [test_task("net", "Rts.Net.Tests", group="net", est=60)], eval_tests))
 
