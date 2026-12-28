@@ -436,8 +436,11 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   it and clips and held values go on top. Order: the nodes not below a leg (parents first), `CadGait.Step`, then the legs and what hangs from them
   (`AfterLegs`). The unit's `CadLocomotionState` lives and is pruned with its `CadUnitState`, stops in a pause and is set again on a seek.
   `CadAnimator.Ground` = the ground's height, null = flat at the unit's own (the game does not pass the terrain yet). Spine joints stay at rest.
-- (G3) On the stage legs alone are enough for the choreography, its top speed is no more than `MaxWalkSpeed`, and the standing height is constant
-  in the choreography and the rests (a height taken from each pose would make the body hop).
+- (G3) On the stage legs alone are enough for the choreography and the standing height is constant in it and in the rests (a height taken
+  from each pose would make the body hop). The script is paced for the legs, so planted feet hold: top speed no more than `MaxWalkSpeed`, start
+  and stop twice as long, no lean in either or in the turn, and a turn only as fast as `CadTurnPace` allows (the body slows in it, it lasts
+  longer, a long walker turns by less than a quarter). A model without legs has the script unchanged. Limit: the gait's own, not the stage's
+  alone: in the game nothing paces a walker's turns or ramps yet.
 - Frame (`CadFrame`): CAD +X forward, +Y left, +Z up (glb in metres, sheet in mm and degrees) → model frame
   (x, y, z) = (Y, Z, X) (`ToModel`, the permutation `P`, det +1): model +X = the unit's left, +Y up, +Z forward.
   The glb root's −90° X rotation (CAD Z-up → glTF Y-up) is checked (`IsExpectedRoot`) and then ignored; a piece's

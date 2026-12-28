@@ -51,8 +51,9 @@ public sealed class StageProgram
         var walker = pose.Locomotion is { Legs.Length: > 0 } rig ? rig : null;
         if (a.Manifest.Drivers.Count > 0 || walker != null)
         {
-            // (G3) legs set their own top speed: faster, the planted feet would slip
-            Script = new Choreography(length, AimsOf(a.Manifest), walker?.MaxWalkSpeed ?? float.PositiveInfinity);
+            // (G3) legs set their own top speed and turn rate: faster, the planted feet would slip
+            Script = new Choreography(length, AimsOf(a.Manifest), walker?.MaxWalkSpeed ?? float.PositiveInfinity,
+                walker == null ? null : (speed, yaw) => CadTurnPace.Demand(pose, walker, speed, yaw));
             foreach (var p in Script.Phases) Add(StageKind.Choreography, p.Name, p.Length, p.Show - p.Start);
             Best = a.Manifest.Drivers.Count > 0 ? Choreography.Left : Choreography.Cruise; // nothing looks about without drivers
         }
@@ -139,6 +140,8 @@ public sealed class StagePlayer
     public readonly Matrix4x4[] World;
     public readonly float[] Values;
     public MotionSignals Signals;
+    /// <summary>(G3) The walking state behind the pose; null for a model without legs.</summary>
+    public CadLocomotionState? Walk { get; private set; }
     public double Time { get; private set; }
     /// <summary>The model's height above where it was modelled. The author's ground (z = 0) holds unless the model reaches under it or
     /// floats high above it at rest; in a pose that would reach under the ground, the model rises: a leg that goes down pushes it up.
@@ -214,7 +217,9 @@ public sealed class StagePlayer
         _animator.Play(Pose.Asset.Name, clip ? new CadClipRequest(step.Clip) : CadClipRequest.None);
         _animator.BeginFrame(t / CadAnimator.SecondsPerTick);
         // after the simulation another generation: the model is back where it began, which its springs must not take for a move
-        _animator.Animate(Pose, 0, Program.Fight != null && !fight && t * 10 >= Program.FightTick ? 1 : 0, Signals, World).Values.CopyTo(Values, 0);
+        var unit = _animator.Animate(Pose, 0, Program.Fight != null && !fight && t * 10 >= Program.FightTick ? 1 : 0, Signals, World);
+        unit.Values.CopyTo(Values, 0);
+        Walk = unit.Walk;
         double share = (t - step.Start) / step.Length;
         if (step.Kind == StageKind.Joints) foreach (int n in step.Group!.Nodes) Values[n] = JointParade.Value(Pose.Asset.Nodes[n], share);
         if (step.Kind == StageKind.Together) foreach (int n in Program.Undriven) Values[n] = JointParade.Together(Pose.Asset.Nodes[n], share);
