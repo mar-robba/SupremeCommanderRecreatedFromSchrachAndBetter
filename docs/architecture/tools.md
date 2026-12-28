@@ -227,5 +227,6 @@ Commands, lines and times: DEV_GUIDE "Tests". What holds across the files:
   `DisableTestParallelization` assembly attribute belongs in `tests/Rts.Gpu.Tests/OneAtATime.cs`, never in a file that
   is linked into another project.
 - **Receipt**: `<git common dir>/rts-green/<tree>`, text lines `full=0|1` (1 = medium or mega), `tier=merge|medium|mega`, `fork=<commit the selection started from,
-  empty when full>`, `when=`, `info=`. Written and removed by check.py, read by the hooks
+  empty when full>`, `when=`, `info=`, `untracked=<JSON list of the untracked files of the tested tree>` (the merge count forgives those a commit
+  does not hold, so a medium run beside another session's new files still counts; the merge and push checks do not). Written and removed by check.py, read by the hooks
   (`receipt.py hook commit-msg|pre-push|post-merge`). The rules are in the header of `receipt.py`.

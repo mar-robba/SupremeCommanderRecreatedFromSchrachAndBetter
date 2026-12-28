@@ -46,11 +46,18 @@ SIM_AREAS = {
     "ai": (("src/Rts.Sim/AI/*",), ("AiTests", "AiSaveLoadTests")),
     "map": (("src/Rts.Sim/Map/*", "data/maps/*", "tools/maps/*"), ("MapFileTests", "MapPropsTests", "BiomeMapTests")),
     "blueprints": (("src/Rts.Sim/Data/*", "data/blueprints/*", "data/factions*"),
-                   ("FactionTests", "ExtraBlueprintTests", "BlueprintSchemaV2Tests", "BlueprintLinkTests", "LeanBlueprintSpawnTests")),
+                   ("FactionTests", "ExtraBlueprintTests", "BlueprintSchemaV2Tests", "BlueprintLinkTests", "LeanBlueprintSpawnTests", "BalanceSheetTests")),
     "persistence": (("src/Rts.Sim/Persistence/*",), ("ReplayTests", "SaveMigrationTests", "SaveFixtureTests", "ReplayCorpusTests")),
     "snapshot": (("src/Rts.Sim/Snapshot/*",), ("SnapshotStreamTests",)),
-    "world": (("src/Rts.Sim/World/*", "src/Rts.Sim/Core/*", "src/Rts.Sim/Systems/*", "src/Rts.Sim/S*.cs", "src/Rts.Sim/G*.cs"),
+    "world": (("src/Rts.Sim/World/*", "src/Rts.Sim/Core/*", "src/Rts.Sim/Systems/*", "src/Rts.Sim/Sim*.cs"),
               ("MovementTests", "CombatTests", "EconomyTests", "DeterministicMathTests")),
+    "rules": (("src/Rts.Sim/Rules/*", "src/Rts.Sim/Game*.cs", "src/Rts.Sim/PrebuiltBase.cs"),
+              ("LobbyRulesTests", "GameOptionsTests")),
+    # the scenario files themselves are run by the "scenario all" line (ScenarioTests takes ~100 s)
+    "scenario": (("src/Rts.Sim/Scenario/*", "data/scenarios/*", "data/sandbox/*"), ("SandboxTests",)),
+    "harness": (("src/Rts.Sim/Testing/*",), ("SimCoverageTests", "CoverageListsTests", "FuzzTests", "CrossOsCheckTests")),
+    "hitboxes": (("data/hitboxes.json",), ("HitboxTests",)),
+    "armor": (("data/armor.json",), ("BlueprintSchemaV2Tests", "WeaponRulesTests")),
 }
 CLIENT_AREAS = {
     "drawing": (("src/Rts.Client/Rendering/*", "src/Rts.Client/Shaders/*", "src/Rts.Client/Backend/*", "src/Rts.Platform/*",
@@ -59,15 +66,36 @@ CLIENT_AREAS = {
                  "ShapesDrawTests", "InterfaceSheetTests", "VulkanFrameTests.TheEmptyMapIsDrawnAndIsTheSameTwice")),
     "water": (("src/Rts.Client/*Water*", "src/Rts.Client/Shaders/water*"),
               ("WaterMapTests", "WaterSkyTests", "VulkanWaterFrameTests.WavesBendWhatLiesUnderWater")),
-    "cad": (("src/Rts.Client/*Cad*", "src/Rts.Client/Rendering/Cad/*", "data/models/cad/*"),
-            ("CadModelTests", "CadPoseTests", "CadSpineTests", "CadFightTests", "CadSkeletonTests", "CadStageTests",
+    # loading, walking, aiming; WeaponSystem: the weapon waits for the CAD model's aim
+    "cad": (("src/Rts.Client/*Cad*", "src/Rts.Client/Rendering/Cad/*", "data/models/cad/*", "src/Rts.Sim/Combat/WeaponSystem*"),
+            ("CadLibraryTests", "CadManifestTests", "CadLightModelTests", "CadWalkTests", "CadStageWalkTests",
+             "CadLocomotionRigTests", "CadDriverTests", "CadAimTests", "CadModelTests", "CadPoseTests", "CadSpineTests", "CadFightTests", "CadSkeletonTests", "CadStageTests",
              "CadTestUnitTests", "CadReaderTests", "StageOnVulkanTests")),
     "net": (("src/Rts.Net/*", "src/Rts.Client/*Net*"), ("NetGameConfigTests", "GameOptionsClientTests")),
     "ui": (("src/Rts.Client/UI/*", "src/Rts.Client/Menus/*", "src/Rts.Client/Sandbox/*"),
            ("UiLayoutTests", "UiSkinTests", "AppSettingsTests", "SaveLoadUiTests", "SandboxConsoleTests")),
     "input": (("src/Rts.Client/Input/*", "src/Rts.Client/*Camera*"),
               ("InputHabitsTests", "KeyBindingTests", "UnitPickerTests", "SelectionMathTests", "ArmyCommandsTests")),
-    "audio": (("src/Rts.Client/Audio/*",), ("MixerTests", "MusicTests", "SynthTests", "SoundRecipeTests")),
-    "game": (("src/Rts.Client/Persistence/*", "src/Rts.Client/Game*", "src/Rts.Client/Program.cs", "src/Rts.Client/ClientOptions*"),
+    "audio": (("src/Rts.Client/Audio/*", "data/audio/*"),
+              ("MixerTests", "MusicTests", "SynthTests", "SoundRecipeTests", "SoundBankTests", "VoiceTests")),
+    "game": (("src/Rts.Client/Persistence/*", "src/Rts.Client/Game*", "src/Rts.Client/Program.cs", "src/Rts.Client/ClientOptions*",
+              "src/Rts.Client/Ending.cs"),
              ("AutosaveTests", "GameConfigTests", "EndingTests.ALostWindowSavesTheGameToo")),
+    "frame": (("src/Rts.Client/SnapshotInterpolator.cs", "src/Rts.Client/FrameClock.cs", "src/Rts.Client/GroundPick.cs"),
+              ("PoseTableTests", "FixedPumpTests", "UnitPickerTests")),
+    "fx": (("data/effects/*", "src/Rts.Client/Rendering/Fx/*"), ("FxLibraryTests", "EffectRowsTests", "FxGoldenTests")),
+    "fonts": (("data/fonts/*",), ("UiFontTests", "MediaFontTests")),
+    "textures": (("data/textures/*",), ("UnitMaterialsTests", "UnitLookTests")),
+    "models": (("data/models/*", "data/hitboxes.json", "data/blueprints/*"), ("HitboxFitTests",)),
+    "shots": (("data/visual/*", "src/Rts.Client/Shot*"), ("ShotListTests", "ShotListCompareTests")),
+    "sandbox data": (("data/sandbox/*",), ("SandboxGroupConsoleTests", "SandboxGroupSpawnTests")),
 }
+
+# The files of src/ and data/ that no area names: merge checks them with the core tests only (test_check.py keeps every
+# other file in an area). A file Foo.cs with a FooTests class still runs it.
+CORE_ONLY = (
+    "*.csproj", "*.md", "*.props", "*.targets",
+    "src/Rts.Client/AppIcon.cs", "src/Rts.Client/AppVersion.cs", "src/Rts.Client/ColorUtil.cs",
+    "src/Rts.Client/CrashLog.cs", "src/Rts.Client/CrossOsVerify.cs", "src/Rts.Client/ModelStudio.cs",
+    "src/Rts.Client/*Scene.cs",  # the --scene pictures
+)

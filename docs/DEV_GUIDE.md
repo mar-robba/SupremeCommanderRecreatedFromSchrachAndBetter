@@ -65,7 +65,8 @@ Measured 2026-12-28 (16 threads, machine shared with another test run): `merge -
 - **The merge tables** (`tools/test/tiers.py`): areas (path patterns -> test classes), a core that always runs, and `UP`
   (tests never run at merge: slow, with a quick test beside them, e.g. `LeanBlueprintSpawnTests` for the per-blueprint
   spawn test). Also taken: the classes of changed test files, and `FooTests` when `Foo.cs` changed. Every test is in
-  medium and mega, which run the suites whole. `test_check.py` checks that every name and pattern in the tables exists.
+  medium and mega, which run the suites whole. Every file of `src/` and `data/` is in an area, or in `CORE_ONLY` (no test
+  of its own: core only). `test_check.py` checks that, and that every name and pattern in the tables exists.
 - **Over budget** a run stays green: it says `OVER BUDGET` and lists the slowest tests. In merge add them to `UP` (or
   narrow the area); in medium make them quicker or move a line to mega. A loaded machine is named: measure again alone.
 - **Selection** (`merge` only): the lines the changed files (against `--base`, default `main`: committed, uncommitted,

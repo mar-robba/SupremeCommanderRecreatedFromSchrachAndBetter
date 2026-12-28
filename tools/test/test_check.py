@@ -257,6 +257,28 @@ class TierTableTests(unittest.TestCase):
                 for p in patterns:
                     self.assertTrue(fnmatch.filter(files, p), f"area {area}: no file matches {p}")
 
+    def test_every_source_and_data_file_is_in_an_area_or_core_only(self):
+        files = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "src", "data"], cwd=check.ROOT,
+                               capture_output=True, text=True, check=True).stdout.splitlines()
+        T = check.T
+        sim = [p for patterns, _ in T.SIM_AREAS.values() for p in patterns]
+        client = [p for patterns, _ in T.CLIENT_AREAS.values() for p in patterns]
+        bare = []
+        for f in files:
+            areas = sim if f.startswith("src/Rts.Sim/") else client if f.startswith("src/") else sim + client
+            if not any(fnmatch.fnmatch(f, p) for p in areas + list(T.CORE_ONLY)):
+                bare.append(f)
+        self.assertEqual(bare, [], "give these an area in tiers.py, or list them in CORE_ONLY")
+
+    def test_blueprints_and_cad_run_their_main_tests(self):
+        T = check.T
+        self.assertIn("BalanceSheetTests", check.key_names(T.SIM_AREAS, T.SIM_CORE, ["data/blueprints/units/x.json"], "Rts.Sim.Tests"))
+        for f in ("src/Rts.Client/Rendering/Cad/CadGait.cs", "src/Rts.Sim/Combat/WeaponSystem.cs"):
+            got = check.key_names(T.CLIENT_AREAS, T.CLIENT_CORE, [f], "Rts.Client.Tests")
+            for name in ("CadWalkTests", "CadStageWalkTests", "CadLocomotionRigTests", "CadDriverTests", "CadLibraryTests",
+                         "CadLightModelTests", "CadManifestTests", "CadAimTests"):
+                self.assertIn(name, got, f)
+
     def test_the_merge_filters_follow_the_change_and_leave_out_what_moved_up(self):
         T = check.T
         quiet = check.key_names(T.SIM_AREAS, T.SIM_CORE, [], "Rts.Sim.Tests")
@@ -568,6 +590,16 @@ class ReceiptHookTests(unittest.TestCase):
         said = self.gate(**kw)
         self.git("checkout", "-q", "main")
         return said
+
+    def test_a_medium_beside_an_untracked_file_still_counts(self):
+        self.merged(3)
+        self.put("src/other_session.cs", "1")
+        self.gate(full=True, tier="medium")
+        self.assertEqual(self.receipt.merges_since_medium(self.root), 0)
+        self.put("src/other_session.cs", "2")  # committed with another content: not the tested tree
+        self.commit("theirs")
+        self.assertFalse(self.receipt.has_medium(self.root, self.git("rev-parse", "HEAD^{tree}").stdout.strip(),
+                                                 self.receipt.read_all(self.root)))
 
     def test_merge_without_receipt_is_refused_and_a_wip_message_does_not_help(self):
         self.branch("src/a.cs", "2")

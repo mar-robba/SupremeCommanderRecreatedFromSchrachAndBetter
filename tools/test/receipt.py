@@ -13,6 +13,7 @@ receipt picked its tests by the change and keeps the commit that selection start
   python3 -I tools/test/receipt.py hook commit-msg | pre-push | post-merge     (called by tools/git-hooks)
 """
 import importlib.util
+import json
 import os
 import shutil
 import subprocess
@@ -81,7 +82,7 @@ def store(root):
     return None if common is None else os.path.join(os.path.abspath(os.path.join(root, common)), "rts-green")
 
 
-def write(root, tree, full, fork, info="", tier="merge"):
+def write(root, tree, full, fork, info="", tier="merge", untracked=()):
     folder = store(root)
     os.makedirs(folder, exist_ok=True)
     old = read_all(root).get(tree)
@@ -90,7 +91,7 @@ def write(root, tree, full, fork, info="", tier="merge"):
     if old and RANK[old["tier"]] > RANK[tier]:
         tier = old["tier"]
     with open(os.path.join(folder, tree), "w", encoding="utf-8") as f:
-        f.write(f"full={int(full)}\ntier={tier}\nfork={'' if fork is None else fork}\nwhen={time.strftime('%Y-%m-%d %H:%M')}\ninfo={info}\n")
+        f.write(f"full={int(full)}\ntier={tier}\nfork={'' if fork is None else fork}\nwhen={time.strftime('%Y-%m-%d %H:%M')}\ninfo={info}\nuntracked={json.dumps(list(untracked))}\n")
 
 
 def remove(root, tree):
@@ -106,7 +107,8 @@ def read_all(root):
     for name in (os.listdir(folder) if folder and os.path.isdir(folder) else []):
         kv = dict(l.split("=", 1) for l in open(os.path.join(folder, name), encoding="utf-8").read().splitlines() if "=" in l)
         out[name] = {"full": kv.get("full") == "1", "fork": kv.get("fork", ""),
-                     "tier": kv.get("tier", "") if kv.get("tier", "") in RANK else ""}
+                     "tier": kv.get("tier", "") if kv.get("tier", "") in RANK else "",
+                     "untracked": json.loads(kv.get("untracked") or "[]")}
     return out
 
 
@@ -121,7 +123,8 @@ def after_run(root, before, failed, full, fork, info="", tier="merge"):
     if now != before and not docs_only(root, before, now):
         changed = [f for f in diff_names(root, before, now) or [] if not is_doc(f)]
         return f"receipt: none, the tree changed during the run: {' '.join(changed[:3])}"
-    write(root, before, full, None if full else fork, info, tier)
+    loose = git(root, "ls-files", "--others", "--exclude-standard", "-z") or ""
+    write(root, before, full, None if full else fork, info, tier, [p for p in loose.split("\0") if p])
     return f"receipt: tree {before[:10]} is green ({tier})"
 
 
@@ -138,8 +141,19 @@ def merge_allowed(root, tree, main_tip):
 
 
 def has_medium(root, tree, receipts):
-    good = [t for t, r in receipts.items() if RANK[r["tier"]] >= RANK["medium"]]
-    return tree in good or any(docs_only(root, t, tree) for t in good)
+    """A green medium (or mega) for this tree. Besides docs, the tested tree may hold files that were untracked then and
+    are not in `tree` (another session's work in the main checkout): else no receipt there would ever match a commit."""
+    good = {t: r for t, r in receipts.items() if RANK[r["tier"]] >= RANK["medium"]}
+    if tree in good:
+        return True
+    for t, r in good.items():
+        files = diff_names(root, t, tree)
+        if files is None:
+            continue
+        left = [f for f in files if not is_doc(f)]
+        if all(f in r["untracked"] and git(root, "cat-file", "-e", f"{tree}:{f}") is None for f in left):
+            return True
+    return False
 
 
 def merges_since_medium(root, tip=MAIN):
