@@ -13,6 +13,8 @@ merge (~3-4 min): full suites, the soak (16 AI matches x 1 and 4 threads, invari
 nightly (~12 min, the merge lines + ~8 min): the 96-game NvN matrix, fuzz 50 seeds, mp rejoin / late / obs, net suite x5 (flaky
   detector), duelmatrix, map pack regenerated and compared, the AI checks over seeds (A7, AiSeedMatrixTests), A5 perf,
   shot thumbs (A6: the V13 shot list with --compare against tests/Rts.Client.Tests/Fixtures/shots; needs a display).
+Receipt: a green merge / nightly run (not with --only or --no-build) notes the tree it tested; the git hooks ask for it
+before a merge into main and a push (tools/test/receipt.py).
 Deltas: against the tier's rows of docs/test-runs/last.txt, which --record rewrites. Reference values (hashes, the
 reference winner): tools/test/reference.txt. Logs of every task: <log dir> (default .claude/test-runs/<tier>-<time>/).
 Docs: DEV_GUIDE "Tests" and "Tools", docs/architecture/tools.md "Test tiers".
@@ -269,7 +271,8 @@ def changed_files(base, root=ROOT):
     fork, head = run("merge-base", base, "HEAD"), run("rev-parse", "HEAD")
     if fork is None or head is None:
         return None, f"no common commit with base '{base}'"
-    if fork.strip() == head.strip():
+    if fork.strip() == head.strip() and run("rev-parse", "-q", "--verify", "MERGE_HEAD") is None:
+        # (with a merge not yet committed the change is the working tree against HEAD: below)
         return None, f"no commits over '{base}' (after a merge use --base HEAD^1)"
     diff = run("diff", "--name-only", "--no-renames", "-z", fork.strip())
     new = run("ls-files", "--others", "--exclude-standard", "-z")
@@ -740,6 +743,13 @@ def git(*args):
         return "?"
 
 
+def load_receipt():
+    spec = importlib.util.spec_from_file_location("receipt", os.path.join(HERE, "receipt.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def main(argv):
     opts = {"--base": None, "--jobs": "6", "--only": None, "--log": None, "--summary-file": None, "--cores": str(os.cpu_count() or 8)}
     flags = set()
@@ -786,6 +796,10 @@ def main(argv):
         for ln in lines:
             print(f"{ln.name:16s} {len(ln.tasks):3d} tasks  e.g. {' '.join(ln.tasks[0].cmd)[:90] if ln.tasks else '-'}")
         return 0
+    receipt = None
+    if tier != "fast" and not opts["--only"] and "--no-build" not in flags:
+        receipt = load_receipt()
+        tree_before = receipt.work_tree(ROOT)
     tasks = [t for ln in lines for t in ln.tasks]
     if "--no-build" in flags:
         for t in tasks:
@@ -832,6 +846,12 @@ def main(argv):
         open(LAST, "w").write(format_last(last, "# check.py: the last recorded run of each tier (tier, line, result, wall s, value); "
                                                 "rewritten by --record. Docs: DEV_GUIDE \"Tests\"."))
     failed = any(r[1] == "fail" for r in results)
+    if receipt:
+        fork = git("merge-base", base, "HEAD") if base else ""
+        said = receipt.after_run(ROOT, tree_before, failed, not skipped, fork, head.split("\n")[0])
+        print(said)
+        with open(os.path.join(logdir, "summary.txt"), "a") as f:
+            f.write(said + "\n")
     if failed or "--keep" in flags:
         print(f"temp files (replays, coverage json, map pack) kept in {tmp}")
     else:

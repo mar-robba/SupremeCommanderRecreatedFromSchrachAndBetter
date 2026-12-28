@@ -377,5 +377,154 @@ class TrxTests(unittest.TestCase):
         self.assertEqual(w["ReplayTests"], 1000)
         self.assertEqual(w["TestWorldTests"], src["TestWorldTests"])
 
+class ReceiptHookTests(unittest.TestCase):
+    """The real hooks of tools/git-hooks in a throwaway repository (arch.py replaced by a stub)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = os.path.join(self.tmp.name, "repo")
+        here = os.path.dirname(os.path.abspath(__file__))
+        tools = os.path.dirname(here)
+        for src, dst in [(os.path.join(here, f), f"tools/test/{f}") for f in ("check.py", "receipt.py")] + \
+                [(os.path.join(tools, "git-hooks", f), f"tools/git-hooks/{f}") for f in ("commit-msg", "pre-push", "post-merge")]:
+            self.put(dst, open(src, encoding="utf-8").read())
+            os.chmod(os.path.join(self.root, dst), 0o755)
+        self.put("tools/arch/arch.py", "")
+        self.put(".gitignore", "__pycache__/\n")
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        self.env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t",
+                        GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+        self.git("init", "-q", "-b", "main")
+        self.put("src/a.cs", "1")
+        self.commit("start")
+        self.git("config", "core.hooksPath", "tools/git-hooks")
+        spec = importlib.util.spec_from_file_location("receipt", os.path.join(here, "receipt.py"))
+        self.receipt = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.receipt)
+
+    def put(self, path, text):
+        full = os.path.join(self.root, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        open(full, "w", encoding="utf-8").write(text)
+
+    def git(self, *args, ok=True):
+        r = subprocess.run(["git"] + list(args), cwd=self.root, capture_output=True, text=True, env=self.env)
+        if ok:
+            self.assertEqual(r.returncode, 0, r.stderr)
+        return r
+
+    def commit(self, message):
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", message)
+
+    def head(self):
+        return self.git("rev-parse", "HEAD").stdout.strip()
+
+    def branch(self, path, text, name="b"):
+        self.git("checkout", "-q", "-b", name)
+        self.put(path, text)
+        self.commit("work")
+        self.git("checkout", "-q", "main")
+
+    def gate(self, full=False, failed=False, fork="main"):
+        before = self.receipt.work_tree(self.root)
+        base = self.git("merge-base", fork, "HEAD").stdout.strip()
+        return self.receipt.after_run(self.root, before, failed, full, base)
+
+    def merge(self, *more):
+        return self.git("merge", "--no-ff", "-m", "WIP merge", "b", *more, ok=False)
+
+    def green_branch(self, **kw):
+        self.branch("src/a.cs", "2")
+        self.git("checkout", "-q", "b")
+        said = self.gate(**kw)
+        self.git("checkout", "-q", "main")
+        return said
+
+    def test_merge_without_receipt_is_refused_and_a_wip_message_does_not_help(self):
+        self.branch("src/a.cs", "2")
+        before = self.head()
+        r = self.merge()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("receipt gate", r.stderr)
+        self.assertEqual(self.head(), before)
+
+    def test_a_branch_gated_in_its_tree_merges(self):
+        self.assertIn("is green", self.green_branch())
+        self.assertEqual(self.merge().returncode, 0)
+
+    def test_red_run_gives_no_receipt_and_takes_an_old_one_away(self):
+        self.green_branch()
+        self.git("checkout", "-q", "b")
+        self.assertIn("red", self.gate(failed=True))
+        self.git("checkout", "-q", "main")
+        self.assertNotEqual(self.merge().returncode, 0)
+
+    def test_receipt_of_the_branch_is_not_enough_when_main_moved_in_code(self):
+        self.green_branch()
+        self.put("src/other.cs", "x")
+        self.commit("direct")
+        self.assertNotEqual(self.merge().returncode, 0)
+
+    def test_docs_added_after_the_gate_and_a_docs_only_merge_pass(self):
+        self.green_branch()
+        self.git("merge", "--no-ff", "--no-commit", "b")
+        self.put("docs/x.md", "later")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "merge")
+        self.branch("docs/y.md", "y", name="d")
+        self.git("merge", "-q", "--no-ff", "-m", "docs", "d")
+
+    def test_gate_in_main_before_the_merge_is_committed(self):
+        self.branch("src/a.cs", "2")
+        self.git("merge", "--no-ff", "--no-commit", "b")
+        files, why = check.changed_files("main", self.root)
+        self.assertEqual(files, ["src/a.cs"], why)
+        self.assertIn("is green", self.gate())
+        self.git("commit", "-q", "-m", "merge")
+
+    def test_selection_from_a_commit_outside_main_does_not_count(self):
+        self.branch("src/a.cs", "2")
+        self.git("checkout", "-q", "b")
+        self.put("src/a.cs", "3")
+        self.commit("more")
+        self.gate(fork="HEAD~1")
+        self.git("checkout", "-q", "main")
+        self.assertNotEqual(self.merge().returncode, 0)
+
+    def test_a_tree_changed_during_the_run_gets_no_receipt(self):
+        before = self.receipt.work_tree(self.root)
+        self.put("src/a.cs", "changed meanwhile")
+        self.assertIn("changed during the run", self.receipt.after_run(self.root, before, False, True, None))
+        self.assertEqual(self.receipt.read_all(self.root), {})
+
+    def test_push_to_main_needs_a_full_receipt_other_branches_do_not(self):
+        remote = os.path.join(self.tmp.name, "remote.git")
+        self.git("init", "-q", "--bare", "-b", "main", remote)
+        self.git("remote", "add", "origin", remote)
+        self.assertNotEqual(self.git("push", "-q", "origin", "main", ok=False).returncode, 0)
+        self.git("push", "-q", "origin", "main:side")
+        self.gate(full=False)
+        self.assertNotEqual(self.git("push", "-q", "origin", "main", ok=False).returncode, 0)
+        self.gate(full=True)
+        self.git("push", "-q", "origin", "main")
+        self.put("docs/x.md", "x")
+        self.commit("docs only")
+        self.git("push", "-q", "origin", "main")
+
+    def test_fast_forward_of_main_warns(self):
+        self.branch("src/a.cs", "2")
+        r = self.git("merge", "b")
+        self.assertIn("WARNING", r.stderr + r.stdout)
+
+    def test_merging_main_into_a_branch_is_free(self):
+        self.branch("src/a.cs", "2")
+        self.put("src/other.cs", "x")
+        self.commit("direct")
+        self.git("checkout", "-q", "b")
+        self.git("merge", "-q", "--no-ff", "-m", "sync", "main")
+
+
 if __name__ == "__main__":
     unittest.main()

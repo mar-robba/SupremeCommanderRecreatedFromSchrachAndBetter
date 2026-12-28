@@ -1,0 +1,3 @@
+#!/bin/sh
+# Warns after a fast-forward of main to an ungated tree (tools/test/receipt.py).
+exec python3 -I "$(git rev-parse --show-toplevel)/tools/test/receipt.py" hook post-merge
