@@ -32,7 +32,7 @@ public static class WeaponSystem
             ws[k].TurretPitch = 0;
             ws[k].Cooldown = 0;
             ws[k].RetargetTimer = (i + k) % 3;
-            if (k < bp.Weapons.Length && bp.Weapons[k].AimDelay > 0) AimWait.Of(w).Reset(i, k); // (G6) a new unit in this slot
+            if (k < bp.Weapons.Length && bp.Weapons[k].AimDelay > 0) ws[k].SalvoTimer = Wait(bp.Weapons[k]); // (G6)
         }
     }
 
@@ -66,6 +66,10 @@ public static class WeaponSystem
             else u.Flags[i] &= ~UnitFlags.Firing;
         }
     }
+
+    /// <summary>(G6) <see cref="WeaponBlueprint.AimDelay"/> still to wait after a tick off the aim; one tick more than the delay,
+    /// because the game draws between the last two ticks.</summary>
+    private static float Wait(WeaponBlueprint wbp) => wbp.AimDelay + SimWorld.Dt;
 
     /// <summary>One tick of turret yaw toward <paramref name="desired"/>.</summary>
     private static float Turn(in WeaponInfo wi, float turret, float desired, float hull) => wi.HasArc
@@ -105,7 +109,7 @@ public static class WeaponSystem
             {
                 ws.Target = UnitHandle.None; // own slot (parallel-safe); re-acquired after surfacing
                 ws.SalvoLeft = 0;
-                if (wbp.AimDelay > 0) AimWait.Of(w).Reset(i, wi);
+                if (wbp.AimDelay > 0) ws.SalvoTimer = Wait(wbp);
                 if (mount < 0) ws.TurretHeading = DMath.RotateTowards(ws.TurretHeading, u.Heading[i], winfo.TurnRate * dt);
                 ws.TurretPitch = WeaponArcs.HasPitch(wbp) ? WeaponArcs.Elevate(wbp, ws.TurretPitch, 0, dt) : 0;
                 continue;
@@ -133,7 +137,7 @@ public static class WeaponSystem
             {
                 // Idle: turret returns to the hull heading; a pending salvo / beam ends.
                 ws.SalvoLeft = 0;
-                if (wbp.AimDelay > 0) AimWait.Of(w).Reset(i, wi);
+                if (wbp.AimDelay > 0) ws.SalvoTimer = Wait(wbp);
                 if (mount < 0 && WeaponArcs.Borrower(u, i, bp, wi) < 0) // (G6) a mount lent to a rider stays with it
                     ws.TurretHeading = DMath.RotateTowards(ws.TurretHeading, u.Heading[i], winfo.TurnRate * dt);
                 ws.TurretPitch = WeaponArcs.HasPitch(wbp) ? WeaponArcs.Elevate(wbp, ws.TurretPitch, 0, dt) : 0;
@@ -205,8 +209,15 @@ public static class WeaponSystem
             ws.TurretPitch = hasPitch ? WeaponArcs.Elevate(wbp, ws.TurretPitch, desiredPitch, dt) : desiredPitch; // (G6)
             bool onTarget = MathF.Abs(DMath.AngleDiff(ws.TurretHeading, desiredYaw)) <= winfo.Tolerance
                 && (!hasPitch || MathF.Abs(ws.TurretPitch - desiredPitch) <= winfo.Tolerance);
-            // (G6) counted out of range too: the drawn mount is on its way whenever there is a target
-            bool settling = wbp.AimDelay > 0 && AimWait.Of(w).Waits(i, wi, wbp.AimDelay, onTarget);
+            // (G6) the drawn mount may still be on its way: the salvo timer, free between salvos, holds the wait (not the cooldown,
+            // which the snapshot reads as a shot). Counted out of range too: the mount is on its way whenever there is a target.
+            bool settling = false;
+            if (wbp.AimDelay > 0 && ws.SalvoLeft == 0)
+            {
+                if (!onTarget) ws.SalvoTimer = Wait(wbp);
+                else if (ws.SalvoTimer > CooldownEps) ws.SalvoTimer -= dt;
+                settling = ws.SalvoTimer > CooldownEps;
+            }
 
             float d2 = DMath.DistanceSquared(pos, new Vector2(tc.X, tc.Z));
             float maxR = wbp.Range + tr;
