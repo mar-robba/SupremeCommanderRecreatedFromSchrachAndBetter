@@ -25,6 +25,7 @@ except ImportError as e:
     print(f"SKIPPED: {e.name} is not installed (tools/models/requirements.txt; set-up: tools/models/simplify_cad.py)")
     sys.exit(0)
 import cad_files
+import cad_levels
 import cad_shell as cs
 import simplify_cad
 
@@ -110,7 +111,7 @@ def fixture_pair(room):
     """Source and light model of the fixture, new, in room/sources and room/light."""
     fixture(room / "sources" / FIXTURE)
     with contextlib.redirect_stdout(io.StringIO()):
-        simplify_cad.main([str(room / "sources" / FIXTURE), "--dest", str(room / "light")])
+        simplify_cad.main([str(room / "sources" / FIXTURE), "--dest", str(room / "light"), "--levels"])
     (room / "light" / FIXTURE / simplify_cad.REPORT).unlink()  # a time and a path of this machine
 
 
@@ -240,8 +241,8 @@ class ShellTool(unittest.TestCase):
             self.skipTest("cadlab/zampa is not here (docs/COMMANDS.md, import_cad.py --all)")
         for dest in ("uno", "due"):
             with contextlib.redirect_stdout(io.StringIO()):
-                simplify_cad.main([str(src), "--dest", str(self.dir / dest)])
-        for f in ("zampa.glb", "zampa.cinematica.txt"):
+                simplify_cad.main([str(src), "--dest", str(self.dir / dest), "--levels"])
+        for f in sorted(f.name for f in (self.dir / "uno/zampa").iterdir() if f.name != simplify_cad.REPORT):
             self.assertEqual((self.dir / "uno/zampa" / f).read_bytes(), (self.dir / "due/zampa" / f).read_bytes())
 
     def test_it_never_writes_into_a_source_or_the_game_data(self):
@@ -314,8 +315,11 @@ class ShellTool(unittest.TestCase):
         fixture_pair(self.dir)
         for f in (f"sources/{FIXTURE}/{FIXTURE}.glb", *(f"{k}/{FIXTURE}/{n}" for k in ("sources", "light") for n in (f"{FIXTURE}.cinematica.txt", "model.json"))):
             self.assertEqual((FIXTURES / f).read_bytes(), (self.dir / f).read_bytes(), f)
-        old, new = ([(p.material, p.path) for p in cad_files.read_glb(d / f"light/{FIXTURE}/{FIXTURE}.glb")] for d in (FIXTURES, self.dir))
-        self.assertEqual(old, new)  # not its bytes: they follow the versions of the libraries
+        rows = lambda d: [l.split("\t")[:3] for l in (d / f"light/{FIXTURE}/{FIXTURE}.livelli.txt").read_text(encoding="utf-8").split("\n") if l and not l.startswith("#")]
+        self.assertEqual(rows(FIXTURES), rows(self.dir))  # levels, files and what each holds still; the numbers follow the libraries
+        for f in (f"{FIXTURE}.glb", *(r[2] for r in rows(self.dir)[1:] if r[2].endswith(".glb"))):
+            old, new = ([(p.material, p.path) for p in cad_files.read_glb(d / f"light/{FIXTURE}/{f}")] for d in (FIXTURES, self.dir))
+            self.assertEqual(old, new, f)  # not its bytes: they follow the versions of the libraries
 
     def test_an_effect_on_a_belt_pad_keeps_its_effect_and_its_pad(self):
         new, sheet, _ = self.light([self.HULL, ("ferro", "p0", box((0, 0, -1), (1, 1, -.5))), ("ferro", "getto", box((0, 0, -1.5), (1, 1, -1)))],
@@ -463,6 +467,92 @@ class ShellTool(unittest.TestCase):
             with self.assertRaises(simplify_cad.import_cad.Refused) as e:
                 cad_files.check(ok | bad, pieces, sheet, "m")
             self.assertIn(said, str(e.exception))
+
+
+class Levels(unittest.TestCase):
+    """--levels on a round hull with a team cap, a long turning arm, a flap that hardly moves, and the fixture's belt."""
+
+    HINGE = "giunto\t{}\t{}\trotazione\t{}\t{}\t0\t{}\t{}"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory(prefix="rts-levels-")
+        cls.addClassCleanup(cls.tmp.cleanup)
+        cls.dir = Path(cls.tmp.name)
+        ball = lambda at, r: cs.arrays(m3.Manifold.sphere(r, 64).translate(at))[:2]
+        pieces = [("ferro", "scafo", ball((0, 0, 3), 2)), ("ferro", "fianco", ball((2.5, 0, 3), 1.2)), ("ferro", "stemma", ball((0, 0, 5), .6)),
+                  ("rame", "braccio", rod((0, 0, 0), 4, .5)), ("rame", "braccio/punta", ball((0, 0, 4.2), .45)), ("ferro", "aletta", box((-2.3, -.2, 2.9), (-1.9, .2, 3.1))),
+                  *(("gomma", f"nastro/pattino_{k}", box((k - 1.5, -.4, 0), (k - .6, .4, .3))) for k in range(3))]
+        sheet = [cls.HINGE.format("braccio", "-", "0 0 0", "0 1 0", -90, 90), cls.HINGE.format("aletta", "-", "-1900 0 3000", "0 1 0", -2, 2), BELT,
+                 *(f"pattino\tnastro\t{6 + k}\t{1000 * k}.0\t0\t0\t3.14" for k in range(3)), "pezzo\t3\tbraccio", "pezzo\t4\tbraccio", "pezzo\t5\taletta"]
+        man = {"format": 1, "name": "prova", "materials": {"ferro": "hull", "rame": "hull", "gomma": "black"}, "team": ["stemma"]}
+        src = cls.dir / "prova"
+        src.mkdir()
+        written = []
+        for material, path, (V, F) in pieces:
+            a, b, c = cs.split_corners(V, F, cs.corner_normals((V, F), V, F))
+            written.append((material, path, a, b, c, None))
+        cad_files.write_glb(src / "prova.glb", "prova", written)
+        (src / "prova.cinematica.txt").write_text("\n".join(["# prova", *sheet, ""]), encoding="utf-8")
+        (src / "model.json").write_text(json.dumps(man), encoding="utf-8")
+        for dest in ("uno", "due"):
+            with contextlib.redirect_stdout(io.StringIO()):
+                simplify_cad.main([str(src), "--dest", str(cls.dir / dest), "--levels"])
+        cls.out = cls.dir / "uno/prova"
+        lines = [l.split("\t") for l in (cls.out / "prova.livelli.txt").read_text(encoding="utf-8").split("\n") if l and not l.startswith("#")]
+        cls.rows = [l[1:] for l in lines if l[0] == "livello"]
+        cls.frozen = {int(r[0]): {l[2] for l in lines if l[0] == "fermo" and l[1] == r[0]} for r in cls.rows}
+        cls.pieces = [cad_files.read_glb(cls.out / r[1]) for r in cls.rows]
+
+    def test_the_table_is_of_the_files_written(self):
+        self.assertGreaterEqual(len(self.rows), 3)
+        self.assertEqual([str(n) for n in range(1, len(self.rows) + 1)], [r[0] for r in self.rows])
+        self.assertEqual(["prova.glb", *(f"prova.lod{n}.glb" for n in range(2, len(self.rows) + 1))], [r[1] for r in self.rows])
+        self.assertEqual([int(r[2]) for r in self.rows], [sum(len(p.F) for p in ps) for ps in self.pieces])
+
+    def test_triangles_fall_and_errors_grow(self):
+        triangles, errors, edges = ([float(r[i]) for r in self.rows] for i in (2, 4, 5))
+        for a, b in zip(triangles, triangles[1:]):
+            self.assertLessEqual(b, cad_levels.FEWER * a)
+        self.assertEqual((sorted(errors), sorted(edges)), (errors, edges))
+        self.assertGreater(errors[1], errors[0])
+
+    def test_materials_and_the_team_stay_on_every_level(self):
+        for ps in self.pieces:
+            self.assertEqual({"ferro", "rame", "gomma"}, {p.material for p in ps})
+            self.assertTrue(any(p.path.endswith("_squadra") for p in ps))
+
+    def test_only_what_hardly_moves_is_held_still(self):
+        L = 7.4  # about: the longest side
+        self.assertEqual(set(), self.frozen[1])
+        for n, row in enumerate(self.rows[1:], 2):
+            paths = {p.path for p in self.pieces[n - 1]}
+            self.assertNotIn("braccio", self.frozen[n])  # its tip goes 6 m
+            self.assertTrue(any(p.startswith("braccio/") for p in paths), paths)
+            if "aletta" in self.frozen[n]:  # it moves 14 mm
+                self.assertGreaterEqual(float(row[4]), 14)
+                self.assertFalse(any(p.startswith("aletta/") for p in paths), paths)
+            if "nastro" not in self.frozen[n]:
+                self.assertEqual({f"nastro/pattino_{k}" for k in range(3)}, {p.rsplit("/", 1)[0] for p in paths if p.startswith("nastro/")})
+            else:  # a pad is 1 m from the next: held only when the error says as much
+                self.assertGreaterEqual(float(row[4]), 1000)
+                self.assertFalse(any(p.startswith("nastro/") for p in paths), paths)
+        self.assertIn("aletta", self.frozen[len(self.rows)])
+        self.assertLess(float(self.rows[1][4]), .25 * 1000 * L)
+
+    def test_every_level_stands_where_level_1_does(self):
+        def span(ps):
+            V = np.concatenate([p.V for p in ps])
+            return V.min(0), V.max(0)
+        first = span(self.pieces[0])
+        for row, ps in zip(self.rows[1:], self.pieces[1:]):
+            np.testing.assert_allclose(span(ps), first, atol=float(row[4]) / 1000 + 1e-4)
+
+    def test_same_input_same_bytes(self):
+        names = sorted(f.name for f in self.out.iterdir() if f.name != simplify_cad.REPORT)
+        self.assertIn("prova.livelli.txt", names)
+        for f in names:
+            self.assertEqual((self.out / f).read_bytes(), (self.dir / "due/prova" / f).read_bytes(), f)
 
 
 if __name__ == "__main__":
