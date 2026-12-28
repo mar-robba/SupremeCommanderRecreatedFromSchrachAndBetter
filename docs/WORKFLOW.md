@@ -62,6 +62,7 @@ These are the owner's instructions so far. They are binding. Add new ones here, 
 | 2026-12-24 | **Orchestrator and agents on Sonnet at medium effort** ("sia l'orchestratore che i sottoagenti ora dovranno essere sonnet a medio sforzo quindi sotituisci la regola precedente"): it replaces the models and efforts of 2026-11-10 and 2026-11-12, for every orchestrator of the project and for every agent, sub-agent and review agent. How: "Lifecycle of a wave" step 3. |
 | 2026-12-24 | **No AI development; another, simple testing system in its place** ("lo sviluppo dell'ai verrà ignorato: non cancellarla dal piano semplicemente segna che non deve essere fatta. in più devi compensare con un altro sistema di testing (non deve essere troppo complicato )"): A9-A13 stay in the plan marked ⛔ and nobody starts them; the AI of today and its matches in the gate stay as they are. The testing system, chosen by the orchestrator, is module A14, the roster check: every unit built, moving, shooting and dying without AI, then one battle with all of them (ROADMAP2 section 3, [track A](roadmap2/track-A-ai-tests.md)). |
 | 2026-12-27 | **No full second review** ("Se la revisione trova difetti seri: si verificano solo quelle correzioni, senza rileggere tutto. impostala come regola"): one review for each module; when it finds serious defects, only their repairs are verified, the branch is not reviewed again as a whole. The rule: "Lifecycle of a wave" step 6. |
+| 2026-12-28 | **Up to 4 agents at a time for track C's orchestrator** ("spowna fino a quattro agenti contemporaneamente se ti servono"): one a worktree, sub-agents and review agents counted. The other orchestrators stay at 2. Heavy test runs share one lock and only one gate runs at a time: the machine has 14 GB. |
 
 ## Waves
 
@@ -106,7 +107,7 @@ state: ROADMAP "NEXT STEPS".
      determinism, saves or threads is left open;
    - an agent whose check fails for a cause that is not obvious stops and reports; a fresh agent takes over with the diagnosis so far in its prompt. When the second one
      stops at the same point, the orchestrator tells the owner what is stuck and asks, for that piece only, whether a stronger model may try.
-   At most 2 agents run at a time for each orchestrator (5 for track R until the restart point), sub-agents counted; other sessions' agents do not count (owner,
+   At most 2 agents run at a time for each orchestrator (5 for track R until the restart point, 4 for track C since 2026-12-28), sub-agents counted; other sessions' agents do not count (owner,
    2026-12-22; what they share: "Usage limits"). One agent per module with `isolation: "worktree"`: it gets its own
    branch and folder under `.claude/worktrees/`. The worktree may be created from `origin/main`, which is stale,
    so the agent's first step is `git merge main` (the local branch).
