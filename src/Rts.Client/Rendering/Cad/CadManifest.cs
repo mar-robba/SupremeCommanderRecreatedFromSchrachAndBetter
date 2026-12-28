@@ -59,6 +59,15 @@ public sealed record CadDriver(CadDriverKind Kind, int Weapon = -1, int Barrel =
 /// <summary><c>A</c> or <c>A | B</c>: A while A is active, else B.</summary>
 public sealed record CadDriverRule(CadDriver Primary, CadDriver? Fallback);
 
+/// <summary>(Track C, G3) Optional explicit locomotion roles in <c>model.json</c> (<c>locomotion</c>): ordered leg chains
+/// (root → distal, 3..5 joints each) and spine joints (<c>yaw</c> or <c>pitch</c>). When absent, <see cref="CadLocomotion"/>
+/// infers them via <see cref="CadRecognize"/>.</summary>
+public sealed class CadLocomotionManifest
+{
+    public string[][] Legs = [];
+    public List<(string Joint, CadJointRole Role)> Spine = new();
+}
+
 /// <summary>
 /// (Track C, C1) <c>model.json</c>, the hand-written manifest beside a CAD asset (rendering.md "CAD models"): how the
 /// game draws and drives what the CAD files do not say (palette, team colour, virtual joints, markers, drivers,
@@ -101,6 +110,8 @@ public sealed class CadManifest
     public List<(string Joint, CadDriverRule Rule)> Drivers = new();
     public List<(string Effect, string Glob)> Effects = new();
     public List<(string Event, string Clip)> Clips = new();
+    /// <summary>(G3) Optional explicit leg chains and spine joints; null = infer via <see cref="CadRecognize"/> at load.</summary>
+    public CadLocomotionManifest? Locomotion;
 
     /// <summary>(G1) The palette entry of each library slot, in the slots' order: what a model without <c>model.json</c> is drawn with
     /// (the tank's hand-written choice); a material outside the library gets <see cref="NeutralPalette"/>.</summary>
@@ -141,7 +152,7 @@ public sealed class CadManifest
             if (r.ValueKind != JsonValueKind.Object) throw new CadFormatException(file, "JSON", "the manifest is not a JSON object");
             var m = new CadManifest { File = file };
             Obj(r, file, "manifest"); // a key twice at the top is refused like anywhere else
-            Keys(r, file, "", ["format", "name", "fitBox", "fallbackShape", "standIn", "materials", "team", "virtualJoints", "markers", "drivers", "effects", "clips"]);
+            Keys(r, file, "", ["format", "name", "fitBox", "fallbackShape", "standIn", "materials", "team", "virtualJoints", "markers", "drivers", "effects", "clips", "locomotion"]);
             if (!r.TryGetProperty("format", out var fe) || fe.ValueKind != JsonValueKind.Number || !fe.TryGetInt32(out m.Format) || m.Format != FormatVersion)
                 throw new CadFormatException(file, "format", $"\"format\": {FormatVersion} expected");
             m.Name = Str(r, "name", file, "name", required: true);
@@ -197,6 +208,40 @@ public sealed class CadManifest
                     if (!ClipEvents.Contains(p.Name)) throw new CadFormatException(file, "clips." + p.Name, $"unknown clip event ({string.Join(", ", ClipEvents)})");
                     m.Clips.Add((p.Name, AsStr(p.Value, file, "clips." + p.Name)));
                 }
+            if (r.TryGetProperty("locomotion", out var loc))
+            {
+                Obj(loc, file, "locomotion");
+                Keys(loc, file, "locomotion.", ["legs", "spine"]);
+                var lm = new CadLocomotionManifest();
+                if (loc.TryGetProperty("legs", out var legsEl))
+                {
+                    if (legsEl.ValueKind != JsonValueKind.Array) throw new CadFormatException(file, "locomotion.legs", "an array of joint-name arrays expected");
+                    var chains = new List<string[]>();
+                    int li = 0;
+                    foreach (var chainEl in legsEl.EnumerateArray())
+                    {
+                        string where = $"locomotion.legs[{li++}]";
+                        var chain = Strs(chainEl, file, where);
+                        if (chain.Length < 3 || chain.Length > 5) throw new CadFormatException(file, where, $"a leg chain needs 3..5 joints, got {chain.Length}");
+                        if (chain.Any(string.IsNullOrEmpty)) throw new CadFormatException(file, where, "empty joint name");
+                        chains.Add(chain);
+                    }
+                    lm.Legs = chains.ToArray();
+                }
+                if (loc.TryGetProperty("spine", out var spineEl))
+                    foreach (var p in Obj(spineEl, file, "locomotion.spine"))
+                    {
+                        string roleStr = AsStr(p.Value, file, "locomotion.spine." + p.Name);
+                        var role = roleStr switch
+                        {
+                            "yaw" => CadJointRole.SpineYaw,
+                            "pitch" => CadJointRole.SpinePitch,
+                            _ => throw new CadFormatException(file, "locomotion.spine." + p.Name, $"'{roleStr}': yaw or pitch expected"),
+                        };
+                        lm.Spine.Add((p.Name, role));
+                    }
+                m.Locomotion = lm;
+            }
             return m;
         }
     }
@@ -264,6 +309,29 @@ public sealed class CadManifest
         }
         foreach (var (e, c) in Clips)
             if (sheet.Clip(c) == null) throw new CadFormatException(File, "clips." + e, $"unknown clip '{c}'");
+        if (Locomotion != null)
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < Locomotion.Legs.Length; i++)
+            {
+                var chain = Locomotion.Legs[i];
+                string where = $"locomotion.legs[{i}]";
+                for (int k = 0; k < chain.Length; k++)
+                {
+                    string jn = chain[k];
+                    if (!parentOf.ContainsKey(jn)) throw new CadFormatException(File, where, $"unknown joint '{jn}'");
+                    if (!seen.Add(jn)) throw new CadFormatException(File, where, $"joint '{jn}' appears more than once in locomotion");
+                    if (k > 0 && !Descends(jn, chain[k - 1]))
+                        throw new CadFormatException(File, where, $"joint '{jn}' does not descend from '{chain[k - 1]}'");
+                }
+            }
+            foreach (var (jn, _) in Locomotion.Spine)
+            {
+                string where = "locomotion.spine." + jn;
+                if (!parentOf.ContainsKey(jn)) throw new CadFormatException(File, where, "unknown joint");
+                if (!seen.Add(jn)) throw new CadFormatException(File, where, $"joint '{jn}' appears more than once in locomotion");
+            }
+        }
     }
 
     /// <summary>Indices of the pieces a glob matches; refused when it matches none.</summary>

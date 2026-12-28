@@ -65,6 +65,8 @@ public sealed unsafe partial class UnitRenderer
     /// <summary>(C3) The joint values of the CAD units on screen; the sandbox asks it for clips.</summary>
     public readonly CadAnimator CadAnim = new();
 
+    private Func<float, float, float>? _cadGround;
+
     /// <summary>(C4) The thrusters of the CAD units drawn this frame, for the effects.</summary>
     public readonly List<CadJet> CadJets = new();
 
@@ -123,6 +125,8 @@ public sealed unsafe partial class UnitRenderer
         }
         ref var v = ref _rigCur!.Units[_rigK];
         var signals = GameSignals.Of(_rigPrev, _rigCur, _rigK, _rigTick, _db, m, LastShot); // (G1)
+        // (G3) a land unit's feet and spine follow the terrain; any other stands on the flat of its own height
+        CadAnim.Ground = model.Kind == PoseKind.Ground ? _cadGround ??= _terrain == null ? null : _terrain.GetHeight : null;
         var state = CadAnim.Animate(j.Pose, v.Index, v.Gen, signals, j.World);
         RecordCadMuzzles(j, v.Index, v.Gen, m); // (C4) UnitRenderer.Muzzle.cs
         j.Jets.Record(j.World, signals, CadJets); // (C4) EffectsRenderer.Cad.cs

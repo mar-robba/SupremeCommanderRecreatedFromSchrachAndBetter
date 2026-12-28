@@ -205,13 +205,20 @@ public static partial class CadRecognize
         public string? Note;
     }
 
-    /// <summary>Analyzes <paramref name="name"/>'s glb and kinematic sheet and returns a verified draft manifest and report.</summary>
-    public static CadRecognitionResult Analyze(string name, GlbModel glb, KinematicSheet sheet, string fallbackShape = "tank")
+    /// <summary>(Track C, G3) Lightweight classification of all sheet joints (no draft JSON or manifest validation),
+    /// returning each joint's name, recognized role and confidence score in sheet order.</summary>
+    public static (string Joint, CadJointRole Role, float Score)[] ClassifyRoles(GlbModel glb, KinematicSheet sheet)
     {
         var pieces = BuildPieceFacts(glb);
         var facts = BuildJointFacts(sheet, pieces);
-        var notes = new List<string>();
+        ClassifyAll(facts, sheet);
+        var outArr = new (string, CadJointRole, float)[facts.Length];
+        for (int i = 0; i < facts.Length; i++) outArr[i] = (facts[i].Joint.Name, facts[i].Role, facts[i].Score);
+        return outArr;
+    }
 
+    private static void ClassifyAll(JointFacts[] facts, KinematicSheet sheet)
+    {
         ClassifyPrismatic(facts);
         ClassifyWheelsAndBelts(facts, sheet);
         ClassifyBarrelSpins(facts);
@@ -221,6 +228,16 @@ public static partial class CadRecognize
         ClassifyWeaponAndUtilityMounts(facts);
         ClassifyGimbals(facts);
         ClassifyRemainingMounts(facts);
+    }
+
+    /// <summary>Analyzes <paramref name="name"/>'s glb and kinematic sheet and returns a verified draft manifest and report.</summary>
+    public static CadRecognitionResult Analyze(string name, GlbModel glb, KinematicSheet sheet, string fallbackShape = "tank")
+    {
+        var pieces = BuildPieceFacts(glb);
+        var facts = BuildJointFacts(sheet, pieces);
+        var notes = new List<string>();
+
+        ClassifyAll(facts, sheet);
 
         // Assign weapon slots and draft drivers, virtual joints and markers.
         var manifest = CadManifest.Default(name, glb, sheet, out var unknownMats);
@@ -496,6 +513,9 @@ public static partial class CadRecognize
         // Add deferred notes for recognized G3/G4 families.
         AddDeferredNotes(facts, sheet, notes);
 
+        // (G3) Draft locomotion section when legs or spine are recognized with sufficient confidence.
+        manifest.Locomotion = BuildDraftLocomotion(facts, sheet);
+
         // Validate drafted manifest strictly through the real loader contract!
         string draftJson = SerializeManifest(manifest);
         var reparsed = CadManifest.Parse(draftJson, name + ".draft.model.json");
@@ -682,9 +702,66 @@ public static partial class CadRecognize
                 foreach (var (e, c) in m.Clips) w.WriteString(e, c);
                 w.WriteEndObject();
             }
+            if (m.Locomotion != null)
+            {
+                w.WriteStartObject("locomotion");
+                if (m.Locomotion.Legs.Length > 0)
+                {
+                    w.WriteStartArray("legs");
+                    foreach (var chain in m.Locomotion.Legs)
+                    {
+                        w.WriteStartArray();
+                        foreach (var jn in chain) w.WriteStringValue(jn);
+                        w.WriteEndArray();
+                    }
+                    w.WriteEndArray();
+                }
+                if (m.Locomotion.Spine.Count > 0)
+                {
+                    w.WriteStartObject("spine");
+                    foreach (var (jn, role) in m.Locomotion.Spine)
+                        w.WriteString(jn, role == CadJointRole.SpineYaw ? "yaw" : "pitch");
+                    w.WriteEndObject();
+                }
+                w.WriteEndObject();
+            }
             w.WriteEndObject();
         }
         return Encoding.UTF8.GetString(ms.ToArray());
+    }
+
+    private static CadLocomotionManifest? BuildDraftLocomotion(JointFacts[] facts, KinematicSheet sheet)
+    {
+        bool IsLegRole(CadJointRole r) => r is CadJointRole.LegCoxa or CadJointRole.LegFemur or CadJointRole.LegKnee or CadJointRole.LegAnkle;
+        var legChains = new List<string[]>();
+        var visited = new HashSet<int>();
+        for (int i = 0; i < facts.Length; i++)
+        {
+            var f = facts[i];
+            if (visited.Contains(i) || !IsLegRole(f.Role) || f.Score < CadLocomotionRig.MinConfidence) continue;
+            if (f.Joint.ParentIndex >= 0 && IsLegRole(facts[f.Joint.ParentIndex].Role)) continue;
+            var chain = new List<string>();
+            int cur = i;
+            bool ok = true;
+            while (cur >= 0 && IsLegRole(facts[cur].Role))
+            {
+                if (facts[cur].Score < CadLocomotionRig.MinConfidence) { ok = false; break; }
+                visited.Add(cur);
+                chain.Add(facts[cur].Joint.Name);
+                int next = facts[cur].Children.FirstOrDefault(c => IsLegRole(facts[c].Role), -1);
+                cur = next;
+            }
+            if (ok && chain.Count >= 3 && chain.Count <= 5) legChains.Add(chain.ToArray());
+        }
+        var spine = new List<(string, CadJointRole)>();
+        for (int i = 0; i < facts.Length; i++)
+        {
+            var f = facts[i];
+            if (f.Role is CadJointRole.SpineYaw or CadJointRole.SpinePitch && f.Score >= CadLocomotionRig.MinConfidence)
+                spine.Add((f.Joint.Name, f.Role));
+        }
+        if (legChains.Count == 0 && spine.Count == 0) return null;
+        return new CadLocomotionManifest { Legs = legChains.ToArray(), Spine = spine };
     }
 
     private static CadConfidence Band(float score) =>

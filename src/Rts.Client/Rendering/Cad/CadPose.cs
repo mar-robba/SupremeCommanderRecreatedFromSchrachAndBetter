@@ -19,6 +19,8 @@ public sealed class CadPose
     public readonly Vector3[] Pivots, Axes;
     /// <summary>(C4) The manifest's drivers, by node.</summary>
     public readonly CadDrivers Drivers;
+    /// <summary>(G3) Automatic leg gait and spine rig, built once per (asset, scale); null when the model has no legs or spine.</summary>
+    public readonly CadLocomotionRig? Locomotion;
 
     /// <summary>(G1b) The root node's matrix: the game's lift off the ground (<see cref="CadAsset.LiftM"/>), nothing on the stage.</summary>
     public Matrix4x4 Root = Matrix4x4.Identity;
@@ -30,6 +32,7 @@ public sealed class CadPose
         Pivots = a.Nodes.Select(n => CadFrame.PointMm(n.PivotMm, scale)).ToArray();
         Axes = a.Nodes.Select(n => n.IsRoot ? Vector3.UnitY : CadFrame.Axis(n.Axis)).ToArray();
         Drivers = new CadDrivers(a, Axes);
+        Locomotion = CadLocomotionRig.Build(a, this);
     }
 
     /// <summary>Whether the joint turns all round: a rotation whose limits span 360° wraps instead of stopping.</summary>

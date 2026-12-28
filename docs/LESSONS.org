@@ -1334,3 +1334,9 @@ taratura dell'IA in [[file:AI_TUNING.md][AI_TUNING.md]]. Per situazione:
 - Soluzione: cartelle spostate sul disco, le due righe ripetute sullo stesso commit, verdi. Lezione: un processo di test che muore senza un test fallito si cerca prima in
   ~journalctl --since ORA | grep earlyoom~, poi nel codice; prima del gate si guardano ~free -m~ e ~df -h /tmp~ (le due suite insieme arrivano a circa 4 GB); i file grossi
   degli agenti stanno sotto ~.claude/~ del loro albero, mai in ~/tmp~.
+* 2026-12-28
+** Un attributo di assembly in un file collegato
+- Errore: (gate più veloce) la suite del client girava in serie da 72db8a51: ~[assembly: CollectionBehavior(DisableTestParallelization = true)]~ stava in
+  ~Rts.Gpu.Tests/CpuDevice.cs~, che i test del client compilano come file collegato. Nessun test rosso, solo minuti: nel trx non c'erano mai due test lunghi insieme.
+- Soluzione: l'attributo in un file non collegato (~Rts.Gpu.Tests/OneAtATime.cs~). Lezione: gli attributi di assembly stanno in un file proprio, mai collegato; che una suite
+  giri in parallelo si vede dai tempi sovrapposti del trx, non dalla configurazione.

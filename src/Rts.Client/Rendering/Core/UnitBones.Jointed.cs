@@ -22,6 +22,7 @@ public sealed partial class UnitBones
     readonly List<CadJet> _jets = [];
 
     public JointedModels Joints { get; } = new(pool);
+    Func<float, float, float>? _ground;
 
     /// <summary>The joint values of the units on screen; the sandbox asks it for clips.</summary>
     public CadAnimator Animator { get; } = new();
@@ -70,6 +71,7 @@ public sealed partial class UnitBones
         Matrix4x4 stands = Matrix4x4.CreateScale(row.Scale) * Matrix4x4.CreateFromQuaternion(row.Rotation) * Matrix4x4.CreateTranslation(row.Position);
         CadMesh mesh = model.Mesh;
         var signals = GameSignals.Of(_before, _now, k, _before == null ? _now.Tick : _before.Tick + _part, pool.Blueprints, stands, LastShot);
+        Animator.Ground = (PoseKind)pool[model.Number].Kind == PoseKind.Ground ? _ground ??= terrain == null ? null : terrain.GetHeight : null; // (G3) feet and spine
         CadUnitState state = Animator.Animate(mesh.Pose, slot, gen, signals, mesh.World);
         mesh.Muzzles.Record(mesh.World, stands, _tips);
         mesh.Jets.Record(mesh.World, signals, _jets);

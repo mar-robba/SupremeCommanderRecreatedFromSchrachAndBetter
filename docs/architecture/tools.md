@@ -205,10 +205,24 @@ Details and the exceptions list: [docs/balance/README.md](../balance/README.md);
 | Folder | What | Docs |
 |---|---|---|
 | `tools/arch/` | the architecture docs gate (`arch.py check / sync / where / review`) | ARCHITECTURE "Keeping these docs true", DEV_GUIDE "Architecture docs gate" |
-| `tools/git-hooks/` | the commit-msg hook of that gate | DEV_GUIDE "Architecture docs gate" |
+| `tools/git-hooks/` | the commit-msg hook of that gate and of the gate receipts; pre-push and post-merge of the receipts ("Test tiers" below) | DEV_GUIDE "Architecture docs gate" |
 | `tools/ai-lab/` | config sweeps over `aimatrix`, status-line averages of its logs | AI_TUNING, DEV_GUIDE |
 | `tools/maps/` | the map pack list for `mapexport --pack` | [map.md](map.md) "Map files" |
 | `tools/voice/` | the announcer line generator | [audio.md](audio.md), DEV_GUIDE "Voice announcer" |
 | `tools/package/` | the release packager | DEV_GUIDE "Packaging" |
 | `tools/test/` | `rebless.py` (A6, "Replay corpus" above); the test tiers: `check.py fast / merge / nightly` (one command per tier over the suites and the bench modes above, a 20-30 line summary, deltas vs `docs/test-runs/last.txt`), `reference.txt` (the reference hashes it compares), `test_check.py` (unittest of its pure parts, run by the sim suite's `CheckPyTests`), `test_lessons_index.py` (keeps `docs/LESSONS_INDEX.md` complete (every lesson of LESSONS.org once, by its exact title)) | DEV_GUIDE "Tests", WORKFLOW "Lifecycle of a wave" step 6 |
 | `tools/agents/` | agent helpers (dotnet wrapper, context meter, `merge-check.sh` = a wrapper of `check.py merge`) | AGENT_RULES, WORKFLOW |
+
+## Test tiers (`tools/test/check.py`, `receipt.py`)
+Commands, lines and times: DEV_GUIDE "Tests". What holds across the files:
+
+- **Selection** (`merge` only): `PATH_PARTS` gives each path a part, `LINE_PARTS` the parts that can change each line's
+  result; a path without a part runs everything. A test that opens files its project is not built from must be listed in
+  `SOURCE_CHECKS` or covered by its suite's parts; `test_check.py` checks the table against the projects and the tests.
+- **Client tests**: two lines, `Category!=picture` and `Category=picture`, together the whole suite (checked by
+  `test_check.py`). Their classes run side by side; only the collection `HotkeyTable` runs alone. A
+  `DisableTestParallelization` assembly attribute belongs in `tests/Rts.Gpu.Tests/OneAtATime.cs`, never in a file that
+  is linked into another project.
+- **Receipt**: `<git common dir>/rts-green/<tree>`, text lines `full=0|1`, `fork=<commit the selection started from,
+  empty when full>`, `when=`, `info=`. Written and removed by check.py, read by the hooks
+  (`receipt.py hook commit-msg|pre-push|post-merge`). The rules are in the header of `receipt.py`.
