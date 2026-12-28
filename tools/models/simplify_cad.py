@@ -30,6 +30,7 @@ except ImportError as e:
     sys.exit(f"simplify_cad.py needs {e.name}: python3 -m venv tools/models/.venv && tools/models/.venv/bin/pip install -r "
              "tools/models/requirements.txt, then run it with tools/models/.venv/bin/python")
 import cad_files
+import cad_levels
 import cad_shell as cs
 import import_cad
 
@@ -77,7 +78,7 @@ def same_part(a, b, man):
     return R if all(np.abs(R @ p.local - q.local).max() < 1e-6 * size for p, q in zip(a.pieces, b.pieces)) else None
 
 
-def simplify(folder, dest, share, detail):
+def simplify(folder, dest, share, detail, levels=False):
     """One model; raises import_cad.Refused, and then nothing at the destination has changed."""
     t0, name, rng = time.time(), folder.name, np.random.default_rng(1)
     glb, sheet_path = folder / f"{name}.glb", folder / f"{name}.cinematica.txt"
@@ -270,6 +271,11 @@ def simplify(folder, dest, share, detail):
             (new / "model.json").write_text(text, encoding="utf-8")
             cad_files.check(json.loads(text), [p[:3] for p in in_glb], in_sheet, "the light model.json")
         clock = f"  time {time.time() - t0:.1f} s (read {t1 - t0:.1f}, shells {t2 - t1:.1f}), peak memory {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1048576:.2f} GB"
+        if levels:
+            lines += cad_levels.write(new, name, parts, sheet, man, kinds, L, worst[0])
+            for f in sorted(new.glob(f"{name}.lod*.glb")):
+                import_cad.read_glb(f)  # the game's refusals, on every level
+            clock = f"  time {time.time() - t0:.1f} s (read {t1 - t0:.1f}, shells {t2 - t1:.1f}), peak memory {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1048576:.2f} GB"
         head = [f"# simplify_cad.py, source {folder}", f"source_sha256\t{import_cad.sha256(glb)}"]
         head += [f"wrote\t{f.name}\t{import_cad.sha256(f)}" for f in sorted(new.iterdir())]
         (new / REPORT).write_text("\n".join([*head, *lines, *listed, clock]) + "\n", encoding="utf-8")
@@ -326,6 +332,7 @@ def main(argv):
     a.add_argument("--dest", type=Path, default=ROOT / "cadlight", help="one folder per model is made here (default: cadlight/, not in git)")
     a.add_argument("--tolerance", type=float, default=0.1, help="%% of the model's longest side (default 0.1)")
     a.add_argument("--detail", type=float, default=1.0, help="solids smaller than this %% of the longest side go (default 1)")
+    a.add_argument("--levels", action="store_true", help="also the lighter levels of detail and their table (S3)")
     a = a.parse_args(argv)
     if not 0 < a.tolerance <= 5 or not 0 <= a.detail <= 20:
         sys.exit("simplify_cad.py: --tolerance 0..5, --detail 0..20 (% of the longest side)")
@@ -342,13 +349,13 @@ def main(argv):
             sys.exit(f"simplify_cad.py: {out} is not replaced: {why}; choose another --dest or move it away")
     if len(folders) == 1:
         try:
-            simplify(folders[0], a.dest.resolve(), a.tolerance, a.detail)
+            simplify(folders[0], a.dest.resolve(), a.tolerance, a.detail, a.levels)
         except import_cad.Refused as e:
             sys.exit(f"simplify_cad.py: {folders[0].name} not written: {e}")
         return 0
     failed = 0  # one process per model: its memory goes back before the next
     for f in folders:
-        failed += subprocess.run([sys.executable, "-I", __file__, str(f), "--dest", str(a.dest), "--tolerance", str(a.tolerance), "--detail", str(a.detail)]).returncode != 0
+        failed += subprocess.run([sys.executable, "-I", __file__, str(f), "--dest", str(a.dest), "--tolerance", str(a.tolerance), "--detail", str(a.detail), *(["--levels"] if a.levels else [])]).returncode != 0
     return 1 if failed else 0
 
 
