@@ -90,14 +90,60 @@ public static class CadTestUnits
     {
         var (min, max) = asset.Glb.BoundsCad();
         var (fmin, fmax) = asset.FitBoundsCad();
-        var weapons = asset.Manifest.Markers.Keys.Where(k => k < UnitStore.MaxWeapons).Select(k => CadMarkers.OfWeapon(asset, k)).ToArray();
+        var keys = asset.Manifest.Markers.Keys.Where(k => k < UnitStore.MaxWeapons).ToArray();
+        var weapons = keys.Select(k => CadMarkers.OfWeapon(asset, k)).ToArray();
+        var arcs = (keys.Length > 0 ? keys : [0]).Select((k, i) => YawArc(asset, k, i < weapons.Length ? weapons[i].Select(m => m.Node) : [])).ToArray();
         return Make(asset.Name, min, max, fmin, fmax, dir, weapons.Select(w => w.SelectMany(m => m.PointsMm).ToArray()).ToArray(),
-            asset.Manifest.Drivers.Count > 0, asset.Manifest.Effects.Any(e => e.Effect == "thrusters"));
+            asset.Manifest.Drivers.Count > 0, asset.Manifest.Effects.Any(e => e.Effect == "thrusters"), arcs);
+    }
+
+    /// <summary>(G6) How far the joints of the model turn weapon <paramref name="weapon"/> from the hull's nose, in the simulation's
+    /// degrees (positive = to the right); null = no joint turns it, only the hull can. Per barrel (<paramref name="barrels"/> = the
+    /// nodes of its muzzles) the limits of the <c>weapon:k:yaw</c> joints on the way to the hull add up; the weapon has what all
+    /// its barrels reach. −180..180 = all round. A weapon without a muzzle is taken at its deepest aiming joint.</summary>
+    public static (float Min, float Max)? YawArc(CadAsset a, int weapon, IEnumerable<int> barrels)
+    {
+        bool Drives(int n, CadDriverKind kind)
+        {
+            foreach (var (joint, r) in a.Manifest.Drivers)
+                if (joint == a.Nodes[n].Name)
+                    return (r.Primary.Kind == kind && r.Primary.Weapon == weapon) || (r.Fallback?.Kind == kind && r.Fallback.Weapon == weapon);
+            return false;
+        }
+        int Depth(int n) => n < 0 ? 0 : 1 + Depth(a.Nodes[n].Parent);
+
+        var ends = barrels.Distinct().ToList();
+        if (ends.Count == 0)
+            ends = Enumerable.Range(0, a.Nodes.Length).Where(n => Drives(n, CadDriverKind.WeaponYaw) || Drives(n, CadDriverKind.WeaponPitch))
+                .OrderByDescending(Depth).Take(1).ToList();
+        float min = -180, max = 180;
+        bool any = ends.Count > 0;
+        foreach (int end in ends)
+        {
+            float lo = 0, hi = 0;
+            bool turns = false;
+            for (int n = end; n >= 0; n = a.Nodes[n].Parent)
+            {
+                if (!Drives(n, CadDriverKind.WeaponYaw)) continue;
+                var node = a.Nodes[n];
+                bool leftwards = node.Axis.Z > 0; // a positive turn about CAD up goes left, one of the simulation right
+                lo += leftwards ? -node.Max : node.Min;
+                hi += leftwards ? -node.Min : node.Max;
+                turns = true;
+            }
+            any &= turns;
+            if (hi - lo >= 360) continue;
+            min = MathF.Max(min, lo);
+            max = MathF.Min(max, hi);
+        }
+        return any && min <= max ? (min, max) : null;
     }
 
     /// <summary>The same from the numbers alone: the box of the whole model and its fit box (CAD frame, metres), the muzzles
-    /// per weapon (CAD mm; empty = one weapon, its muzzle at the front of the box, 60 % up).</summary>
-    public static UnitBlueprint Make(string name, Vector3 min, Vector3 max, Vector3 fitMin, Vector3 fitMax, string dir, Vector3[][] muzzles, bool drivers, bool hover)
+    /// per weapon (CAD mm; empty = one weapon, its muzzle at the front of the box, 60 % up) and each weapon's
+    /// <see cref="YawArc"/> (none = only the hull aims it).</summary>
+    public static UnitBlueprint Make(string name, Vector3 min, Vector3 max, Vector3 fitMin, Vector3 fitMax, string dir, Vector3[][] muzzles, bool drivers, bool hover,
+        (float Min, float Max)?[]? arcs = null)
     {
         var metres = max - min; // CAD: X long, Y wide, Z high
         float longest = MathF.Max(metres.X, MathF.Max(metres.Y, metres.Z));
@@ -116,7 +162,7 @@ public static class CadTestUnits
         var guns = new WeaponBlueprint[v.Weapons];
         for (int k = 0; k < guns.Length; k++)
             guns[k] = Gun(k, v, k < muzzles.Length && muzzles[k].Length > 0 ? muzzles[k].Select(p => Muzzle(CadFrame.PointMm(p, s) + new Vector3(0, lift, 0))).ToArray() : [front],
-                hullAimed: !drivers); // nothing but the hull can aim a model whose joints do not follow the weapons
+                arcs != null && k < arcs.Length ? arcs[k] : null);
         return new UnitBlueprint
         {
             Id = IdOf(name), Name = name + " (test)", Tech = 1, Categories = ["Mobile", "Land", "DirectFire", "Tech1"],
@@ -147,16 +193,17 @@ public static class CadTestUnits
             Economy = new EconomyBlueprint { BuildCostMass = v.Health / 6, BuildCostEnergy = v.Health, BuildTime = v.Health / 2 },
             Movement = new MovementBlueprint { Layer = MotionLayer.Land, MaxSpeed = v.Speed, Acceleration = v.Speed, TurnRate = v.TurnRate },
             Intel = new IntelBlueprint { VisionRadius = v.Range + 4 },
-            Weapons = [Gun(0, v, [new Vector3(0, side / 2, side / 2)], hullAimed: false)],
+            Weapons = [Gun(0, v, [new Vector3(0, side / 2, side / 2)], (-180, 180))],
             Hitboxes = [new HitboxBlueprint { Size = cube, Offset = new Vector3(0, side / 2, 0) }],
             Visual = new VisualBlueprint { Size = cube, Icon = "land_direct" },
         };
     }
 
-    private static WeaponBlueprint Gun(int k, CadTestValues v, Vector3[] muzzles, bool hullAimed) => new()
+    /// <summary>A weapon that does not turn all round (<paramref name="arc"/>) is aimed by the hull for the rest.</summary>
+    private static WeaponBlueprint Gun(int k, CadTestValues v, Vector3[] muzzles, (float Min, float Max)? arc) => new()
     {
         Name = $"Test gun {k + 1}", Range = v.Range, Damage = v.Damage, RateOfFire = 1 / v.Reload, MuzzleVelocity = 40,
         TurretTurnRate = 90, FiringTolerance = 3, TargetLayers = ["Land", "Water"], Muzzles = muzzles,
-        HullAimed = hullAimed, YawMin = hullAimed ? -10 : -180, YawMax = hullAimed ? 10 : 180,
+        HullAimed = arc is not (-180, 180), YawMin = arc?.Min ?? 0, YawMax = arc?.Max ?? 0,
     };
 }

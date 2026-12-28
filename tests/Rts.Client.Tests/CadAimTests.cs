@@ -25,17 +25,18 @@ public class CadAimTests(ITestOutputHelper output)
 
     /// <summary>The tank at the centre looking along +x, the cube <paramref name="degrees"/> off its nose, on ground
     /// <paramref name="height"/> above the tank's.</summary>
-    private List<Shot> Fight(float degrees, float height = 0, int ticks = 150)
+    private List<Shot> Fight(float degrees, float height = 0, int ticks = 150, string model = "carro_hover")
     {
-        var asset = CadAsset.Load("carro_hover");
-        var unit = CadTestUnits.Make(asset, CadAsset.Dir("carro_hover"));
+        var asset = CadAsset.Load(model, Folder(model));
+        var unit = CadTestUnits.Make(asset, Folder(model));
         var foe = CadTestUnits.TargetOf(unit);
         foe.MaxHealth = 1e7f;
         var db = BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir, extra: [unit, foe]);
 
         const int size = 64;
         var mid = new Vector2(32, 32);
-        var at = mid + Distance * new Vector2(MathF.Cos(degrees / Deg), MathF.Sin(degrees / Deg));
+        float distance = MathF.Min(Distance, 0.7f * unit.Weapons[0].Range); // a small model reaches less far
+        var at = mid + distance * new Vector2(MathF.Cos(degrees / Deg), MathF.Sin(degrees / Deg));
         var heights = new float[(size + 1) * (size + 1)];
         for (int z = 0; z <= size; z++)
             for (int x = 0; x <= size; x++)
@@ -103,10 +104,66 @@ public class CadAimTests(ITestOutputHelper output)
         return shots;
     }
 
+    /// <summary>The models of the repository and of its working folder <c>cadlab/</c> (not committed).</summary>
+    private static string Lab => Path.GetFullPath(Path.Combine(DataPaths.UnitBlueprintDir, "..", "..", "..", "cadlab"));
+    private static string Folder(string model) => Directory.Exists(Path.Combine(CadAsset.Root, model)) ? CadAsset.Dir(model) : Path.Combine(Lab, model);
+
+    public static TheoryData<string> Armed()
+    {
+        var names = CadAsset.Names().Concat(Directory.Exists(Lab) ? Directory.GetDirectories(Lab).Select(d => Path.GetFileName(d)!) : []);
+        var data = new TheoryData<string>();
+        foreach (var name in names.Distinct().Order(StringComparer.Ordinal))
+            if (CadAsset.TryGet(name, out var a, out _, Folder(name)) && a!.Manifest.Markers.Count > 0) data.Add(name);
+        return data;
+    }
+
+    /// <summary>The same rule in yaw on every model with weapons that is here. A weapon with a scan of its own is step 4's.</summary>
+    [Theory]
+    [MemberData(nameof(Armed))]
+    public void EveryArmedModelShootsAlongItsBarrels(string model)
+    {
+        var asset = CadAsset.Load(model, Folder(model));
+        var scans = asset.Manifest.Drivers.Where(d => d.Rule.Fallback?.Kind == CadDriverKind.Scan).Select(d => d.Rule.Primary.Weapon).ToHashSet();
+        var armed = asset.Manifest.Markers.Keys.Where(k => k < UnitStore.MaxWeapons && !scans.Contains(k)).ToArray();
+        output.WriteLine($"{model}: weapons {string.Join(' ', armed)} (scanning: {string.Join(' ', scans)})");
+        foreach (float degrees in new[] { 0f, 90, 180 })
+        {
+            var shots = Fight(degrees, model: model);
+            foreach (int w in armed) Assert.Contains(shots, s => s.Weapon == w);
+            Assert.All(shots.Where(s => armed.Contains(s.Weapon)), s => Assert.True(s.Yaw <= Tolerance && s.Mouth == 0, $"{degrees}°: {s}"));
+        }
+    }
+
     private static Vector3 WeaponSystemMuzzle(in UnitView v, UnitBlueprint bp, int w, int barrel, float yaw) =>
         Rts.Sim.Systems.WeaponSystem.MuzzleWorld(new Vector2(v.Pos.X, v.Pos.Z), v.Pos.Y, yaw, bp.Weapons[w].Muzzles[barrel % bp.Weapons[w].Muzzles.Length]);
 
     private static (float Yaw, float Pitch) Angles(Vector3 d) => (MathF.Atan2(d.Z, d.X), MathF.Atan2(d.Y, MathF.Sqrt(d.X * d.X + d.Z * d.Z)));
+
+    /// <summary>The sim's arc against the drawing's own rule for a joint (<see cref="CadAim.Yaw"/>): a turn inside the arc is
+    /// a value inside the joint's limits, one past it is not. Unequal limits, the axis up and down.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public void TheArcIsOnTheSideTheJointTurnsTo(int up)
+    {
+        var asset = new CadAsset
+        {
+            Nodes = [new CadNode(), new CadNode { Name = "mount", Parent = 0, Axis = new Vector3(0, 0, up), Min = -10, Max = 40 }],
+            Manifest = new CadManifest(),
+        };
+        asset.Manifest.Drivers.Add(("mount", new CadDriverRule(new CadDriver(CadDriverKind.WeaponYaw, 0), null)));
+        var arc = CadTestUnits.YawArc(asset, 0, [1]);
+        Assert.Equal(up > 0 ? (-40f, 10f) : (-10f, 40f), arc);
+        var (min, max) = arc!.Value;
+        foreach (float turn in new[] { min + 1, max - 1, min - 1, max + 1 })
+        {
+            // a unit heading +z has the model's frame: a turn to the right of the simulation from there
+            var dir = new Vector3(MathF.Cos(MathF.PI / 2 + turn / Deg), 0, MathF.Sin(MathF.PI / 2 + turn / Deg));
+            float value = CadAim.Yaw(CadFrame.Axis(new Vector3(0, 0, up)), dir);
+            Assert.Equal(turn > min && turn < max, value > -10 && value < 40);
+        }
+        Assert.Null(CadTestUnits.YawArc(asset, 1, [1]));
+    }
 
     /// <summary>The weapons whose drivers follow them always: cannons and the launcher on the same turret. The remote guns and the sensor
     /// pod scan while idle and may fire from a barrel still on its way (G6 step 4).</summary>
