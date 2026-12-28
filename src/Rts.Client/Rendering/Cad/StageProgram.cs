@@ -13,7 +13,7 @@ public sealed record StageStep(StageKind Kind, string Label, double Start, doubl
 
 /// <summary>
 /// (Track C, G1) What the stage shows of one model, made from its folder alone: the <see cref="Choreography"/> when its manifest
-/// has drivers (without any only the whole body would slide about: a rest instead), the <see cref="JointParade"/> of the joints
+/// has drivers or the model has legs (without either only the whole body would slide about: a rest instead), the <see cref="JointParade"/> of the joints
 /// nothing drives, all of those together, each clip of the sheet, then the <see cref="StageFight"/> (one model alone on the stage).
 /// </summary>
 public sealed class StageProgram
@@ -22,7 +22,7 @@ public sealed class StageProgram
 
     public readonly StageStep[] Steps;
     public readonly double Duration;
-    /// <summary>Null = the manifest drives nothing.</summary>
+    /// <summary>Null = the manifest drives nothing and the model has no legs.</summary>
     public readonly Choreography? Script;
     /// <summary>The joints the parade moves: those without a driver.</summary>
     public readonly int[] Undriven;
@@ -48,11 +48,15 @@ public sealed class StageProgram
             t += seconds;
         }
         Undriven = Enumerable.Range(1, a.Nodes.Length - 1).Where(n => pose.Drivers.Rules[n] == null && pose.Drivers.Added[n] == null).ToArray();
-        if (a.Manifest.Drivers.Count > 0)
+        var walker = pose.Locomotion; // legs or a spine alone
+        if (a.Manifest.Drivers.Count > 0 || walker != null)
         {
-            Script = new Choreography(length, AimsOf(a.Manifest));
+            // (G3) legs set their own top speed and turn rate: faster, the planted feet would slip
+            var legs = walker is { Legs.Length: > 0 } ? walker : null;
+            Script = new Choreography(length, AimsOf(a.Manifest), legs?.MaxWalkSpeed ?? float.PositiveInfinity,
+                legs == null ? null : (speed, yaw) => CadTurnPace.Demand(pose, legs, speed, yaw));
             foreach (var p in Script.Phases) Add(StageKind.Choreography, p.Name, p.Length, p.Show - p.Start);
-            Best = Choreography.Left;
+            Best = a.Manifest.Drivers.Count > 0 ? Choreography.Left : Choreography.Cruise; // nothing looks about without drivers
         }
         else Add(StageKind.Rest, "rest", RestSeconds, RestSeconds / 2);
         var groups = JointParade.Groups(a, n => Array.BinarySearch(Undriven, n) >= 0);
@@ -137,9 +141,13 @@ public sealed class StagePlayer
     public readonly Matrix4x4[] World;
     public readonly float[] Values;
     public MotionSignals Signals;
+    /// <summary>(G3) The walking state behind the pose; null for a model without legs.</summary>
+    public CadLocomotionState? Walk { get; private set; }
     public double Time { get; private set; }
     /// <summary>The model's height above where it was modelled. The author's ground (z = 0) holds unless the model reaches under it or
-    /// floats high above it at rest; in a pose that would reach under the ground, the model rises: a leg that goes down pushes it up.</summary>
+    /// floats high above it at rest; in a pose that would reach under the ground, the model rises: a leg that goes down pushes it up.
+    /// (G3) A model whose legs walk keeps its standing height while the gait moves them (choreography and rests): a foot that lifts or
+    /// reaches must not make the body hop.</summary>
     public float Lift { get; private set; }
     /// <summary>The place on the ground the picture is about: the unit's own, in the simulation where it began.</summary>
     public Vector3 Focus { get; private set; }
@@ -210,13 +218,17 @@ public sealed class StagePlayer
         _animator.Play(Pose.Asset.Name, clip ? new CadClipRequest(step.Clip) : CadClipRequest.None);
         _animator.BeginFrame(t / CadAnimator.SecondsPerTick);
         // after the simulation another generation: the model is back where it began, which its springs must not take for a move
-        _animator.Animate(Pose, 0, Program.Fight != null && !fight && t * 10 >= Program.FightTick ? 1 : 0, Signals, World).Values.CopyTo(Values, 0);
+        var unit = _animator.Animate(Pose, 0, Program.Fight != null && !fight && t * 10 >= Program.FightTick ? 1 : 0, Signals, World);
+        unit.Values.CopyTo(Values, 0);
+        Walk = unit.Walk;
         double share = (t - step.Start) / step.Length;
         if (step.Kind == StageKind.Joints) foreach (int n in step.Group!.Nodes) Values[n] = JointParade.Value(Pose.Asset.Nodes[n], share);
         if (step.Kind == StageKind.Together) foreach (int n in Program.Undriven) Values[n] = JointParade.Together(Pose.Asset.Nodes[n], share);
         if (step.Kind is StageKind.Joints or StageKind.Together) Pose.Compute(Values, World);
         // the simulation: as the game lifts it, or shots would miss what is drawn
-        Lift = fight ? Program.Fight!.Lift : _stand + MathF.Max(0, -(_stand + _hull.Bounds(World, Signals.Unit).Min.Y));
+        bool walks = Pose.Locomotion is { Legs.Length: > 0 } && step.Kind is StageKind.Choreography or StageKind.Rest;
+        Lift = fight ? Program.Fight!.Lift
+            : walks ? _stand : _stand + MathF.Max(0, -(_stand + _hull.Bounds(World, Signals.Unit).Min.Y));
         Focus = fight ? Program.Fight!.Home : new Vector3(Signals.Unit.M41, 0, Signals.Unit.M43);
         Shots.Clear();
         if (fight) Fly();

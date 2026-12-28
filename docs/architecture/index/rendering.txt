@@ -11,8 +11,11 @@ src/Rts.Client/Rendering/Cad/CadClip.cs: CadClip -- (Track C, C3) A clip of the 
 src/Rts.Client/Rendering/Cad/CadDebug.cs: CadDebug -- (Track C, C3) The debug tools of the jointed CAD models (rendering.md "CAD models"):
 src/Rts.Client/Rendering/Cad/CadDrivers.cs: CadAim, CadTarget, CadDrivers -- (Track C, C4) The aim solver (rendering.md "CAD models"):
 src/Rts.Client/Rendering/Cad/CadFrame.cs: CadFrame -- (Track C, C1) The CAD frame of the owner's models and its conversion to the game's model frame.
+src/Rts.Client/Rendering/Cad/CadGait.cs: CadLegState, CadLocomotionState, CadGait -- (Track C, G3) One leg of one unit between two frames (world frame).
 src/Rts.Client/Rendering/Cad/CadJets.cs: CadJet, CadJetSet -- (Track C, C4) A thruster of a unit as drawn this frame:
-src/Rts.Client/Rendering/Cad/CadManifest.cs: CadPointKind{Literal Tip Tips Top At}, CadPoint, CadVirtualJoint, CadDriverKind{WeaponYaw WeaponPitch WeaponRecoil Scan Hatch Sway Spin Fixed Rest Clip WeaponRaise}, CadDriver, CadDriverRule, CadManifest -- Where a point of a CAD model is:
+src/Rts.Client/Rendering/Cad/CadLegSolver.cs: CadLegSolver -- (Track C, G3) General zero-allocation inverse kinematics solver for a 3–5 joint leg chain with arbitrary (including tilted) axes and hard joint limits.
+src/Rts.Client/Rendering/Cad/CadLocomotion.cs: CadLegDef, CadSpineJointDef, CadSpineChainDef, CadLocomotionRig -- (Track C, G3) One leg chain measured once from a model's glb and roles, at a given scale (model frame).
+src/Rts.Client/Rendering/Cad/CadManifest.cs: CadPointKind{Literal Tip Tips Top At}, CadPoint, CadVirtualJoint, CadDriverKind{WeaponYaw WeaponPitch WeaponRecoil Scan Hatch Sway Spin Fixed Rest Clip WeaponRaise}, CadDriver, CadDriverRule, CadLocomotionManifest, CadManifest -- Where a point of a CAD model is:
 src/Rts.Client/Rendering/Cad/CadMarkers.cs: CadMarker, CadMarkers -- (Track C, C3) A point of the manifest resolved on the rest pose:
 src/Rts.Client/Rendering/Cad/CadMesh.cs: CadChunkData, CadChunk, CadMesh -- (Track C, C2) One chunk of a CAD model before upload:
 src/Rts.Client/Rendering/Cad/CadMotion.cs: CadShot, CadJointMotion, CadMotion -- (Track C, C4) The latest shot of a weapon:
@@ -24,9 +27,11 @@ src/Rts.Client/Rendering/Cad/CadRecognize.cs: CadJointRole{Unknown TurretYaw Rem
 src/Rts.Client/Rendering/Cad/CadRoundness.cs: CadRoundness -- (Track C, S2) Whether pieces are a surface of revolution about an axis, to the eye:
 src/Rts.Client/Rendering/Cad/CadSkeleton.cs: CadJointFate{Kept Merged Welded Shared}, CadSkeleton -- (Track C, S2) What became of a pose node in the game's skeleton (CadSkeleton).
 src/Rts.Client/Rendering/Cad/CadSkeletonReport.cs: CadSkeletonReport -- (Track C, S2) --cad-skeleton NAME|all [--cad-dir DIR]:
+src/Rts.Client/Rendering/Cad/CadSpine.cs: CadSpineState, CadSpine -- (Track C, G3) The bend of one unit's spine between two frames:
 src/Rts.Client/Rendering/Cad/CadStage.cs: StageError, CadStage -- (Track C, G1) What the user of the stage got wrong (arguments, files, ffmpeg):
 src/Rts.Client/Rendering/Cad/CadTestUnits.cs: CadTestUnits -- (Track C, G1b) A unit of the simulation made in memory from any CAD model folder, to watch the model live:
 src/Rts.Client/Rendering/Cad/CadTestValues.cs: CadTestValues -- (Track C, G1b) The test values of a CAD model:
+src/Rts.Client/Rendering/Cad/CadTurnPace.cs: CadTurnPace -- (Track C, G3) Whether a rig's legs can follow a body that walks forward and turns at once, asked before it moves (the Choreography sets the pace of its turn by it).
 src/Rts.Client/Rendering/Cad/Choreography.cs: ChoreoPhase, Choreography -- One phase of a Choreography, seconds;
 src/Rts.Client/Rendering/Cad/GameSignals.cs: GameSignals -- (Track C, G1;
 src/Rts.Client/Rendering/Cad/GlbReader.cs: CadFormatException, GlbPiece, GlbModel, GlbReader -- (Track C) A CAD asset file that breaks its contract (rendering.md "CAD models"):
