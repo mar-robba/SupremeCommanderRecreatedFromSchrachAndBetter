@@ -94,6 +94,9 @@ agents run.
   - pitfalls, tools and tricks you discovered → DEV_GUIDE.md;
   - AI/balance experiments and their results → AI_TUNING.md.
   See the table in docs/README.md.
+- **Skipping tests** (owner, 2026-12-28): in your own test runs you may, at your judgement, skip tests that your changed files
+  could affect when you know they are not needed; your report names what you skipped and why. This rule is about your own
+  runs only: the merge gate and its receipt stay as DEV_GUIDE "Tests" says.
 - Before finishing:
   1. `git merge main`.
   2. `dotnet build Rts.slnx`; the three test projects green, including SimulationIsDeterministicAcrossThreadCounts,
