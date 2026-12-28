@@ -62,6 +62,11 @@ public readonly struct WeaponInfo
     public float ArcMax { get; init; }
     /// <summary>(M4) No turret: the hull turns toward the target (WeaponBlueprint.HullAimed).</summary>
     public bool HullAimed { get; init; }
+    /// <summary>(G6) The elevation is limited or takes time (WeaponBlueprint.PitchMin / PitchMax / TurretPitchRate); radians, rate 0 = at once.</summary>
+    public bool HasPitch { get; init; }
+    public float PitchMin { get; init; }
+    public float PitchMax { get; init; }
+    public float PitchRate { get; init; }
     /// <summary>(M4) Missile steering per tick (cos / sin of TurnRate × Dt; ProjectileSystem.Step).</summary>
     public float HomingCos { get; init; }
     public float HomingSin { get; init; }
@@ -184,6 +189,10 @@ public sealed class CombatCatalog
                     ArcMin = Math.Max(-180f, wb.YawMin) * DMath.Deg2Rad,
                     ArcMax = Math.Min(180f, wb.YawMax) * DMath.Deg2Rad,
                     HullAimed = wb.HullAimed,
+                    HasPitch = wb.PitchMin > -90f || wb.PitchMax < 90f || wb.TurretPitchRate > 0, // (G6)
+                    PitchMin = Math.Max(-90f, wb.PitchMin) * DMath.Deg2Rad,
+                    PitchMax = Math.Min(90f, wb.PitchMax) * DMath.Deg2Rad,
+                    PitchRate = wb.TurretPitchRate * DMath.Deg2Rad,
                     HomingCos = DMath.Cos(homing * SimWorld.Dt),
                     HomingSin = DMath.Sin(homing * SimWorld.Dt),
                     FuelLimited = wb.FuelTime > 0 && kind == WeaponKind.Homing,

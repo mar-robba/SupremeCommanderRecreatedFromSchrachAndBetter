@@ -40,6 +40,14 @@ public static class WeaponArcs
         return DMath.WrapAngle(hull + rel);
     }
 
+    /// <summary>(G6) Elevation step toward <paramref name="desired"/> kept inside the weapon's arc (<see cref="WeaponInfo.HasPitch"/>).</summary>
+    public static float Elevate(in WeaponInfo wi, float pitch, float desired, float dt)
+    {
+        float want = Math.Clamp(desired, wi.PitchMin, wi.PitchMax);
+        float d = want - pitch, step = wi.PitchRate * dt;
+        return wi.PitchRate <= 0 || MathF.Abs(d) <= step ? want : pitch + MathF.Sign(d) * step;
+    }
+
     /// <summary>Facing request of a unit with a hull-aimed weapon and no move goal (MovementSystem, parallel: own slot
     /// only). Leaves <paramref name="desiredHeading"/> alone when no hull-aimed weapon has a target.</summary>
     public static void SteerHull(SimWorld w, int i, UnitBlueprint bp, float heading, ref float desiredHeading)

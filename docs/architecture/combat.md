@@ -52,6 +52,9 @@ Files and top-level types of this area: [index/combat.txt](index/combat.txt) (ge
   Attack order in range), aiming the arc centre at the target of the first hull-aimed weapon that has one.
   (G6) The CAD test units take these from the model's joints (rendering.md "CAD models"): the simulation never asks
   the drawn pose, it gets the same limits and speed as blueprint data, so both reach the same angle.
+  (G6) Elevation is optional (`WeaponBlueprint.PitchMin` / `PitchMax` / `TurretPitchRate`, `WeaponInfo.HasPitch`): with it
+  `TurretPitch` moves at that rate inside the arc and the shot waits until it is within the firing tolerance, so a target too
+  high or too low is not fired at (it stays acquired). Without it the elevation is the aim's, at once. Not for bombs.
 - Area damage (`DamageSystem`): factor `1 - AreaDamageEvent.Falloff × d / r` (r = blast radius + target radius);
   weapons set `Falloff` from `WeaponBlueprint.DamageFalloff` (0 = FA full damage inside the radius, 0.5 = half at
   the edge), every other site (death weapons, crashes, nukes) keeps the constructor default 0.5.

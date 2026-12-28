@@ -235,6 +235,12 @@ public sealed partial class WeaponBlueprint
     /// -180..180 = all round. Targets outside the arc are not acquired unless <see cref="HullAimed"/>.</summary>
     public float YawMin = -180;
     public float YawMax = 180;
+    /// <summary>(Track C, G6) How high and low the barrel reaches (degrees over the horizontal) and how fast (degrees a second, 0 = at
+    /// once). With any of the three set the shot waits for the elevation as for the yaw, and a target outside the arc is not fired at;
+    /// without them the elevation is the aim's, at once. Not for bombs.</summary>
+    public float PitchMin = -90;
+    public float PitchMax = 90;
+    public float TurretPitchRate;
     /// <summary>(M4) No turret (FA Turreted = false / SlavedToBody): the unit turns its hull toward the target
     /// while it has no move goal (MovementSystem facing request, Combat/HullAim).</summary>
     public bool HullAimed;
