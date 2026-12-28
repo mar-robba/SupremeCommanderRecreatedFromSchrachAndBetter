@@ -37,14 +37,14 @@ one `BENCH_ALLOC=1` run each for the KB / tick) and with `--client` the client d
 summary), parses the existing output lines (the bench's `stages avg/p50/p95 ms:` / `alloc KB/tick by stage:` / `AI
 cost avg`, the client's final `perf:` / `stages ms:` / `gpu ms:`), and takes the median of `--runs` per metric. The
 reference is a `git archive` copy of `--base` (built in `<work>/base-<sha>`, run ABBA-interleaved with the branch
-from the same filesystem), `--base last` (the commit of the newest row of `docs/perf/history.csv`, the nightly form) or the
+from the same filesystem), `--base last` (the commit of the newest row of `docs/perf/history.csv`, the mega form) or the
 median of the last 3 rows of the load in the history (fallback: drift-scaled by head / reference tick p50, so only shares
 of the tick compare). Flag = the tick's and each stage's p50 (means for a base without the p50 line) more than 10 % and more
 than a per-kind floor slower, a sim stage also with a reference of at least `STAGE_SHARE` (5 %) of the reference tick; exit 0 / 1 flagged / 2 cannot measure, last line `PERF: ...`. A load check
 (cores used by other processes = `/proc/stat` busy minus our children's rusage) gates the start and every run; so does the power state (never on battery, no change during the runs).
 `--record` appends one row per load to `history.csv` (the header is the union of the columns), `--plot` draws
 `history.png` with its own PNG writer. `tools/test/test_perf.py` tests the pure parts (run by `CheckPyTests`);
-`check.py nightly` line `perf (A5)` calls it with `--base last`. Columns and the post-merge routine: `docs/perf/README.md`.
+`check.py mega` line `perf (A5)` calls it with `--base last`. Columns and the post-merge routine: `docs/perf/README.md`.
 
 ## AI matches and their diagnostics (`AiMatch.cs`, `AiRoster.cs`, `KillTracker.cs`, `SpendTracker.cs`)
 - `ai` / `aipassive` (`AiMatch`): every army is an AI (with `aipassive` army 0 is passive); a status line per game
@@ -210,7 +210,7 @@ Details and the exceptions list: [docs/balance/README.md](../balance/README.md);
 | `tools/maps/` | the map pack list for `mapexport --pack` | [map.md](map.md) "Map files" |
 | `tools/voice/` | the announcer line generator | [audio.md](audio.md), DEV_GUIDE "Voice announcer" |
 | `tools/package/` | the release packager | DEV_GUIDE "Packaging" |
-| `tools/test/` | `rebless.py` (A6, "Replay corpus" above); the test tiers: `check.py fast / merge / nightly` (one command per tier over the suites and the bench modes above, a 20-30 line summary, deltas vs `docs/test-runs/last.txt`), `reference.txt` (the reference hashes it compares), `test_check.py` (unittest of its pure parts, run by the sim suite's `CheckPyTests`), `test_lessons_index.py` (keeps `docs/LESSONS_INDEX.md` complete (every lesson of LESSONS.org once, by its exact title)) | DEV_GUIDE "Tests", WORKFLOW "Lifecycle of a wave" step 6 |
+| `tools/test/` | `rebless.py` (A6, "Replay corpus" above); the test tiers: `check.py merge / medium / mega` (tables: `tiers.py`) (one command per tier over the suites and the bench modes above, a 20-30 line summary, deltas vs `docs/test-runs/last.txt`), `reference.txt` (the reference hashes it compares), `test_check.py` (unittest of its pure parts, run by the sim suite's `CheckPyTests`), `test_lessons_index.py` (keeps `docs/LESSONS_INDEX.md` complete (every lesson of LESSONS.org once, by its exact title)) | DEV_GUIDE "Tests", WORKFLOW "Lifecycle of a wave" step 6 |
 | `tools/agents/` | agent helpers (dotnet wrapper, context meter, `merge-check.sh` = a wrapper of `check.py merge`) | AGENT_RULES, WORKFLOW |
 
 ## Test tiers (`tools/test/check.py`, `receipt.py`)
@@ -219,10 +219,13 @@ Commands, lines and times: DEV_GUIDE "Tests". What holds across the files:
 - **Selection** (`merge` only): `PATH_PARTS` gives each path a part, `LINE_PARTS` the parts that can change each line's
   result; a path without a part runs everything. A test that opens files its project is not built from must be listed in
   `SOURCE_CHECKS` or covered by its suite's parts; `test_check.py` checks the table against the projects and the tests.
-- **Client tests**: two lines, `Category!=picture` and `Category=picture`, together the whole suite (checked by
+- **Tiers**: `tiers.py` holds the budgets, the merge tables (area -> test classes, core, `UP`) and the merges between two
+  medium runs; check.py builds the `sim key` / `client key` filters from it, receipt.py reads the count. Medium and mega
+  run the suites whole, so a test left out of every area is never lost, only later.
+- **Client tests** (medium and mega): two lines, `Category!=picture` and `Category=picture`, together the whole suite (checked by
   `test_check.py`). Their classes run side by side; only the collection `HotkeyTable` runs alone. A
   `DisableTestParallelization` assembly attribute belongs in `tests/Rts.Gpu.Tests/OneAtATime.cs`, never in a file that
   is linked into another project.
-- **Receipt**: `<git common dir>/rts-green/<tree>`, text lines `full=0|1`, `fork=<commit the selection started from,
+- **Receipt**: `<git common dir>/rts-green/<tree>`, text lines `full=0|1` (1 = medium or mega), `tier=merge|medium|mega`, `fork=<commit the selection started from,
   empty when full>`, `when=`, `info=`. Written and removed by check.py, read by the hooks
   (`receipt.py hook commit-msg|pre-push|post-merge`). The rules are in the header of `receipt.py`.
