@@ -10,6 +10,10 @@ affects everything); else it keeps the commit the change selection started from 
   A fast-forward runs no hook that can refuse it: post-merge only warns (the push check still holds).
 
   python3 -I tools/test/receipt.py hook commit-msg | pre-push | post-merge     (called by tools/git-hooks)
+
+Owner's order (CLAUDE.md hard rule 13): after `git merge --no-ff --no-commit <branch>` in main,
+  python3 -I tools/test/receipt.py owner <main checkout> "<the owner's words, and what is red>"
+notes the staged tree as allowed into main. Never full: a push still asks for a green full gate.
 """
 import importlib.util
 import os
@@ -166,7 +170,20 @@ def hook(root, name, stdin):
     raise SystemExit(__doc__)
 
 
+def owner_order(where, words):
+    """The owner ordered this one merge without a green gate: note the tree about to be committed, never as full."""
+    root = git(where, "rev-parse", "--show-toplevel")
+    if not words.strip() or root is None or git(root, "rev-parse", "-q", "--verify", "MERGE_HEAD") is None:
+        raise SystemExit('receipt owner: needs a merge in progress and the owner\'s words')
+    tree = git(root, "write-tree")
+    write(root, tree, False, git(root, "rev-parse", "HEAD"), "OWNER ORDER: " + " ".join(words.split()))
+    print(f"receipt: tree {tree[:10]} allowed into {MAIN} by the owner's order")
+
+
 if __name__ == "__main__":
+    if len(sys.argv) == 4 and sys.argv[1] == "owner":
+        owner_order(sys.argv[2], sys.argv[3])
+        sys.exit(0)
     if len(sys.argv) < 3 or sys.argv[1] != "hook":
         raise SystemExit(__doc__)
     top = git(os.getcwd(), "rev-parse", "--show-toplevel")

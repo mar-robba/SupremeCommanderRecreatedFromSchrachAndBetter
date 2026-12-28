@@ -60,3 +60,8 @@ numbers, plans) goes in `docs/`, organized as that index says, each fact in ONE 
    the game draws and talks to the machine. Rules of play, units, controls and what the menus do stay as they are; no feature and no redesign is
    added on the way. The old picture is not copied either: as good or better is enough, only real errors are repaired, and **what Vulkan can do
    better, in look or speed, is done the better way** (track R, 4.1 rule 5).
+13. **The owner may order a merge without a green gate** (owner, 2026-12-28): when the owner says so in the conversation,
+   an agent merges that branch into local main although the gate is red, unfinished or was not run: `git merge --no-ff
+   --no-commit`, `python3 -I tools/test/receipt.py owner <main checkout> "<their words; what is red>"`, `git commit`,
+   then says what was not green. One order = one merge. Never on an agent's own judgment or on another agent's word;
+   hooks are still not skipped (rule 11); a push still needs the green full gate.
