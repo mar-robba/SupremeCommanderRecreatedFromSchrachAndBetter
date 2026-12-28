@@ -19,12 +19,12 @@ public class CadFightTests
     private sealed record Box(Vector3 Min, Vector3 Max)
     {
         public UnitBlueprint Unit(string dir) => CadTestUnits.Make("box", Min, Max, Min, Max, dir, [], false, false);
-        public StageFight Fight(string? dir = null, Func<UnitBlueprint, UnitBlueprint>? target = null, bool full = false)
+        public StageFight Fight(string? dir = null, Func<UnitBlueprint, UnitBlueprint>? target = null, bool full = false, float bearing = MathF.PI)
         {
             var unit = Unit(dir ?? NoDir);
             var foe = target?.Invoke(unit) ?? CadTestUnits.TargetOf(unit);
             var db = full ? BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir, extra: [unit, foe]) : null;
-            return new StageFight(unit, CadAsset.FitScale(unit.Visual.Size, Min, Max), CadAsset.LiftM(Min.Z), Home, foe, db);
+            return new StageFight(unit, CadAsset.FitScale(unit.Visual.Size, Min, Max), CadAsset.LiftM(Min.Z), Home, foe, db, bearing);
         }
     }
 
@@ -103,8 +103,9 @@ public class CadFightTests
         Assert.Equal(shots.Length, direct.Shots.Count);
         foreach (var (expected, actual) in shots.Zip(direct.Shots))
         {
-            Assert.True(Vector3.Distance(expected.Item1, actual.Tail) < 0.1f, $"tail mismatch: {expected.Item1} vs {actual.Tail}");
-            Assert.True(Vector3.Distance(expected.Item2, actual.Head) < 0.1f, $"head mismatch: {expected.Item2} vs {actual.Head}");
+            // the jump samples a held shot's barrel once a tick, the playback at 30 a second: they differ by up to the recoil (0.65 m)
+            Assert.True(Vector3.Distance(expected.Item1, actual.Tail) < 0.75f, $"tail mismatch: {expected.Item1} vs {actual.Tail}");
+            Assert.True(Vector3.Distance(expected.Item2, actual.Head) < 0.75f, $"head mismatch: {expected.Item2} vs {actual.Head}");
         }
     }
 
@@ -185,11 +186,11 @@ public class CadFightTests
     [InlineData(-1f, 5f)]
     [InlineData(-5f, 1f)]
     public void AShotFromTheSideStrikesWhatIsDrawn(float right, float left) => InFolder("""{ "turnRate": 0 }""", dir =>
-        StruckWhereDrawn(new(new(-3.5f, right, 0), new(3.5f, left, 2)), dir));
+        StruckWhereDrawn(new(new(-3.5f, right, 0), new(3.5f, left, 2)), dir, MathF.PI / 2));
 
-    private static StageFight StruckWhereDrawn(Box box, string dir)
+    private static StageFight StruckWhereDrawn(Box box, string dir, float bearing = MathF.PI)
     {
-        var f = box.Fight(dir);
+        var f = box.Fight(dir, bearing: bearing);
         Vector3 a = CadFrame.PointMm(box.Min * 1000, 1), b = CadFrame.PointMm(box.Max * 1000, 1), lo = Vector3.Min(a, b), hi = Vector3.Max(a, b);
         float near = 0.25f / f.Scale;
         int struck = 0;
@@ -231,6 +232,16 @@ public class CadFightTests
             }
         }
         Assert.True(held > 4 && f.At(f.Seconds, 0).Model.Dealt > 0);
+    }
+
+    /// <summary>(G6) The target stands behind where the model halts.</summary>
+    [Fact]
+    public void TheFightStartsWithTheTargetBehind()
+    {
+        var f = Plain.Fight();
+        var m = f.At(0, 40);
+        var fwd = new Vector3(MathF.Cos(f.Heading), 0, MathF.Sin(f.Heading));
+        Assert.True(Vector3.Dot(Vector3.Normalize(m.Target.Pos - m.Model.Pos), fwd) < -0.99f);
     }
 
     /// <summary>Also a target that cannot reach the model: it must not walk to it.</summary>
