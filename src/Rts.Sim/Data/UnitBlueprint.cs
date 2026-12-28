@@ -245,6 +245,9 @@ public sealed partial class WeaponBlueprint
     /// points where that mount points and fires when that is at its own target (Combat/WeaponArcs "rides"). Its arc and
     /// <see cref="HullAimed"/> are the mount's. A mount cannot itself ride.</summary>
     public int RidesWeapon = -1;
+    /// <summary>(Track C, G6) Seconds the weapon must be on a new target before its first shot, 0 = none: the time its drawn mount
+    /// may need to get there from anywhere its idle motion left it (Combat/AimWait).</summary>
+    public float AimDelay;
     /// <summary>(M4) No turret (FA Turreted = false / SlavedToBody): the unit turns its hull toward the target
     /// while it has no move goal (MovementSystem facing request, Combat/HullAim).</summary>
     public bool HullAimed;

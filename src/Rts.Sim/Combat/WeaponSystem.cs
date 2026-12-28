@@ -32,6 +32,7 @@ public static class WeaponSystem
             ws[k].TurretPitch = 0;
             ws[k].Cooldown = 0;
             ws[k].RetargetTimer = (i + k) % 3;
+            if (k < bp.Weapons.Length && bp.Weapons[k].AimDelay > 0) AimWait.Of(w).Reset(i, k); // (G6) a new unit in this slot
         }
     }
 
@@ -104,6 +105,7 @@ public static class WeaponSystem
             {
                 ws.Target = UnitHandle.None; // own slot (parallel-safe); re-acquired after surfacing
                 ws.SalvoLeft = 0;
+                if (wbp.AimDelay > 0) AimWait.Of(w).Reset(i, wi);
                 if (mount < 0) ws.TurretHeading = DMath.RotateTowards(ws.TurretHeading, u.Heading[i], winfo.TurnRate * dt);
                 ws.TurretPitch = WeaponArcs.HasPitch(wbp) ? WeaponArcs.Elevate(wbp, ws.TurretPitch, 0, dt) : 0;
                 continue;
@@ -131,6 +133,7 @@ public static class WeaponSystem
             {
                 // Idle: turret returns to the hull heading; a pending salvo / beam ends.
                 ws.SalvoLeft = 0;
+                if (wbp.AimDelay > 0) AimWait.Of(w).Reset(i, wi);
                 if (mount < 0 && WeaponArcs.Borrower(u, i, bp, wi) < 0) // (G6) a mount lent to a rider stays with it
                     ws.TurretHeading = DMath.RotateTowards(ws.TurretHeading, u.Heading[i], winfo.TurnRate * dt);
                 ws.TurretPitch = WeaponArcs.HasPitch(wbp) ? WeaponArcs.Elevate(wbp, ws.TurretPitch, 0, dt) : 0;
@@ -200,6 +203,10 @@ public static class WeaponSystem
                 : DMath.Atan2(aim.Y - muzzle.Y, MathF.Max(1e-3f, DMath.Length(toAim)));
             bool hasPitch = WeaponArcs.HasPitch(wbp);
             ws.TurretPitch = hasPitch ? WeaponArcs.Elevate(wbp, ws.TurretPitch, desiredPitch, dt) : desiredPitch; // (G6)
+            bool onTarget = MathF.Abs(DMath.AngleDiff(ws.TurretHeading, desiredYaw)) <= winfo.Tolerance
+                && (!hasPitch || MathF.Abs(ws.TurretPitch - desiredPitch) <= winfo.Tolerance);
+            // (G6) counted out of range too: the drawn mount is on its way whenever there is a target
+            bool settling = wbp.AimDelay > 0 && AimWait.Of(w).Waits(i, wi, wbp.AimDelay, onTarget);
 
             float d2 = DMath.DistanceSquared(pos, new Vector2(tc.X, tc.Z));
             float maxR = wbp.Range + tr;
@@ -208,8 +215,7 @@ public static class WeaponSystem
             if (winfo.RequiresDeploy && !Deploy.IsDeployed(u, i)) continue; // (U1) fires only while deployed
             bool salvoShot = ws.SalvoLeft > 0; // (U1) the next shot of a salvo / beam pulse
             if ((salvoShot ? ws.SalvoTimer : ws.Cooldown) > CooldownEps || !solution) continue;
-            if (MathF.Abs(DMath.AngleDiff(ws.TurretHeading, desiredYaw)) > winfo.Tolerance) continue;
-            if (hasPitch && MathF.Abs(ws.TurretPitch - desiredPitch) > winfo.Tolerance) continue; // (G6)
+            if (!onTarget || settling) continue;
             if (wbp.EnergyPerShot > 0 && !Experimental.WeaponEnergy.TryConsume(w, i, wi, wbp.EnergyPerShot)) continue; // Mavor: charge first
             float ocDamage = 0; // ACU Overcharge: this shot spends the held charge (Combat/OverchargeSystem)
             bool oc = !salvoShot && wbp.Overcharge != null && (u.Flags[i] & OverchargeSystem.ArmedFlags) != 0 && OverchargeSystem.TryShot(w, i, wbp.Overcharge, out ocDamage);

@@ -100,7 +100,8 @@ public static class CadTestUnits
             if (rides[i] >= 0 && arcs[rides[i]] != null) arcs[i] = arcs[rides[i]]; // it turns as far as what carries it
             else rides[i] = -1;
         return Make(asset.Name, min, max, fmin, fmax, dir, weapons.Select(w => w.SelectMany(m => m.PointsMm).ToArray()).ToArray(),
-            asset.Manifest.Drivers.Count > 0, asset.Manifest.Effects.Any(e => e.Effect == "thrusters"), arcs, pitches, rides);
+            asset.Manifest.Drivers.Count > 0, asset.Manifest.Effects.Any(e => e.Effect == "thrusters"), arcs, pitches, rides,
+            keys.Select((k, i) => AimDelay(asset, k, Barrels(i))).ToArray());
     }
 
     /// <summary>(G6) How far the joints of the model turn weapon <paramref name="weapon"/> from the hull's nose, in the simulation's
@@ -124,6 +125,29 @@ public static class CadTestUnits
         }
         var found = barrels.Distinct().Select(Above).Distinct().ToList();
         return found.Count == 1 ? found[0] : null;
+    }
+
+    /// <summary>(G6) <see cref="WeaponBlueprint.AimDelay"/> of weapon <paramref name="weapon"/>: the longest way one of the joints that
+    /// aim its barrels may have to go at a new target because it was doing something else while idle (the rule has a fallback: a
+    /// scan, rest), at the drawn speed. 0 = its joints follow the simulation always.</summary>
+    public static float AimDelay(CadAsset a, int weapon, IEnumerable<int> barrels)
+    {
+        float delay = 0;
+        foreach (int end in barrels.Distinct())
+            for (int n = end; n >= 0; n = a.Nodes[n].Parent)
+                foreach (var (joint, r) in a.Manifest.Drivers)
+                {
+                    var d = r.Primary;
+                    if (joint != a.Nodes[n].Name || r.Fallback == null || d.Weapon != weapon) continue;
+                    var node = a.Nodes[n];
+                    float range = node.Max - node.Min;
+                    if (d.Kind == CadDriverKind.WeaponYaw) // all round: never more than half a turn
+                        delay = MathF.Max(delay, (CadPose.Wraps(node) ? 180 : range) / CadDrivers.YawRate);
+                    else if (d.Kind == CadDriverKind.WeaponPitch) // from rest to the far end of the joint
+                        delay = MathF.Max(delay, (r.Fallback.Kind == CadDriverKind.Scan ? range
+                            : MathF.Max(MathF.Abs(node.Rest - node.Min), MathF.Abs(node.Max - node.Rest))) / CadDrivers.PitchRate);
+                }
+        return delay;
     }
 
     /// <summary>(G6) The same in elevation, degrees over the horizontal, from the <c>weapon:k:pitch</c> joints (their value is the
@@ -173,7 +197,7 @@ public static class CadTestUnits
     /// per weapon (CAD mm; empty = one weapon, its muzzle at the front of the box, 60 % up) and each weapon's
     /// <see cref="YawArc"/> (none = only the hull aims it).</summary>
     public static UnitBlueprint Make(string name, Vector3 min, Vector3 max, Vector3 fitMin, Vector3 fitMax, string dir, Vector3[][] muzzles, bool drivers, bool hover,
-        (float Min, float Max)?[]? arcs = null, (float Min, float Max)?[]? pitches = null, int[]? rides = null)
+        (float Min, float Max)?[]? arcs = null, (float Min, float Max)?[]? pitches = null, int[]? rides = null, float[]? delays = null)
     {
         var metres = max - min; // CAD: X long, Y wide, Z high
         float longest = MathF.Max(metres.X, MathF.Max(metres.Y, metres.Z));
@@ -193,7 +217,7 @@ public static class CadTestUnits
         for (int k = 0; k < guns.Length; k++)
             guns[k] = Gun(k, v, k < muzzles.Length && muzzles[k].Length > 0 ? muzzles[k].Select(p => Muzzle(CadFrame.PointMm(p, s) + new Vector3(0, lift, 0))).ToArray() : [front],
                 arcs != null && k < arcs.Length ? arcs[k] : null, pitches != null && k < pitches.Length ? pitches[k] : null,
-                rides != null && k < rides.Length ? rides[k] : -1);
+                rides != null && k < rides.Length ? rides[k] : -1, delays != null && k < delays.Length ? delays[k] : 0);
         return new UnitBlueprint
         {
             Id = IdOf(name), Name = name + " (test)", Tech = 1, Categories = ["Mobile", "Land", "DirectFire", "Tech1"],
@@ -224,18 +248,18 @@ public static class CadTestUnits
             Economy = new EconomyBlueprint { BuildCostMass = v.Health / 6, BuildCostEnergy = v.Health, BuildTime = v.Health / 2 },
             Movement = new MovementBlueprint { Layer = MotionLayer.Land, MaxSpeed = v.Speed, Acceleration = v.Speed, TurnRate = v.TurnRate },
             Intel = new IntelBlueprint { VisionRadius = v.Range + 4 },
-            Weapons = [Gun(0, v, [new Vector3(0, side / 2, side / 2)], (-180, 180), null, -1)],
+            Weapons = [Gun(0, v, [new Vector3(0, side / 2, side / 2)], (-180, 180), null, -1, 0)],
             Hitboxes = [new HitboxBlueprint { Size = cube, Offset = new Vector3(0, side / 2, 0) }],
             Visual = new VisualBlueprint { Size = cube, Icon = "land_direct" },
         };
     }
 
     /// <summary>A weapon that does not turn all round (<paramref name="arc"/>) is aimed by the hull for the rest.</summary>
-    private static WeaponBlueprint Gun(int k, CadTestValues v, Vector3[] muzzles, (float Min, float Max)? arc, (float Min, float Max)? pitch, int rides) => new()
+    private static WeaponBlueprint Gun(int k, CadTestValues v, Vector3[] muzzles, (float Min, float Max)? arc, (float Min, float Max)? pitch, int rides, float delay) => new()
     {
         Name = $"Test gun {k + 1}", Range = v.Range, Damage = v.Damage, RateOfFire = 1 / v.Reload, MuzzleVelocity = 40,
         TurretTurnRate = 90, FiringTolerance = 3, TargetLayers = ["Land", "Water"], Muzzles = muzzles,
-        RidesWeapon = rides, HullAimed = arc is not (-180, 180), YawMin = arc?.Min ?? 0, YawMax = arc?.Max ?? 0,
+        AimDelay = delay, RidesWeapon = rides, HullAimed = arc is not (-180, 180), YawMin = arc?.Min ?? 0, YawMax = arc?.Max ?? 0,
         PitchMin = pitch?.Min ?? -90, PitchMax = pitch?.Max ?? 90, TurretPitchRate = pitch == null ? 0 : CadDrivers.PitchRate, // never faster than drawn
     };
 }

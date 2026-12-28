@@ -25,7 +25,7 @@ public class CadAimTests(ITestOutputHelper output)
 
     /// <summary>The tank at the centre looking along +x, the cube <paramref name="degrees"/> off its nose and <paramref name="far"/>
     /// away, on ground <paramref name="height"/> above the tank's: an even slope from one to the other, so no ridge is in the way.</summary>
-    private List<Shot> Fight(float degrees, float height = 0, int ticks = 150, string model = "carro_hover", float far = Distance, bool likeItself = false)
+    private List<Shot> Fight(float degrees, float height = 0, int ticks = 150, string model = "carro_hover", float far = Distance, bool likeItself = false, int idle = 0)
     {
         var asset = CadAsset.Load(model, Folder(model));
         var unit = CadTestUnits.Make(asset, Folder(model));
@@ -47,7 +47,7 @@ public class CadAimTests(ITestOutputHelper output)
         var world = new SimWorld(db, terrain, [new Army { Index = 0, Team = 0 }, new Army { Index = 1, Team = 1 }], 7, unitCapacity: 16, projectileCapacity: 1024);
         var sim = new Simulation(world);
         var me = world.SpawnUnit(db.IndexOf(unit.Id), 0, mid, 0);
-        var them = world.SpawnUnit(db.IndexOf(foe.Id), 1, at, 0);
+        var them = UnitHandle.None; // comes after <paramref name="idle"/> ticks, so the idle scans are somewhere else
 
         var pose = new CadPose(asset, asset.FitScale(unit.Visual.Size));
         var muzzles = new CadMuzzles(pose);
@@ -59,9 +59,10 @@ public class CadAimTests(ITestOutputHelper output)
         var shots = new List<Shot>();
         SimSnapshot? prev = null;
 
-        for (int tick = 0; tick < ticks; tick++)
+        for (int tick = 0; tick < idle + ticks; tick++)
         {
-            sim.Step(tick == 0 ? [new SetFireStateCommand(1, [them], FireState.HoldFire)] : []);
+            if (tick == idle) them = world.SpawnUnit(db.IndexOf(foe.Id), 1, at, 0);
+            sim.Step(tick == idle ? [new SetFireStateCommand(1, [them], FireState.HoldFire)] : []);
             var cur = new SimSnapshot { Units = new UnitView[2], Weapons = new WeaponView[2 * UnitStore.MaxWeapons], Projectiles = new ProjectileView[64], Props = new PropView[2] };
             SnapshotWriter.Write(world, cur);
             int k = cur.SlotToView[me.Index];
@@ -102,7 +103,7 @@ public class CadAimTests(ITestOutputHelper output)
         }
         foreach (var g in shots.GroupBy(s => s.Weapon).OrderBy(g => g.Key))
             output.WriteLine(FormattableString.Invariant(
-                $"{degrees,4:0}° h{height,4:0.0} w{g.Key}: {g.Count(),3} shots, first tick {g.Min(s => s.Tick)}, yaw ≤ {g.Max(s => s.Yaw):0.0}°, pitch ≤ {g.Max(s => s.Pitch):0.0}°, from the mouth ≤ {g.Max(s => s.FromMouth):0.0}°, sim muzzle used {g.Count(s => s.Mouth > 0)} times, ≤ {g.Max(s => s.Mouth):0.00} from the drawn mouth"));
+                $"{degrees,4:0}° h{height,4:0.0} idle {idle,2} w{g.Key}: {g.Count(),3} shots, first tick {g.Min(s => s.Tick) - idle}, yaw ≤ {g.Max(s => s.Yaw):0.0}°, pitch ≤ {g.Max(s => s.Pitch):0.0}°, from the mouth ≤ {g.Max(s => s.FromMouth):0.0}°, sim muzzle used {g.Count(s => s.Mouth > 0)} times, ≤ {g.Max(s => s.Mouth):0.00} from the drawn mouth"));
         return shots;
     }
 
@@ -119,15 +120,14 @@ public class CadAimTests(ITestOutputHelper output)
         return data;
     }
 
-    /// <summary>The same rule in yaw on every model with weapons that is here. A weapon with a scan of its own is step 4's.</summary>
+    /// <summary>The same rule in yaw on every model with weapons that is here.</summary>
     [Theory]
     [MemberData(nameof(Armed))]
     public void EveryArmedModelShootsAlongItsBarrels(string model)
     {
         var asset = CadAsset.Load(model, Folder(model));
-        var scans = asset.Manifest.Drivers.Where(d => d.Rule.Fallback?.Kind == CadDriverKind.Scan).Select(d => d.Rule.Primary.Weapon).ToHashSet();
-        var armed = asset.Manifest.Markers.Keys.Where(k => k < UnitStore.MaxWeapons && !scans.Contains(k)).ToArray();
-        output.WriteLine($"{model}: weapons {string.Join(' ', armed)} (scanning: {string.Join(' ', scans)})");
+        var armed = asset.Manifest.Markers.Keys.Where(k => k < UnitStore.MaxWeapons).ToArray();
+        output.WriteLine($"{model}: weapons {string.Join(' ', armed)}");
         foreach (float degrees in new[] { 0f, 90, 180 })
         {
             var shots = Fight(degrees, model: model);
@@ -232,10 +232,7 @@ public class CadAimTests(ITestOutputHelper output)
         foreach (var line in table) output.WriteLine("REMOTE " + line);
     }
 
-    /// <summary>The weapons whose drivers follow them always: cannons and the launcher on the same turret. The remote guns and the sensor
-    /// pod scan while idle and may fire from a barrel still on its way (G6 step 4).</summary>
-    private static readonly int[] Checked = [0, 1];
-
+    /// <summary>Every weapon of the tank, with the enemy appearing at several moments of the idle scans (periods of 7 and 9 s).</summary>
     [Theory]
     [InlineData(0)]
     [InlineData(45)]
@@ -243,11 +240,19 @@ public class CadAimTests(ITestOutputHelper output)
     [InlineData(180)]
     public void EveryShotLeavesABarrelThatPointsAtTheEnemy(float degrees)
     {
-        var shots = Fight(degrees);
-        foreach (int w in Checked) Assert.Contains(shots, s => s.Weapon == w); // the first shot does come
-        Assert.All(shots.Where(s => Checked.Contains(s.Weapon)), s =>
+        foreach (int idle in new[] { 0, 17, 35, 52, 70 })
         {
-            Assert.True(s.Yaw <= Tolerance && s.Pitch <= Tolerance && s.Mouth == 0, s.ToString());
-        });
+            var shots = Fight(degrees, idle: idle);
+            foreach (int w in new[] { 0, 1, 2, 3 }) Assert.Contains(shots, s => s.Weapon == w); // the first shot does come
+            Assert.All(shots, s => Assert.True(s.Yaw <= Tolerance && s.Pitch <= Tolerance && s.Mouth == 0, $"idle {idle}: {s}"));
+        }
+    }
+
+    /// <summary>Only the remote guns, whose own joints scan, make their shot wait at a new target.</summary>
+    [Fact]
+    public void OnlyTheScanningBarrelsWait()
+    {
+        var guns = CadTestUnits.Make(CadAsset.Load("carro_hover", Folder("carro_hover")), Folder("carro_hover")).Weapons;
+        Assert.Equal([0f, 0f, 2f, 0f], guns.Select(g => g.AimDelay));
     }
 }

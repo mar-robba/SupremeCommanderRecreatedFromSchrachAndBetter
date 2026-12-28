@@ -60,6 +60,12 @@ Files and top-level types of this area: [index/combat.txt](index/combat.txt) (ge
   mount's heading and keeps the usual tolerance test against the rider's own aim, so it fires only when the mount is at its
   target. While the mount's weapon has no target the first rider with one turns it (`WeaponArcs.Borrower`); the hull follows
   the mount's target before a rider's. The blueprint gives a rider the mount's arc and `HullAimed`.
+  (G6) `WeaponBlueprint.AimDelay` (seconds, 0 = none; read from the blueprint): the drawn mount may be away from the
+  simulation's turret when the weapon gets a target (an idle scan), so from the first tick with a target after none the
+  shot waits until the weapon has been on its aim that long (`Combat/AimWait`, per world, saved). The test units give it
+  to the barrels whose own joints scan (the longest way at the drawn speed); a change of target while engaged restarts
+  nothing, the drawn joint follows exactly by then. Limit: a target that circles fast within the tolerance can use up
+  the wait a little early; that shot then starts at the simulation's muzzle.
 - Area damage (`DamageSystem`): factor `1 - AreaDamageEvent.Falloff × d / r` (r = blast radius + target radius);
   weapons set `Falloff` from `WeaponBlueprint.DamageFalloff` (0 = FA full damage inside the radius, 0.5 = half at
   the edge), every other site (death weapons, crashes, nukes) keeps the constructor default 0.5.
