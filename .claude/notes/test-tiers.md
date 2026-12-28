@@ -22,3 +22,8 @@
 5. Docs: DEV_GUIDE "Tests" (table, hooks; push = mega), COMMANDS.md line 9, CLAUDE.md tier line, WORKFLOW decisions +
    step "medium every 6 merges, mega at the end of a track", architecture/tools.md "Test tiers" (+ line 213),
    tools/agents/merge-check.sh comment; arch.py check.
+
+## Since (coordinator)
+- owner/test-select is merged into main (5c466275): merge main into this branch first.
+- Measurements: table in tools/test/tiers.py comments; no merge / medium wall time measured by this agent.
+  Earlier sim suite 821 s of test time (4 shards), client alone 508 s, coverage 184 s, sim line 266 s, net 82-113 s.
