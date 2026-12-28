@@ -18,9 +18,10 @@ namespace Rts.Client.Rendering.Cad;
 /// <see cref="GameSignals"/>, as the game does, so any time gives the same picture, whatever was shown before.
 /// <para>The database holds the two units alone: no file of <c>data/blueprints</c> is read.</para>
 /// <para>The way, about <see cref="DriveSeconds"/> at top speed, is 0.5 to 1 of the model's longest side L. The distance between the
-/// centres is <see cref="Lengths"/> · L, but at most 0.8 of the shorter of the two ranges, and never so near that the two touch. The
-/// target stands across the default camera's view, on the side nearer the model's front, so both are drawn at one size. It has no order,
-/// so it never walks: it shoots what is in its range.</para>
+/// centres is <see cref="Lengths"/> · L, but at most 0.8 of the shorter of the two ranges, and never so near that the two touch (the way is
+/// shortened so the model does not drive over the target). The
+/// target stands behind the model (G6: the fight shows the joints, then the hull, coming round before the first shot). It has no
+/// order, so it never walks: it shoots what is in its range.</para>
 /// </summary>
 public sealed class StageFight
 {
@@ -93,7 +94,8 @@ public sealed class StageFight
     };
 
     /// <param name="db">Another database that holds both units; null = one of these two alone.</param>
-    public StageFight(UnitBlueprint unit, float scale, float lift, Matrix4x4 home, UnitBlueprint? target = null, BlueprintDb? db = null)
+    /// <param name="bearing">Where the target stands, from the direction the model faces (radians); default behind.</param>
+    public StageFight(UnitBlueprint unit, float scale, float lift, Matrix4x4 home, UnitBlueprint? target = null, BlueprintDb? db = null, float bearing = MathF.PI)
     {
         (Unit, Target, Scale, Lift) = (unit, target ?? CadTestUnits.TargetOf(unit), scale, lift);
         Home = new Vector3(home.M41, 0, home.M43);
@@ -110,18 +112,18 @@ public sealed class StageFight
         var box = Unit.Hitboxes[0].Size;
         float length = MathF.Max(box.X, MathF.Max(box.Y, box.Z)), side = Target.Hitboxes[0].Size.X, speed = Unit.Movement.MaxSpeed;
         float range = Unit.Weapons.Append(Target.Weapons[0]).Min(w => w.Range);
-        Distance = MathF.Max(MathF.Min(Lengths * length, 0.8f * range), 0.6f * new Vector2(box.X, box.Z).Length() + 0.75f * side);
-        float way = speed > 0 ? Math.Clamp(DriveSeconds * speed, 0.5f * length, length) : 0;
+        float clear = 0.6f * new Vector2(box.X, box.Z).Length() + 0.75f * side; // nearer, the two touch
+        Distance = MathF.Max(MathF.Min(Lengths * length, 0.8f * range), clear);
+        // the way ends short of the target, which stands on it when it is behind
+        float way = speed > 0 ? Math.Min(Math.Clamp(DriveSeconds * speed, 0.5f * length, length), Distance - clear) : 0;
 
         var fwd = new Vector2(MathF.Cos(Heading), MathF.Sin(Heading));
-        var eye = StageCamera.Toward();
-        var across = Vector2.Normalize(new Vector2(eye.Z, -eye.X));
-        if (Vector2.Dot(across, fwd) < 0) across = -across;
+        var toFoe = new Vector2(MathF.Cos(Heading + bearing), MathF.Sin(Heading + bearing));
         float room = 2 * (way + Distance) + 4 * length + 8;
         if (!(room <= MostGround)) throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"the model is {length / scale:0} m long, too large for the simulation's ground (is it in metres?)"));
         int size = 64 * (int)MathF.Ceiling(room / 64);
         _middle = new Vector2(size / 2f);
-        Vector2 stop = _middle + fwd * way, place = stop + across * Distance;
+        Vector2 stop = _middle + fwd * way, place = stop + toFoe * Distance;
 
         var heights = new float[(size + 1) * (size + 1)];
         Array.Fill(heights, Ground);
@@ -129,7 +131,7 @@ public sealed class StageFight
         var world = new SimWorld(db, terrain, [new Army { Index = 0, Team = 0 }, new Army { Index = 1, Team = 1 }], Seed, unitCapacity: 16, projectileCapacity: 1024);
         var sim = new Simulation(world);
         UnitHandle me = world.SpawnUnit(db.IndexOf(Unit.Id), 0, _middle, Heading), foe = Spawn();
-        UnitHandle Spawn() => world.SpawnUnit(db.IndexOf(Target.Id), 1, place, MathF.Atan2(-across.Y, -across.X));
+        UnitHandle Spawn() => world.SpawnUnit(db.IndexOf(Target.Id), 1, place, MathF.Atan2(-toFoe.Y, -toFoe.X));
 
         var orders = new List<Command> { new SetFireStateCommand(0, [me], FireState.HoldFire), new SetFireStateCommand(1, [foe], FireState.HoldFire) };
         void Run(int least, int most, Func<bool> done)
