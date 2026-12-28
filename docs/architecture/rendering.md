@@ -442,6 +442,11 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   `CadAnimator.Ground` = the ground's height, null = flat at the unit's own (the game does not pass the terrain yet). Spine joints stay at rest.
 - (G3) On the stage legs alone are enough for the choreography, its top speed is no more than `MaxWalkSpeed`, and the standing height is constant
   in the choreography and the rests (a height taken from each pose would make the body hop).
+- (G3) Spine (`CadSpine`), bent before the legs are solved. Yaw: segments behind the middle one take the heading the body had
+  there (history against distance covered: same at any frame rate), those ahead bend as the path turns; a body that stands keeps
+  its bend; the bend moves the tip no faster than the walk. Pitch: each segment's far end is held at its straight height over the
+  ground. Straight yaw is measured (a model may be modelled curled). Known limit: on 30 % slopes a long body slides or sinks a foot
+  up to 2.14 % of the leg (test `StraightSlopesUnderALeaningBody`).
 - Frame (`CadFrame`): CAD +X forward, +Y left, +Z up (glb in metres, sheet in mm and degrees) → model frame
   (x, y, z) = (Y, Z, X) (`ToModel`, the permutation `P`, det +1): model +X = the unit's left, +Y up, +Z forward.
   The glb root's −90° X rotation (CAD Z-up → glTF Y-up) is checked (`IsExpectedRoot`) and then ignored; a piece's

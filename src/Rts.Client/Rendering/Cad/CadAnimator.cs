@@ -39,7 +39,7 @@ public sealed class CadUnitState
     public float Weight;
     /// <summary>The clip played once is over and fades out.</summary>
     public bool Ended;
-    /// <summary>(G3) The gait of a model with legs, null without; goes with the unit's state.</summary>
+    /// <summary>(G3) The gait and spine of a model with legs or a spine, null without; goes with the unit's state.</summary>
     public CadLocomotionState? Walk;
 }
 
@@ -133,7 +133,7 @@ public sealed class CadAnimator
             s.Source = new byte[count];
             s.Locked = new bool[count];
             s.Motion = new CadJointMotion[count];
-            if (pose.Locomotion is { Legs.Length: > 0 } walker) s.Walk = new CadLocomotionState(walker);
+            if (pose.Locomotion is { } walker) s.Walk = new CadLocomotionState(walker);
             pose.Rest(s.Driven);
             s.Once = OnBuilt(pose.Asset, index, gen);
             snap = true;
@@ -158,8 +158,14 @@ public sealed class CadAnimator
         s.HatchOpen = CadMotion.Hatch(ref s.Still, signals.Speed, signals.Engaged, (float)seconds, frame.Phase);
         world[0] = pose.Root;
         var rig = s.Walk != null ? pose.Locomotion : null;
+        // (G3) the spine is bent first: the legs hang from it
+        if (rig != null) CadSpine.Step(pose, rig, s.Walk!.Spine, world, signals.Unit, dt, snap, Ground);
         for (int n = 1; n < v.Length; n++) // parents first: a driver aims from its parent's matrix of this frame
-            if (rig == null || !rig.AfterLegs[n]) Node(s, pose, n, nodes[n].Rest, signals, frame, world);
+        {
+            if (rig != null && rig.AfterLegs[n]) continue;
+            int bone = rig != null ? rig.SpineAtNode[n] : -1;
+            Node(s, pose, n, bone >= 0 ? s.Walk!.Spine.Q[bone] : nodes[n].Rest, signals, frame, world);
+        }
         if (rig != null)
         {
             // (G3) the legs stand on the body as it is posed above, then they and all that hangs from them are posed
@@ -170,6 +176,7 @@ public sealed class CadAnimator
                 int leg = rig.LegOfNode[n];
                 float rest = nodes[n].Rest;
                 if (leg >= 0) rest = s.Walk!.LegQSpan(leg)[Array.IndexOf(rig.Legs[leg].Nodes, n)];
+                else if (rig.SpineAtNode[n] >= 0) rest = s.Walk!.Spine.Q[rig.SpineAtNode[n]];
                 Node(s, pose, n, rest, signals, frame, world);
             }
         }

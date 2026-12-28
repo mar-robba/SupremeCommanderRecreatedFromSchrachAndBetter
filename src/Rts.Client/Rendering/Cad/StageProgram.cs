@@ -48,11 +48,11 @@ public sealed class StageProgram
             t += seconds;
         }
         Undriven = Enumerable.Range(1, a.Nodes.Length - 1).Where(n => pose.Drivers.Rules[n] == null && pose.Drivers.Added[n] == null).ToArray();
-        var walker = pose.Locomotion is { Legs.Length: > 0 } rig ? rig : null;
+        var walker = pose.Locomotion; // legs or a spine alone
         if (a.Manifest.Drivers.Count > 0 || walker != null)
         {
             // (G3) legs set their own top speed: faster, the planted feet would slip
-            Script = new Choreography(length, AimsOf(a.Manifest), walker?.MaxWalkSpeed ?? float.PositiveInfinity);
+            Script = new Choreography(length, AimsOf(a.Manifest), walker is { Legs.Length: > 0 } ? walker.MaxWalkSpeed : float.PositiveInfinity);
             foreach (var p in Script.Phases) Add(StageKind.Choreography, p.Name, p.Length, p.Show - p.Start);
             Best = a.Manifest.Drivers.Count > 0 ? Choreography.Left : Choreography.Cruise; // nothing looks about without drivers
         }

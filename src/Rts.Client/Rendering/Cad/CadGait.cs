@@ -37,11 +37,14 @@ public sealed class CadLocomotionState
     public float Awake;
     public bool Initialized;
     public Matrix4x4 PrevUnit;
+    /// <summary>The bend of the spine (<see cref="CadSpine"/>); empty without one.</summary>
+    public readonly CadSpineState Spine;
     /// <summary>Where each foot's rest point is now, and how far it goes in one cycle at this pace.</summary>
     internal readonly Vector3[] Rest, PerCycle;
 
     public CadLocomotionState(CadLocomotionRig rig)
     {
+        Spine = new CadSpineState(rig);
         Legs = new CadLegState[rig.Legs.Length];
         LegQ = new float[rig.Legs.Length * CadLegSolver.MaxChain];
         TargetWorld = new Vector3[rig.Legs.Length];

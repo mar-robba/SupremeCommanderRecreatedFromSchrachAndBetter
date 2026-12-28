@@ -23,6 +23,7 @@ src/Rts.Client/Rendering/Cad/CadPose.cs: CadPose -- (Track C, C3) The pose of a 
 src/Rts.Client/Rendering/Cad/CadProxy.cs: CadProxyResult, CadProxy -- (Track C, C2) The rest-pose proxy of a CAD model:
 src/Rts.Client/Rendering/Cad/CadRecognize.Rules.cs: CadRecognize
 src/Rts.Client/Rendering/Cad/CadRecognize.cs: CadJointRole{Unknown TurretYaw RemoteYaw GunPitch MissilePitch Recoil BarrelSpin SensorYaw Hatch AntennaSway MountYaw TorsoYaw HeadYaw ArmPitch ArmElbow LegCoxa LegFemur LegKnee LegAnkle SpineYaw SpinePitch Wheel Steering Suspension GimbalYaw GimbalPitch}, CadConfidence{Low Medium High}, CadJointDecision, CadSectionDecision, CadRecognitionResult, CadComparison, CadRecognize -- (Track C, G2) The mechanical role recognized for a CAD joint (or a proposed virtual joint).
+src/Rts.Client/Rendering/Cad/CadSpine.cs: CadSpineState, CadSpine -- (Track C, G3) The bend of one unit's spine between two frames:
 src/Rts.Client/Rendering/Cad/CadStage.cs: StageError, CadStage -- (Track C, G1) What the user of the stage got wrong (arguments, files, ffmpeg):
 src/Rts.Client/Rendering/Cad/CadTestUnits.cs: CadTestUnits -- (Track C, G1b) A unit of the simulation made in memory from any CAD model folder, to watch the model live:
 src/Rts.Client/Rendering/Cad/CadTestValues.cs: CadTestValues -- (Track C, G1b) The test values of a CAD model:
