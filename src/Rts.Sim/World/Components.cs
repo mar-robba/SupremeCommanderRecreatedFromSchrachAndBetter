@@ -119,7 +119,7 @@ public struct WeaponState
     public int RetargetTimer;
     /// <summary>(U1) Shots left in the current salvo / beam pulses (WeaponInfo.SalvoCount); 0 = none pending.</summary>
     public int SalvoLeft;
-    /// <summary>(U1) Seconds until the next shot of the salvo.</summary>
+    /// <summary>(U1) Seconds until the next shot of the salvo. With none pending, on a weapon with <c>AimDelay</c>: (G6) the wait before it fires.</summary>
     public float SalvoTimer;
     /// <summary>(U1) Next barrel of WeaponBlueprint.Muzzles (fired in turn).</summary>
     public int NextMuzzle;
