@@ -71,6 +71,10 @@ blueprint in `data/blueprints`, no factory, no balance, no AI, no skirmish.
 - **G6 Aim before fire** (owner, 2026-12-28): a shot leaves only when the barrel that fires it points at the enemy; until then the model
   moves its own joints (turret, elevation) and, where they do not reach, itself by its own propulsion. Entry in section 7.
 
+**Paused by the owner (2026-12-28), kept for a future implementation, not part of the running plan**: **G4** (tracks,
+wheels, spinning barrels, torso: "it is looks") and **S4** (automatic checks of the light copy,
+[track-C-simplify.md](track-C-simplify.md) section 5).
+
 ## 0b. Simplification (asked by the owner on 2026-12-22): modules S1-S4 and L1
 Turn the artistic model into a light one that keeps everything useful: one outer shell per joint instead of crossing solids, and
 classic game bones translated from the CAD joints. Plan, measurements and what goes in which repository:
