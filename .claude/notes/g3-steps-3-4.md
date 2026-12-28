@@ -129,3 +129,13 @@ Spine leads: hollows and crests need per-segment pitch to bring `Raise` to ~0; t
   sim change to make here; open: cap the test unit's speed, or accept).
 - NOT done: any picture or video; merge of `owner/cad-g3-stage` (finished at f8ea9c71, per the orchestrator); step 7.
   The sandbox on uneven ground with `centipiede_tronco` / `centipiede_eroe` and "does eroe bend in the turn" are still to look at.
+
+## trackC-G3-10
+- 545c9a45 merge of owner/cad-g3-stage (CadTurnPace uses `CadGait.HalfStride`). RED after it, not loosened: `CadStageWalkTests`
+  `TheRealWalkersStandStillOnTheStage` centipiede (cruise slide 8.38 %, depth 4.81 %) and centipiede_tronco (turn 4.47, stop 5.11,
+  damage 6.04 %). With `CadSpine.Step` skipped all four pass (<= 0.65 %): the spine on the stage, not looked further.
+- 4c1d2c33 test units with legs: speed 0.8 x gait top, turn rate from `CadTurnPace` (`CadTestUnits.Legs`); `CadWalkUnitTests`.
+  speed u/s, turn deg/s before -> after: zampa 3.48/72 -> 0.65/13.1; tronco 2.90/55 -> 0.35/5.2; centipiede 2.05/35 -> 0.35/2.9;
+  eroe 1.61/26 -> 0.30/0.8. Slide after <= 0.07 %; with 3x the turn rate 9-17 %. eroe needs ~2 min for 90 deg: to be judged.
+- Stage videos screenshots/cad/g3_video_{4 models}.mp4 (sheet g3_sheet.png); feet small on the long ones.
+- Open: sandbox terrain video; the spine on the stage; step 7 docs; full `~Cad` run; arch sync/check result.
