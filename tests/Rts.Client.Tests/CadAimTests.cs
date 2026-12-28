@@ -23,24 +23,26 @@ public class CadAimTests(ITestOutputHelper output)
     /// shot's start as drawn to the drawn mouth (0 = the game starts it there; else the game took the simulation's muzzle).</summary>
     private readonly record struct Shot(int Tick, int Weapon, int Barrel, float Yaw, float Pitch, float FromMouth, float Mouth);
 
-    /// <summary>The tank at the centre looking along +x, the cube <paramref name="degrees"/> off its nose, on ground
-    /// <paramref name="height"/> above the tank's.</summary>
-    private List<Shot> Fight(float degrees, float height = 0, int ticks = 150, string model = "carro_hover")
+    /// <summary>The tank at the centre looking along +x, the cube <paramref name="degrees"/> off its nose and <paramref name="far"/>
+    /// away, on ground <paramref name="height"/> above the tank's: an even slope from one to the other, so no ridge is in the way.</summary>
+    private List<Shot> Fight(float degrees, float height = 0, int ticks = 150, string model = "carro_hover", float far = Distance, bool likeItself = false)
     {
         var asset = CadAsset.Load(model, Folder(model));
         var unit = CadTestUnits.Make(asset, Folder(model));
-        var foe = CadTestUnits.TargetOf(unit);
+        var foe = likeItself ? CadTestUnits.Make(asset, Folder(model)) : CadTestUnits.TargetOf(unit);
+        if (likeItself) foe.Id = "stage_target";
         foe.MaxHealth = 1e7f;
         var db = BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir, extra: [unit, foe]);
 
         const int size = 64;
         var mid = new Vector2(32, 32);
-        float distance = MathF.Min(Distance, 0.7f * unit.Weapons[0].Range); // a small model reaches less far
-        var at = mid + distance * new Vector2(MathF.Cos(degrees / Deg), MathF.Sin(degrees / Deg));
+        float distance = MathF.Min(far, 0.95f * unit.Weapons[0].Range); // a small model reaches less far
+        var toward = new Vector2(MathF.Cos(degrees / Deg), MathF.Sin(degrees / Deg));
+        var at = mid + distance * toward;
         var heights = new float[(size + 1) * (size + 1)];
         for (int z = 0; z <= size; z++)
             for (int x = 0; x <= size; x++)
-                heights[z * (size + 1) + x] = Ground + height * Math.Clamp((5 - Vector2.Distance(new Vector2(x, z), at)) / 2, 0, 1);
+                heights[z * (size + 1) + x] = Ground + height * Math.Clamp(Vector2.Dot(new Vector2(x, z) - mid, toward) / distance, 0, 1);
         var terrain = new Terrain(size, size, heights, 0f, [], [mid, at], 1);
         var world = new SimWorld(db, terrain, [new Army { Index = 0, Team = 0 }, new Army { Index = 1, Team = 1 }], 7, unitCapacity: 16, projectileCapacity: 1024);
         var sim = new Simulation(world);
@@ -100,7 +102,7 @@ public class CadAimTests(ITestOutputHelper output)
         }
         foreach (var g in shots.GroupBy(s => s.Weapon).OrderBy(g => g.Key))
             output.WriteLine(FormattableString.Invariant(
-                $"{degrees,4:0}° h{height,3:0} w{g.Key}: {g.Count(),3} shots, first tick {g.Min(s => s.Tick)}, yaw ≤ {g.Max(s => s.Yaw):0.0}°, pitch ≤ {g.Max(s => s.Pitch):0.0}°, from the mouth ≤ {g.Max(s => s.FromMouth):0.0}°, sim muzzle used {g.Count(s => s.Mouth > 0)} times, ≤ {g.Max(s => s.Mouth):0.00} from the drawn mouth"));
+                $"{degrees,4:0}° h{height,4:0.0} w{g.Key}: {g.Count(),3} shots, first tick {g.Min(s => s.Tick)}, yaw ≤ {g.Max(s => s.Yaw):0.0}°, pitch ≤ {g.Max(s => s.Pitch):0.0}°, from the mouth ≤ {g.Max(s => s.FromMouth):0.0}°, sim muzzle used {g.Count(s => s.Mouth > 0)} times, ≤ {g.Max(s => s.Mouth):0.00} from the drawn mouth"));
         return shots;
     }
 
@@ -163,6 +165,60 @@ public class CadAimTests(ITestOutputHelper output)
             Assert.Equal(turn > min && turn < max, value > -10 && value < 40);
         }
         Assert.Null(CadTestUnits.YawArc(asset, 1, [1]));
+    }
+
+    /// <summary>The elevation arc is on the side the joint raises to (<see cref="CadAim.Pitch"/>, the value the drawing gives the joint).
+    /// Unequal limits, the axis to the left and to the right.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public void TheElevationArcIsOnTheSideTheJointRaisesTo(int side)
+    {
+        var asset = new CadAsset
+        {
+            Nodes = [new CadNode(), new CadNode { Name = "gun", Parent = 0, Axis = new Vector3(0, side, 0), Min = -10, Max = 40 }],
+            Manifest = new CadManifest(),
+        };
+        asset.Manifest.Drivers.Add(("gun", new CadDriverRule(new CadDriver(CadDriverKind.WeaponPitch, 0), null)));
+        var arc = CadTestUnits.PitchArc(asset, 0, [1]);
+        Assert.True(arc is (-10f, 40f) or (-40f, 10f), arc.ToString());
+        var (min, max) = arc!.Value;
+        foreach (float elevation in new[] { min + 1, max - 1, min - 1, max + 1 })
+        {
+            var dir = new Vector3(0, MathF.Sin(elevation / Deg), MathF.Cos(elevation / Deg));
+            float value = CadAim.Pitch(CadFrame.Axis(new Vector3(0, side, 0)), dir);
+            Assert.Equal(elevation > min && elevation < max, value > -10 && value < 40);
+        }
+        Assert.Null(CadTestUnits.PitchArc(asset, 1, [1]));
+    }
+
+    /// <summary>A target up or down a slope: every shot of the cannons leaves a barrel raised or lowered to it, and the first comes.</summary>
+    [Theory]
+    [InlineData(0, 2.5f)]
+    [InlineData(0, -1.2f)]
+    [InlineData(90, 2.5f)]
+    [InlineData(180, -1.2f)]
+    public void OnASlopeTheBarrelIsRaisedOrLoweredBeforeTheShot(float degrees, float height)
+    {
+        var shots = Fight(degrees, height).Where(s => s.Weapon == 0).ToList();
+        Assert.NotEmpty(shots);
+        Assert.All(shots, s => Assert.True(s.Yaw <= Tolerance && s.Pitch <= Tolerance && s.Mouth == 0, s.ToString()));
+    }
+
+    /// <summary>(G6) The remote guns raise their barrels 0..15° and cannot lower them: how far off they fire on flat ground, at the
+    /// stage's cube and at a unit like itself. Numbers for the owner; nothing is widened.</summary>
+    [Fact]
+    public void MeasureTheRemoteGuns()
+    {
+        var table = new List<string>();
+        foreach (bool likeItself in new[] { false, true })
+            foreach (float far in new[] { 3f, 5, 8, 12, 16, 20 })
+            {
+                var mine = Fight(0, far: far, likeItself: likeItself).Where(s => s.Weapon == 2).ToList();
+                if (table.Count == 0) table.Add($"range {CadTestUnits.Make(CadAsset.Load("carro_hover", Folder("carro_hover")), Folder("carro_hover")).Weapons[2].Range:0.0}");
+                table.Add($"{(likeItself ? "tank" : "cube")} at {far,2}: {mine.Count,2} shots, from the mouth ≤ {(mine.Count == 0 ? 0 : mine.Max(s => s.FromMouth)):0.0}°");
+            }
+        foreach (var line in table) output.WriteLine("REMOTE " + line);
     }
 
     /// <summary>The weapons whose drivers follow them always: cannons and the launcher on the same turret. The remote guns and the sensor
