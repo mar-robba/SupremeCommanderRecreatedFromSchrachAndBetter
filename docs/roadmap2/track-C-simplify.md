@@ -168,6 +168,7 @@ Open: memory (propulsione_lanciatore peaks at 7.9 GB, earlier 6.7); centipiede's
 (624 mm, then 16 m); the switch by pixel size, the drawing and the 60 fps acceptance are the second half.
 
 ### S4 Checks and protocol (RTS, S, ~500 lines, feeds G5)
+**PAUSED by the owner (2026-12-28): do not build it now; kept for a future implementation.**
 - A sheet original / light / difference at game distances; joints swept over their limits to find holes; outline and colour share compared; a written protocol.
 - Accept: a deliberately broken shell (a hole, a lost joint, a lost material) is caught each time.
 ### L1 What the library declares (modelli3dRTS, S, optional, ONLY after the owner's yes)
