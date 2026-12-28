@@ -1,18 +1,31 @@
 # check.py: the last recorded run of each tier (tier, line, result, wall s, value); rewritten by --record. Docs: DEV_GUIDE "Tests".
-merge	arch check	pass	1	ok
-merge	arch review	pass	0	0
-merge	bench hash	pass	3	C10EAB4A3178289A
-merge	build	pass	21	0
-merge	client tests	pass	27	594
-merge	coverage gate	pass	184	ok
+merge	arch check	pass	2	ok
+merge	arch review	pass	0	ok
+merge	bench hash	pass	5	5324EB3E4F988531
+merge	build	pass	25	0
+merge	client key	pass	116	585
+merge	gpu tests	pass	22	94
 merge	mp save	pass	5	ok
-merge	net tests	pass	82	51
-merge	reference match	pass	5	41B477ED7B90694F
-merge	replay 2v2-lakes	pass	6	ok
-merge	replay map-twin	pass	6	ok
-merge	scenario all	pass	22	ok
-merge	sim tests	pass	266	841
-merge	soak	pass	69	12 won
+merge	net tests	pass	97	51
+merge	reference match	pass	4	7F5D49BEA96F7F22
+merge	scenario all	pass	40	ok
+merge	sim key	pass	119	351
+merge	soak lean	pass	12	0 won
+medium	arch check	pass	2	ok
+medium	bench hash	pass	4	5324EB3E4F988531
+medium	build	pass	22	0
+medium	client tests	pass	464	1755
+medium	coverage gate	pass	142	ok
+medium	gpu tests	pass	25	94
+medium	mp save	pass	7	ok
+medium	net tests	pass	109	51
+medium	picture tests	pass	269	23
+medium	reference match	pass	4	7F5D49BEA96F7F22
+medium	replay 2v2-lakes	pass	9	ok
+medium	replay map-twin	pass	6	ok
+medium	scenario all	pass	33	ok
+medium	sim tests	pass	466	1022
+medium	soak	pass	88	15 won
 mega	ai seeds	pass	207	3
 mega	arch check	pass	1	ok
 mega	bench hash	pass	4	86E5F8C28145494D

@@ -59,6 +59,9 @@ net suite and the `mp` lines one at a time. Every line that runs the bench waits
 | `medium` | 15 min | on main once every 6 merges (the hook refuses the next one) | every suite whole (sim, client, picture, GPU, net), reference match, bench, soak (16 AI matches x 1 and 4 threads), 2 replays, `mp` save, `scenario all`, `coverage standard --require`, arch |
 | `mega` | none | at the end of a track, and before a push | medium (net suite x 5 instead of once, no arch review) + AI checks over seeds, 96-game NvN matrix, fuzz 50, `mp` rejoin / late / obs, `duelmatrix`, map pack, perf, shot thumbs (needs a display) |
 
+Measured 2026-12-28 (16 threads, machine shared with another test run): `merge --all` (every area, the worst case)
+2:16, `medium` 8:00.
+
 - **The merge tables** (`tools/test/tiers.py`): areas (path patterns -> test classes), a core that always runs, and `UP`
   (tests never run at merge: slow, with a quick test beside them, e.g. `LeanBlueprintSpawnTests` for the per-blueprint
   spawn test). Also taken: the classes of changed test files, and `FooTests` when `Foo.cs` changed. Every test is in
