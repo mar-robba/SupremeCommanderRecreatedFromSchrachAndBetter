@@ -101,3 +101,18 @@ RED (3), not loosened:
 Not verified: build cost of the height probes (42-leg rig build 217-300 ms, centipiede 333 ms in tests; probe identical legs once);
 pictures, real models in game, merge gate not run.
 Spine leads: hollows and crests need per-segment pitch to bring `Raise` to ~0; the height table stays useful for the rest.
+
+## Step 5 (agent trackC-G3-8): done, commit 6c2dc430. Step 6 NOT started (context). Main merged (268d11e6).
+- `CadSpine.Step(pose, rig, state.Spine, world, unit, dt, snap, Ground)` runs before the animator's first loop; spine L0 = `Spine.Q[rig.SpineAtNode[n]]`.
+  Walk != null for any rig (spine alone too). StageProgram: `walker = pose.Locomotion`, speed limit only with legs (2 lines).
+- Yaw: rear = heading history at (distance - arc), front = curvature x arc; turn on spot = distance at radius Reach; standing
+  keeps the bend; per joint rate = min(60, BendSpeedShare 1 x MaxWalkSpeed / Reach / joints per chain) deg/s. Pitch: 2 Newton steps.
+- Tests: CadGait 53/53, CadSpine 9/9, CadWalk ok; full `~Cad` 426/427 before the last limit edit (that case now inside 2.2).
+  The 3 old red ones pass with the spine (Walker now bends it). Named limit `SteepSlopeLimit` 2.2 % on 30 % slope (12 and 6 legs:
+  slide 1.75-2.01, under ground 2.14, rate guard may act). Flat and <= 15 %: 1 %.
+- Numbers: 30 vs 60 bend 0.03 deg; foot rest off ground on a 0.3-amplitude wave 0.597 stiff -> 0.070; spine + gait per unit and
+  frame 9.6 / 81.6 / 126.5 us (2 / 22 / 42 legs; loaded machine, Debug), 0 B.
+- Not verified: real cadlab models with the spine moving (slide/depth, rig build time), stage and sandbox pictures; a long body's
+  bend is slow (42 synthetic legs 0.2 deg/s per joint) and may look stiff: look at centipiede_eroe first.
+- Step 6 to do: set `Ground` in UnitBones.Jointed.cs and UnitRenderer.Cad.cs (no lambda per frame), check FitScale units and that
+  `PoseRules.Lean` is what the feet assume; images g3_*; turn-on-stage images.
