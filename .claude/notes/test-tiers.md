@@ -31,3 +31,4 @@
 ## Agent test-tiers-2 (2026-12-28)
 Done: main merged; items 1-2 (100 tools tests pass; lean spawn test 0.5 s, shown red both ways). The receipt failures were
 the test repo not copying tiers.py, not defects. Next: measure merge --all and medium, then docs.
+Items 3-5 done: merge --all 2:16 green, soak lean shown red, docs committed (94f6b5c7). Left: medium run (--record), commit last.txt.
