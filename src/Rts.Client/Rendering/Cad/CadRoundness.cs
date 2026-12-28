@@ -7,6 +7,8 @@ namespace Rts.Client.Rendering.Cad;
 /// <see cref="Turns"/> angles (golden steps, which no bolt circle or gear is symmetric to all of), must land within <see cref="ToleranceMm"/> of
 /// a triangle drawn the same way (material, team) whose normal there agrees. So a bolt, a spoke or a flat says no, and so does a disc in two
 /// colours by sector. A tessellation the test cannot tell from a fault (coarser than the tolerance) says no too: the bone then stays.
+/// Nearly every joint says no at once, so a few points of each surface are tried against all its triangles first: making the grid and the
+/// points of all was nearly all of the time.
 /// </summary>
 public static class CadRoundness
 {
@@ -15,15 +17,22 @@ public static class CadRoundness
     const int Turns = 16;
     /// <summary>cos 15°: the export's angular step is under 5°.</summary>
     const float SameNormal = 0.966f;
+    /// <summary>The triangles whose middles are tried before the grid is made.</summary>
+    const int Probes = 16;
 
     struct Triangle { public Vector3 A, B, C, Na, Nb, Nc; }
 
     /// <param name="pivotMm">CAD frame, millimetres, as <paramref name="axis"/>.</param>
     public static bool IsRound(CadAsset a, int[] pieces, Vector3 pivotMm, Vector3 axis)
     {
+        // every surface is tried with a few points before any is tried with all of its own
+        var surfaces = new List<List<Triangle>>();
         foreach (var drawn in pieces.GroupBy(i => (a.Glb.Pieces[i].Material, a.TeamPiece[i])))
-            if (!IsRound(Triangles(a, drawn, pivotMm), axis)) return false;
-        return true;
+        {
+            surfaces.Add(Triangles(a, drawn, pivotMm));
+            if (!IsRound(surfaces[^1], axis, few: true)) return false;
+        }
+        return surfaces.All(surface => IsRound(surface, axis, few: false));
     }
 
     /// <summary>About the pivot, millimetres, CAD frame.</summary>
@@ -44,42 +53,32 @@ public static class CadRoundness
         return all;
     }
 
-    static bool IsRound(List<Triangle> triangles, Vector3 axis)
+    static bool IsRound(List<Triangle> triangles, Vector3 axis, bool few)
     {
         if (triangles.Count == 0) return true;
-        // the triangles by the ring they sweep: height along the axis and radius. Only those of a point's ring can be near it after any turn.
-        float cell = 4 * ToleranceMm;
-        (float H, float R) Ring(Vector3 v) { float h = Vector3.Dot(v, axis); return (h, (v - axis * h).Length()); }
-        (Vector3 low, Vector3 high) = (new(float.MaxValue), new(float.MinValue));
-        foreach (Triangle t in triangles)
-            foreach (Vector3 v in (ReadOnlySpan<Vector3>)[t.A, t.B, t.C]) (low, high) = (Vector3.Min(low, v), Vector3.Max(high, v));
-        cell = MathF.Max(cell, (high - low).Length() / 48);
-        var grid = new Dictionary<(int, int, int), List<int>>();
-        int Cell(float v) => (int)MathF.Floor(v / cell);
-        for (int i = 0; i < triangles.Count; i++)
-        {
-            Triangle t = triangles[i];
-            Vector3 from = Vector3.Min(t.A, Vector3.Min(t.B, t.C)) - new Vector3(ToleranceMm), to = Vector3.Max(t.A, Vector3.Max(t.B, t.C)) + new Vector3(ToleranceMm);
-            for (int x = Cell(from.X); x <= Cell(to.X); x++)
-                for (int y = Cell(from.Y); y <= Cell(to.Y); y++)
-                    for (int z = Cell(from.Z); z <= Cell(to.Z); z++)
-                    {
-                        if (!grid.TryGetValue((x, y, z), out List<int>? here)) grid[(x, y, z)] = here = [];
-                        here.Add(i);
-                    }
-        }
-
         var turns = new Quaternion[Turns];
         for (int k = 0; k < Turns; k++) turns[k] = Quaternion.CreateFromAxisAngle(axis, 2.3999632f * (k + 1));
         // one point of each ring: what stands at the same height and radius with its normal the same way round is turned onto the same places
         var seen = new HashSet<(int, int, int, int, int)>();
         var points = new List<(Vector3 At, Vector3 Normal)>();
-        foreach (Triangle t in triangles)
+        // the triangles by the ring they sweep: only those of a point's ring can be near it after any turn
+        Dictionary<(int, int, int), List<int>>? grid = null;
+        float cell = 4 * ToleranceMm;
+        int Cell(float v) => (int)MathF.Floor(v / cell);
+
+        // A few points from all over the list, against every triangle: one that lands nowhere is the answer, and no grid was needed.
+        if (few)
         {
-            Take((t.A + t.B + t.C) / 3, Vector3.Normalize(t.Na + t.Nb + t.Nc));
-            Take(t.A, t.Na); Take(t.B, t.Nb); Take(t.C, t.Nc);
-            Take((t.A + t.B) / 2, Vector3.Normalize(t.Na + t.Nb)); Take((t.B + t.C) / 2, Vector3.Normalize(t.Nb + t.Nc)); Take((t.C + t.A) / 2, Vector3.Normalize(t.Nc + t.Na));
+            int count = Math.Min(Probes, triangles.Count);
+            for (int i = 0; i < count; i++)
+            {
+                Triangle t = triangles[(int)((long)i * triangles.Count / count)];
+                if (!Lands((t.A + t.B + t.C) / 3, Vector3.Normalize(t.Na + t.Nb + t.Nc))) return false;
+            }
+            return true;
         }
+        grid = Grid();
+        foreach (Triangle t in triangles) TakeAll(t);
         // in steps through the list, so that a fault of one corner of the model is met early
         for (int i = 0; i < points.Count; i++)
         {
@@ -88,9 +87,37 @@ public static class CadRoundness
         }
         return true;
 
+        Dictionary<(int, int, int), List<int>> Grid()
+        {
+            (Vector3 low, Vector3 high) = (new(float.MaxValue), new(float.MinValue));
+            foreach (Triangle t in triangles)
+                foreach (Vector3 v in (ReadOnlySpan<Vector3>)[t.A, t.B, t.C]) (low, high) = (Vector3.Min(low, v), Vector3.Max(high, v));
+            cell = MathF.Max(cell, (high - low).Length() / 48);
+            var cells = new Dictionary<(int, int, int), List<int>>();
+            for (int i = 0; i < triangles.Count; i++)
+            {
+                var (from, to) = Box(triangles[i]);
+                for (int x = Cell(from.X); x <= Cell(to.X); x++)
+                    for (int y = Cell(from.Y); y <= Cell(to.Y); y++)
+                        for (int z = Cell(from.Z); z <= Cell(to.Z); z++)
+                        {
+                            if (!cells.TryGetValue((x, y, z), out List<int>? here)) cells[(x, y, z)] = here = [];
+                            here.Add(i);
+                        }
+            }
+            return cells;
+        }
+
+        void TakeAll(in Triangle t)
+        {
+            Take((t.A + t.B + t.C) / 3, Vector3.Normalize(t.Na + t.Nb + t.Nc));
+            Take(t.A, t.Na); Take(t.B, t.Nb); Take(t.C, t.Nc);
+            Take((t.A + t.B) / 2, Vector3.Normalize(t.Na + t.Nb)); Take((t.B + t.C) / 2, Vector3.Normalize(t.Nb + t.Nc)); Take((t.C + t.A) / 2, Vector3.Normalize(t.Nc + t.Na));
+        }
+
         void Take(Vector3 at, Vector3 normal)
         {
-            var (h, r) = Ring(at);
+            float h = Vector3.Dot(at, axis), r = (at - axis * h).Length();
             Vector3 radial = r > 0 ? (at - axis * h) / r : default;
             float along = Vector3.Dot(normal, axis), away = Vector3.Dot(normal, radial), round = Vector3.Dot(normal, Vector3.Cross(axis, radial));
             if (seen.Add(((int)MathF.Round(h * 10), (int)MathF.Round(r * 10), (int)MathF.Round(along * 20), (int)MathF.Round(away * 20), (int)MathF.Round(round * 20))))
@@ -102,27 +129,43 @@ public static class CadRoundness
             foreach (Quaternion turn in turns)
             {
                 Vector3 p = Vector3.Transform(point, turn), n = Vector3.Transform(normal, turn);
+                if (grid == null)
+                {
+                    // without the grid: every triangle whose box, a tolerance wider, holds the point, which is no other answer
+                    bool met = false;
+                    for (int i = 0; i < triangles.Count && !met; i++)
+                    {
+                        var (from, to) = Box(triangles[i]);
+                        met = Vector3.Clamp(p, from, to) == p && Fits(triangles[i], p, n);
+                    }
+                    if (!met) return false;
+                    continue;
+                }
                 if (!grid.TryGetValue((Cell(p.X), Cell(p.Y), Cell(p.Z)), out List<int>? near)) return false;
                 bool found = false;
                 foreach (int i in near)
-                {
-                    Triangle t = triangles[i];
-                    Vector3 face = Vector3.Cross(t.B - t.A, t.C - t.A);
-                    Vector3 q = Nearest(p, t.A, t.B, t.C);
-                    if (Vector3.DistanceSquared(p, q) > ToleranceMm * ToleranceMm) continue;
-                    // the normal the surface has there
-                    float area = face.LengthSquared();
-                    float v = area > 0 ? Vector3.Dot(Vector3.Cross(q - t.A, t.C - t.A), face) / area : 0, w = area > 0 ? Vector3.Dot(Vector3.Cross(t.B - t.A, q - t.A), face) / area : 0;
-                    Vector3 there = t.Na * (1 - v - w) + t.Nb * v + t.Nc * w;
-                    if (Vector3.Dot(Vector3.Normalize(there), n) >= SameNormal) { found = true; break; }
-                }
-                if (!found)
-                {
-                    return false;
-                }
+                    if (Fits(triangles[i], p, n)) { found = true; break; }
+                if (!found) return false;
             }
             return true;
         }
+    }
+
+    /// <summary>The box of a triangle, a tolerance wider on every side.</summary>
+    static (Vector3 From, Vector3 To) Box(in Triangle t) =>
+        (Vector3.Min(t.A, Vector3.Min(t.B, t.C)) - new Vector3(ToleranceMm), Vector3.Max(t.A, Vector3.Max(t.B, t.C)) + new Vector3(ToleranceMm));
+
+    /// <summary>Whether the triangle passes within the tolerance of <paramref name="p"/> with the normal <paramref name="n"/> there.</summary>
+    static bool Fits(in Triangle t, Vector3 p, Vector3 n)
+    {
+        Vector3 face = Vector3.Cross(t.B - t.A, t.C - t.A);
+        Vector3 q = Nearest(p, t.A, t.B, t.C);
+        if (Vector3.DistanceSquared(p, q) > ToleranceMm * ToleranceMm) return false;
+        // the normal the surface has there
+        float area = face.LengthSquared();
+        float v = area > 0 ? Vector3.Dot(Vector3.Cross(q - t.A, t.C - t.A), face) / area : 0, w = area > 0 ? Vector3.Dot(Vector3.Cross(t.B - t.A, q - t.A), face) / area : 0;
+        Vector3 there = t.Na * (1 - v - w) + t.Nb * v + t.Nc * w;
+        return Vector3.Dot(Vector3.Normalize(there), n) >= SameNormal;
     }
 
     /// <summary>The point of a triangle nearest to <paramref name="p"/>.</summary>
