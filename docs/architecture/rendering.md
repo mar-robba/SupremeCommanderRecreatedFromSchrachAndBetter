@@ -431,28 +431,36 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   the fastest joint and the shortest stride of all legs); faster, the cycle holds its top rate and the planted feet slip evenly by the excess.
   A leg's stride is what it can walk without a break, not only reach point by point from rest: one where the solver would change pose on the way
   (error, or a joint turning far more per unit of travel than at the start of the stride) is cut short at load.
-  Client only, no drawing code.
+  Every threshold of the rig scales with the model (`NearAnchorM` x scale): the stage builds it at scale 1, the game at the unit's fit
+  scale, and both get the same legs and spine. Client only, no drawing code. Limit: a biped whose legs have no coxa cannot keep a planted
+  foot still in any turn (its legs only move in their own planes).
 - (G3) Slopes: the unit matrix carries the game's lean (`PoseRules.Lean`, 85 % of the tilt), so a long body's end feet sit higher or lower than it
   holds them (`CadLegState.Raise`). The rig measures the stride left at those heights (`CadLegDef.HeightShareZ/X`); the gait shortens strides,
-  steps up to `SlopeRateShare` faster and lowers the lift. Beyond what the leg folds (end legs, roughly raise 0.14 of its length) feet slip
-  and miss their points: known limit, waiting for the spine.
+  steps up to `SlopeRateShare` faster and lowers the lift. A long body's spine brings the raise down (below). Beyond what a leg folds (end
+  legs, roughly raise 0.14 of its length) feet slip and miss their points.
 - (G3) Place in the animator: a leg joint's base value (L0) is what the gait asks instead of rest, so an explicit driver of the manifest wins over
   it and clips and held values go on top. Order: the nodes not below a leg (parents first), `CadGait.Step`, then the legs and what hangs from them
   (`AfterLegs`). The unit's `CadLocomotionState` lives and is pruned with its `CadUnitState`, stops in a pause and is set again on a seek.
-  `CadAnimator.Ground` = the ground's height, null = flat at the unit's own (the game does not pass the terrain yet). Spine joints stay at rest.
+  `CadAnimator.Ground` = the ground's height, null = flat at the unit's own. Spine joints take their L0 from `CadSpine` in the first pass, so
+  the legs hang from the bent body; a rig with a spine and no legs bends too.
 - (G3) On the stage legs alone are enough for the choreography and the standing height is constant in it and in the rests (a height taken
   from each pose would make the body hop). The script is paced for the legs, so planted feet hold: top speed no more than `MaxWalkSpeed`, start
   and stop twice as long, no lean in either or in the turn, and a turn only as fast as `CadTurnPace` allows (the body slows in it, it lasts
-  longer, a long walker turns by less than a quarter). A model without legs has the script unchanged. Limit: the gait's own, not the stage's
-  alone: in the game nothing paces a walker's turns or ramps yet.
+  longer, a long walker turns by less than a quarter). A model without legs has the script unchanged. Limit: after its turn a bending body
+  unbends at top speed and some rest points outrun the feet for a moment: up to 1.2 % of a leg's slide in the stop
+  (`CadStageWalkTests.SpineStopLimit` 1.25, everywhere else 1).
 - (G3) Spine (`CadSpine`), bent before the legs are solved. Yaw: segments behind the middle one take the heading the body had
   there (history against distance covered: same at any frame rate), those ahead bend as the path turns; a body that stands keeps
   its bend; the bend moves the tip no faster than the walk. Pitch: each segment's far end is held at its straight height over the
-  ground. Straight yaw is measured (a model may be modelled curled). Known limit: on 30 % slopes a long body slides or sinks a foot
+  ground. Straight yaw is measured (a model may be modelled curled). Known limit: a long body's joints turn a few degrees a second at most,
+  so it looks stiff. Known limit: on 30 % slopes a long body slides or sinks a foot
   up to 2.14 % of the leg (test `StraightSlopesUnderALeaningBody`).
 - (G3) Terrain in the game: both renderers (`UnitBones.Jointed`, `UnitRenderer.Cad`) set `CadAnimator.Ground` to the map's height for a land unit
-  (`PoseKind.Ground`); any other kind, and the stage, stand on the flat of their own height. The legs walk no faster than `MaxWalkSpeed`
-  (0.38-0.81 u/s for the four lab models): a unit the sim moves faster (test units: 1.6-3.5 u/s) drags its planted feet along.
+  (`PoseKind.Ground`); any other kind, and the stage, stand on the flat of their own height.
+- (G3) Speed in the game: the legs walk no faster than `MaxWalkSpeed`, so a test unit with legs takes its speed (`WalkSpeedShare` of it,
+  0.30-0.65 u/s for the four lab models) and its turn rate (`CadTurnPace`) from the rig (`CadTestUnits.Legs`). The owner accepted on
+  2026-12-28 that long bodies turn very slowly (centipiede_eroe 0.8 deg/s). Limit: nothing paces another unit drawn with such a model
+  (`--model-swap`), whose planted feet are dragged; nor the start and stop of a test unit in the sim.
 - Frame (`CadFrame`): CAD +X forward, +Y left, +Z up (glb in metres, sheet in mm and degrees) → model frame
   (x, y, z) = (Y, Z, X) (`ToModel`, the permutation `P`, det +1): model +X = the unit's left, +Y up, +Z forward.
   The glb root's −90° X rotation (CAD Z-up → glTF Y-up) is checked (`IsExpectedRoot`) and then ignored; a piece's
