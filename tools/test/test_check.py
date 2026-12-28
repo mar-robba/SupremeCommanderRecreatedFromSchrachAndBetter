@@ -46,7 +46,7 @@ class SelectByChangeTests(unittest.TestCase):
             self.assertIn(n, skipped)
         for n in ("build", "client tests", "picture tests", "arch check", "arch review", "source checks"):
             self.assertIn(n, names)
-        self.assertEqual(self.checks(keep), ["BlueprintFieldUseTests", "ContractTests"])
+        self.assertEqual(self.checks(keep), ["BlueprintFieldUseTests", "CheckPyTests", "ContractTests"])
 
     def test_client_files_of_the_gpu_projects_run_the_gpu_tests(self):
         for f in ("src/Rts.Client/Shaders/units-pass.glsl", "src/Rts.Client/Rendering/LightGrid.cs"):
@@ -71,6 +71,14 @@ class SelectByChangeTests(unittest.TestCase):
             filters.append(task.cmd[task.cmd.index("--filter") + 1])
             self.assertEqual(lines[name].tiers, check.TIERS)  # nightly and --all run both
         self.assertEqual(filters, ["Category!=picture", "Category=picture"])
+
+    def test_nightly_runs_every_suite_of_merge(self):
+        lines = check.make_lines(tempfile.gettempdir(), "main", check.read_reference())
+
+        def suites(tier):
+            return {t.cmd[2] for ln in check.select_lines(lines, tier) for t in ln.tasks if t.cmd[:2] == ["dotnet", "test"]}
+        self.assertIn(os.path.join("tests", "Rts.Gpu.Tests"), suites("merge"))
+        self.assertEqual(suites("merge") - suites("nightly"), set())  # net: by "net tests x5"
 
     def test_sim_change_runs_every_line(self):
         all_, keep, skipped, _ = self.pick(["src/Rts.Sim/World/SimWorld.cs"])

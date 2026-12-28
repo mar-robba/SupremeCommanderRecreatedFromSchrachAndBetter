@@ -248,6 +248,7 @@ ALWAYS = ("arch check", "arch review")
 SOURCE_CHECKS = (
     ("sim tests", "Rts.Sim.Tests", "BlueprintFieldUseTests", CODE),  # every *.cs under src/ and tools/Rts.Bench
     ("sim tests", "Rts.Sim.Tests", "BalanceSheetTests", {"balance"}),
+    ("sim tests", "Rts.Sim.Tests", "CheckPyTests", CODE),  # tools/test/test_*.py: the tables of this script against the projects
     ("client tests", "Rts.Client.Tests", "RaylibFilesTests", CODE),  # src/, tests/, tools/
     ("gpu tests", "Rts.Gpu.Tests", "ContractTests", CODE),  # src/, tools/, tests/
 )
@@ -510,7 +511,7 @@ def make_lines(tmp, base, ref):
     # One suite in two processes that run beside each other; the two filters are each other's complement (test_check.py).
     L.append(Line("client tests", TIERS, [test_task("client", "Rts.Client.Tests", "Category!=picture", est=200)], eval_tests))
     L.append(Line("picture tests", TIERS, [test_task("picture", "Rts.Client.Tests", "Category=picture", est=120)], eval_tests))
-    L.append(Line("gpu tests", ("fast", "merge"), [test_task("gpu", "Rts.Gpu.Tests", est=15)], eval_gpu))  # no window, no graphics card
+    L.append(Line("gpu tests", TIERS, [test_task("gpu", "Rts.Gpu.Tests", est=15)], eval_gpu))  # no window, no graphics card
     L.append(Line("net tests", ("merge",), [test_task("net", "Rts.Net.Tests", group="net", est=60)], eval_tests))
 
     def eval_ref(ts):
