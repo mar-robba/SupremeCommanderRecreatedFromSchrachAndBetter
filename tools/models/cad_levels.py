@@ -72,16 +72,16 @@ def border(mask):
 
 
 def outline(a, b):
-    """The largest distance, in pixels, from the border of one of two silhouettes to the border of the other (the worst view)."""
+    """The largest distance, in pixels, from a pixel of one silhouette to the other silhouette, both ways (the worst view).
+    Not from border to border: a pinhole in the middle of a face is one pixel of difference, not its way to the edge."""
     worst = 0.0
     for p, q in zip(a, b):
-        p, q = border(p), border(q)
-        if not len(p) or not len(q):
-            worst = max(worst, float(2 * GRID if len(p) or len(q) else 0))
-            continue
-        codes = [np.ascontiguousarray(x[:, 0] * 4096 + x[:, 1]) for x in (p, q)]
-        for x, y, mine, other in ((p, q, *codes), (q, p, *codes[::-1])):
-            x = x[~np.isin(mine, other)]  # a pixel both have is at distance 0
+        for mine, other in ((p, q), (q, p)):
+            x, y = np.argwhere(mine & ~other).astype(np.float32), border(other)
+            if not len(x):
+                continue
+            if not len(y):
+                return float(2 * GRID)
             yy = (y * y).sum(1)
             for i in range(0, len(x), 500):
                 c = x[i:i + 500]

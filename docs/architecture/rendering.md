@@ -400,6 +400,12 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   `<joint>/guscio`, `..._squadra` (team), `<joint>/effetto_<effect>_<NNNN>` (one per effect piece, own matrix: `CadJetSet` reads its axes), `<belt>/pattino_<k>/guscio`; the manifest's
   markers become `at:` and its pivots literals, because the pieces they named are gone. `CadLightModelTests` compares
   the small pair in `Fixtures/cad/{sources,light}` and every light model it finds with its original.
+- (S3, first half: offline, nothing draws them) Levels of detail: `simplify_cad.py --levels` (`cad_levels.py`) writes beside a light model `NAME.lodK.glb`
+  (K from 2; pieces `[<node>/|<belt>/pattino_K/]guscio[_squadra]`, root = `guscio`; no sheet or manifest per level; effect pieces are merged into their material)
+  and `NAME.livelli.txt`, tab separated: `livello N FILE TRIANGLES BONES ERROR_MM OUTLINE_MM` (level 1 = the light model, first), `fermo N JOINT_OR_BELT`.
+  The error is the largest distance from the original measured both ways from what can be seen (14 views), plus level 1's own, and at least the motion of
+  a frozen joint; the outline is the farthest pixel of one silhouette from the other. A joint or belt is frozen only when its motion moves no point further
+  than the level's tolerance. Read by `CadLevels` (`CadFormatException` on a breach; no table = no levels). Tests: `CadLevelsTests`, `test_simplify_cad.py`.
 - (G1) Stage (`--stage`, started by `GameApp.Run` before any unit blueprint or map is read): folder → `CadAsset.Load` (not the session cache: one
   model at a time, freed before the next; with several, one that cannot load is left out with a warning) → `StageProgram`
   (choreography when the manifest has drivers; `JointParade` of the joints without

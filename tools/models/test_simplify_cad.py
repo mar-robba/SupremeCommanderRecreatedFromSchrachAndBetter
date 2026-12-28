@@ -363,6 +363,17 @@ class ShellTool(unittest.TestCase):
 
     # ------------------------------------------------ distances
 
+    def test_the_outline_of_a_pinhole_is_its_size(self):
+        full = np.zeros((40, 40), bool)
+        full[5:35, 5:35] = True
+        holed = full.copy()
+        holed[20, 20] = False  # its border is 15 pixels from the square's
+        self.assertEqual(1, cad_levels.outline([full], [holed]))
+        self.assertEqual(1, cad_levels.outline([holed], [full]))
+        longer = full.copy()
+        longer[20, 35:38] = True
+        self.assertEqual(3, cad_levels.outline([full], [longer]))
+
     def test_distance_from_a_triangle(self):
         T = np.array([[[0, 0, 0], [4, 0, 0], [0, 4, 0]]], float)
         for p, d in (((1, 1, 7), 7), ((1, 1, -2), 2), ((-3, 0, 4), 5), ((4, 4, 0), 8 ** .5), ((7, 0, 4), 5)):
