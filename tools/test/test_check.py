@@ -2,6 +2,8 @@
 Run: python3 -I -m unittest discover -s tools/test -p 'test_*.py' (also the [Fact] CheckPyTests of the sim suite)."""
 import importlib.util
 import os
+import re
+import subprocess
 import tempfile
 import unittest
 
@@ -24,6 +26,159 @@ class SelectTests(unittest.TestCase):
     def test_only_unknown_name_stops(self):
         with self.assertRaises(SystemExit):
             check.select_lines(self.lines(), "merge", "fuzz 50")
+
+
+class SelectByChangeTests(unittest.TestCase):
+    @staticmethod
+    def pick(files, why=""):
+        lines = check.select_lines(check.make_lines(tempfile.gettempdir(), "main", check.read_reference()), "merge")
+        keep, skipped, note = check.select_by_change(lines, files, why)
+        return [ln.name for ln in lines], keep, set(skipped), note
+
+    def checks(self, keep):
+        return sorted(t.name[4:] for ln in keep if ln.name == "source checks" for t in ln.tasks)
+
+    def test_client_only_skips_the_sim_and_bench_lines(self):
+        all_, keep, skipped, _ = self.pick(["src/Rts.Client/GameApp.cs", "tests/Rts.Client.Tests/CameraZoomMathTests.cs"])
+        names = [ln.name for ln in keep]
+        for n in ("sim tests", "net tests", "reference match", "bench hash", "soak", "replay 2v2-lakes", "replay map-twin",
+                  "mp save", "scenario all", "coverage gate", "gpu tests"):
+            self.assertIn(n, skipped)
+        for n in ("build", "client tests", "arch check", "arch review", "source checks"):
+            self.assertIn(n, names)
+        self.assertEqual(self.checks(keep), ["BlueprintFieldUseTests", "ContractTests"])
+
+    def test_client_files_of_the_gpu_projects_run_the_gpu_tests(self):
+        for f in ("src/Rts.Client/Shaders/units-pass.glsl", "src/Rts.Client/Rendering/LightGrid.cs"):
+            _, keep, skipped, _ = self.pick([f])
+            self.assertNotIn("gpu tests", skipped)
+            self.assertIn("soak", skipped)
+
+    def test_sim_change_runs_every_line(self):
+        all_, keep, skipped, _ = self.pick(["src/Rts.Sim/World/SimWorld.cs"])
+        self.assertEqual(([ln.name for ln in keep], skipped), (all_, set()))
+
+    def test_data_tools_props_shared_and_unknown_paths_run_everything(self):
+        for f in ("data/blueprints/units/x.json", "tools/test/check.py", "Directory.Build.props", "Rts.slnx",
+                  "tests/Shared/ArchitectureDocsTests.cs", ".gitignore", "something_new/x"):
+            all_, keep, skipped, note = self.pick(["docs/README.md", f])
+            self.assertEqual(([ln.name for ln in keep], skipped), (all_, set()), f)
+            self.assertIn(f, note)
+
+    def test_docs_only_leaves_the_arch_lines(self):
+        _, keep, skipped, _ = self.pick(["docs/WORKFLOW.md", "CLAUDE.md"])
+        self.assertEqual([ln.name for ln in keep], ["arch check", "arch review"])
+        self.assertIn("build", skipped)
+
+    def test_balance_docs_run_the_test_that_reads_them(self):
+        _, keep, skipped, _ = self.pick(["docs/balance/README.md"])
+        self.assertEqual(self.checks(keep), ["BalanceSheetTests"])
+        self.assertEqual([ln.name for ln in keep][0], "build")
+
+    def test_mixed_change_is_the_union(self):
+        _, keep, skipped, _ = self.pick(["docs/x.md", "src/Rts.Net/Lobby.cs", "src/Rts.Client/GameApp.cs"])
+        for n in ("net tests", "client tests", "soak", "reference match"):
+            self.assertNotIn(n, skipped)
+        self.assertEqual(skipped, {"sim tests", "gpu tests"})
+
+    def test_a_change_of_sim_tests_alone_runs_them_and_the_scans_of_tests(self):
+        _, keep, skipped, _ = self.pick(["tests/Rts.Sim.Tests/AiTests.cs"])
+        self.assertIn("client tests", skipped)
+        self.assertNotIn("sim tests", skipped)
+        self.assertEqual(self.checks(keep), ["ContractTests", "RaylibFilesTests"])
+
+    def test_no_base_runs_everything(self):
+        all_, keep, skipped, note = self.pick(None, "no base")
+        self.assertEqual(([ln.name for ln in keep], skipped), (all_, set()))
+        self.assertIn("no base", note)
+        self.assertEqual(check.changed_files(None), (None, "no base"))
+        self.assertIsNone(check.changed_files("no-such-branch")[0])
+
+    def test_changed_files_sees_committed_uncommitted_and_untracked(self):
+        with tempfile.TemporaryDirectory() as d:
+            def git(*a):
+                subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)
+
+            def write(name, text):
+                open(os.path.join(d, name), "w").write(text)
+            git("init", "-q", "-b", "main")
+            write("a", "1")
+            write("gone", "1")
+            git("add", "-A")
+            git("commit", "-qm", "base")
+            self.assertIsNone(check.changed_files("main", d)[0])  # HEAD is the base: cannot tell
+            git("switch", "-qc", "work")
+            git("mv", "gone", "moved")
+            git("commit", "-qm", "work")
+            write("a", "2")
+            write("new file", "1")
+            self.assertEqual(check.changed_files("main", d)[0], ["a", "gone", "moved", "new file"])
+
+    def test_a_skipped_line_is_shown_as_skip_and_counted(self):
+        text = check.summarize("merge", [("soak", "skip", 0.0, "not affected by: client", "skip"), ("build", "pass", 1, "0", "0")],
+                               {("merge", "soak"): ("pass", 100.0, "9 won")}, "head")
+        lines = text.splitlines()
+        self.assertIn("SKIP", lines[2])
+        self.assertNotIn("PASS", lines[2])
+        self.assertEqual(lines[-1], "merge: 1 pass, 0 fail, 0 n/a, 1 skipped -- OK")
+
+
+class SelectionTableTests(unittest.TestCase):
+    """The table of check.py against the projects and the tests of this checkout: a new reference or a new test that
+    opens repository files turns this red until the table knows it."""
+
+    PROJECTS = {"sim tests": "tests/Rts.Sim.Tests", "client tests": "tests/Rts.Client.Tests",
+                "gpu tests": "tests/Rts.Gpu.Tests", "net tests": "tests/Rts.Net.Tests", "soak": "tools/Rts.Bench"}
+    # test files that open sources or docs of the repository -> covered: by their own suite's parts, or a source check
+    READERS = {"AbCompareTests", "FixedPumpTests", "HotkeyTableTests", "UnitLoopsTests", "UnitModelMeshTests", "UnitPassTests",
+               "VectorMathTests", "DeterministicMathTests", "ArchitectureDocsTests", "AdapterTests", "PipelineTests"}
+
+    def inputs(self, project, seen):
+        """Repository paths one project is built from (ProjectReference, Compile, Import), followed."""
+        folder = os.path.join(check.ROOT, project)
+        csproj = [f for f in os.listdir(folder) if f.endswith(".csproj")][0]
+        todo = [os.path.join(folder, csproj)]
+        while todo:
+            text = open(todo.pop(), encoding="utf-8-sig").read()
+            for m in re.finditer(r'<(?:ProjectReference|Compile|Import|ShaderFolder|ShaderInclude)\b[^>]*?(?:Include|Project)="([^"]+)"', text):
+                for one in m.group(1).split(";"):
+                    rel = one.replace("\\", "/").replace("$(ShaderRoot)", "@/")
+                    if rel.startswith("Shaders/"):
+                        continue
+                    path = os.path.join(check.ROOT, rel[2:]) if rel.startswith("@/") else os.path.normpath(os.path.join(folder, rel))
+                    name = os.path.relpath(path, check.ROOT).replace(os.sep, "/")
+                    if name in seen:
+                        continue
+                    seen.add(name)
+                    if name.endswith(".csproj"):
+                        self.inputs(os.path.dirname(name), seen)
+                    elif name.endswith((".targets", ".props")):
+                        todo.append(path)
+        seen.add(project + "/x.cs")
+        return seen
+
+    def test_every_input_of_a_line_is_in_its_parts(self):
+        for line, project in self.PROJECTS.items():
+            need = check.LINE_PARTS.get(line, check.SIM_GAME)
+            for name in self.inputs(project, set()):
+                path = name.replace("*.glsl", "x.glsl").replace("*.cs", "x.cs")
+                if name.endswith(".csproj"):
+                    path = os.path.dirname(path) + "/x.cs"
+                elif os.path.isdir(os.path.join(check.ROOT, path)):
+                    path += "/x"
+                part = check.part_of(path)
+                self.assertTrue(part is None or part in need, f"{line}: built from {name} ({part}), not in its parts {sorted(need)}")
+
+    def test_every_test_that_opens_repository_files_is_known(self):
+        known = self.READERS | {cls for _, _, cls, _ in check.SOURCE_CHECKS}
+        opens = re.compile(r'"(src|docs|tools)("|/[^"\n]*")')
+        for folder, _, files in os.walk(os.path.join(check.ROOT, "tests")):
+            if os.sep + "bin" in folder or os.sep + "obj" in folder:
+                continue
+            for f in files:
+                if f.endswith(".cs") and opens.search(open(os.path.join(folder, f), encoding="utf-8").read()):
+                    self.assertIn(f[:-3], known | {"CheckPyTests", "CoverageListsTests"},
+                                  f"{f} opens repository files: put it in SOURCE_CHECKS or in READERS (test_check.py)")
 
 
 class GpuTests(unittest.TestCase):
