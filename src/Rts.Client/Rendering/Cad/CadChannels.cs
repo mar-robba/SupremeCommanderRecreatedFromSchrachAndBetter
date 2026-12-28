@@ -21,7 +21,7 @@ public sealed record CadChannel(string Name, string Unit, float Rest, float Min,
 
 /// <summary>
 /// (Track C, S2) The channels of a model, derived from the sheet's belts and the geometry, never from names (rendering.md "CAD models"). A wheel or
-/// roller of a belt is a rotation joint with the belt's parent, an axis parallel to the normal of the belt's plane, its pivot inside the loop,
+/// roller of a belt is a rotation joint that turns all round (<see cref="CadPose.Wraps"/>) with the belt's parent, an axis parallel to the normal of the belt's plane, its pivot inside the loop,
 /// pieces that stand across that plane and reach the belt: their largest distance <c>R</c> from the axis differs from the distance of the pivot
 /// from the path by no more than the pads reach from the path (without pads: <see cref="BareReach"/> of that distance). Its ratio is
 /// <c>± 180 / (π R)</c> degrees a millimetre. <c>R</c> is the wheel's own radius (the CAD library's own rule), not the pivot's distance from the path:
@@ -45,7 +45,7 @@ public static class CadChannels
         for (int n = 1; n < a.Nodes.Length; n++)
         {
             CadNode node = a.Nodes[n];
-            if (node.Kind != CadJointKind.Rotation || node.Pieces.Length == 0) continue;
+            if (!CadPose.Wraps(node) || node.Pieces.Length == 0) continue; // a wheel turns all round: a limited joint would be driven into its stop
             int chosen = -1;
             float ratio = 0, off = float.MaxValue;
             for (int b = 0; b < belts.Length; b++)

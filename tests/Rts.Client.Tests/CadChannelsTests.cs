@@ -33,6 +33,19 @@ public sealed partial class CadSkeletonTests
     }
 
     [Fact]
+    public void AJointThatCannotTurnAllRoundIsNoWheel()
+    {
+        const float half = 0.70710678f;
+        GlbPiece Reaching(string material) => Box(material, new(-0.3f, -half, -half), new(0.3f, half, half));
+        // two joints alike in all but their limits, both reaching the belt: an arm of +-30 degrees and a wheel
+        CadNode arm = Joint("arm", 0, default, Vector3.UnitX, 0);
+        (arm.Min, arm.Max) = (-30, 30);
+        var a = Made([Reaching("arm"), Reaching("wheel")], arm, Joint("wheel", 0, default, Vector3.UnitX, 1));
+        a.Sheet = new KinematicSheet { Belts = [Belt("band")] };
+        Assert.Equal(2, Assert.Single(Assert.Single(CadChannels.Of(a)).Members).Node);
+    }
+
+    [Fact]
     public void TheLaunchersWheelsReproduceItsClip()
     {
         const string name = "propulsione_lanciatore";
