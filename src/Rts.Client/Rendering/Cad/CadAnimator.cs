@@ -39,11 +39,13 @@ public sealed class CadUnitState
     public float Weight;
     /// <summary>The clip played once is over and fades out.</summary>
     public bool Ended;
+    /// <summary>(G3) The gait and spine of a model with legs or a spine, null without; goes with the unit's state.</summary>
+    public CadLocomotionState? Walk;
 }
 
 /// <summary>
 /// (Track C, C3) The joint values of every CAD unit on screen, frame by frame (rendering.md "CAD models"). Layers, in
-/// order: L0 rest; L1 the manifest's drivers (<see cref="CadDrivers"/>: weapon aim, scans); L2 what is added to it
+/// order: L0 rest, or for a leg's joint what the gait asks (<see cref="CadGait"/>); L1 the manifest's drivers (<see cref="CadDrivers"/>: weapon aim, scans); L2 what is added to it
 /// (<see cref="CadMotion"/>: recoil, sway); L3 a playing clip, over the joints it keys, its weight ramping over
 /// <see cref="BlendSeconds"/> at its start and end; the values held by <c>--cad-pose</c>; the limits; the matrices
 /// (<see cref="CadPose"/>). Time is the render tick (0.1 s each): frozen in a pause, the same at any replay speed.
@@ -64,6 +66,8 @@ public sealed class CadAnimator
 
     /// <summary>Joint values held on every unit whose model has the joint (<c>--cad-pose</c>); read when a unit appears.</summary>
     public (string Joint, float Value)[] Held = [];
+    /// <summary>(G3) The ground's height at world (x, z), for the feet; null = flat, at the unit's own height.</summary>
+    public Func<float, float, float>? Ground;
     /// <summary>A clip every unit shows at full weight, at once, over the requests (the studio, <c>--cad-clip</c>).</summary>
     public CadClipRequest Forced = CadClipRequest.None;
 
@@ -129,6 +133,7 @@ public sealed class CadAnimator
             s.Source = new byte[count];
             s.Locked = new bool[count];
             s.Motion = new CadJointMotion[count];
+            if (pose.Locomotion is { } walker) s.Walk = new CadLocomotionState(walker);
             pose.Rest(s.Driven);
             s.Once = OnBuilt(pose.Asset, index, gen);
             snap = true;
@@ -149,32 +154,59 @@ public sealed class CadAnimator
         ClipLayer(s, pose, dt, seconds, snap, index);
         var v = s.Values;
         var nodes = pose.Asset.Nodes;
-        var drivers = pose.Drivers;
-        double time = _tick * SecondsPerTick;
-        float phase = ScanPhase(index), arm = CadMotion.SwayArm * pose.Scale;
-        s.HatchOpen = CadMotion.Hatch(ref s.Still, signals.Speed, signals.Engaged, (float)seconds, phase);
+        var frame = new Frame(_tick, dt, snap, ScanPhase(index), CadMotion.SwayArm * pose.Scale);
+        s.HatchOpen = CadMotion.Hatch(ref s.Still, signals.Speed, signals.Engaged, (float)seconds, frame.Phase);
         world[0] = pose.Root;
+        var rig = s.Walk != null ? pose.Locomotion : null;
+        // (G3) the spine is bent first: the legs hang from it
+        if (rig != null) CadSpine.Step(pose, rig, s.Walk!.Spine, world, signals.Unit, dt, snap, Ground);
         for (int n = 1; n < v.Length; n++) // parents first: a driver aims from its parent's matrix of this frame
         {
-            float x = nodes[n].Rest; // L0
-            if (drivers.Rules[n] != null) // L1
+            if (rig != null && rig.AfterLegs[n]) continue;
+            int bone = rig != null ? rig.SpineAtNode[n] : -1;
+            Node(s, pose, n, bone >= 0 ? s.Walk!.Spine.Q[bone] : nodes[n].Rest, signals, frame, world);
+        }
+        if (rig != null)
+        {
+            // (G3) the legs stand on the body as it is posed above, then they and all that hangs from them are posed
+            CadGait.Step(pose, rig, s.Walk!, world, signals.Unit, dt, snap, Ground);
+            for (int n = 1; n < v.Length; n++)
             {
-                var target = drivers.Target(n, s.Driven[n], signals, world[nodes[n].Parent], time, phase, dt, s.HatchOpen);
-                x = s.Driven[n] = CadDrivers.Step(nodes[n], s.Driven[n], target, dt, snap, ref s.Source[n], ref s.Locked[n]);
+                if (!rig.AfterLegs[n]) continue;
+                int leg = rig.LegOfNode[n];
+                float rest = nodes[n].Rest;
+                if (leg >= 0) rest = s.Walk!.LegQSpan(leg)[Array.IndexOf(rig.Legs[leg].Nodes, n)];
+                else if (rig.SpineAtNode[n] >= 0) rest = s.Walk!.Spine.Q[rig.SpineAtNode[n]];
+                Node(s, pose, n, rest, signals, frame, world);
             }
-            if (drivers.Added[n] != null) // L2: recoil, sway
-            {
-                ref readonly var parent = ref world[nodes[n].Parent];
-                var at = Vector3.Transform(Vector3.Transform(pose.Pivots[n], parent), signals.Unit);
-                x += drivers.Add(n, ref s.Motion[n], signals, at, parent, arm, _tick);
-            }
-            if (s.Clip != null && s.Clip.TrackOf(n) is >= 0 and var track) // L3: x = blend(x, clip, weight)
-                x = CadPose.Blend(nodes[n], x, s.Clip.Value(track, s.ClipTime), s.Weight);
-            if (s.Held != null && !float.IsNaN(s.Held[n])) x = s.Held[n];
-            v[n] = CadPose.Limit(nodes[n], x);
-            pose.ComputeNode(n, v[n], world);
         }
         return s;
+    }
+
+    /// <summary>What every node of one unit's frame shares.</summary>
+    private readonly record struct Frame(double Tick, float Dt, bool Snap, float Phase, float Arm);
+
+    /// <summary>One node's value through the layers, from <paramref name="x"/> (L0), and its matrix.</summary>
+    private static void Node(CadUnitState s, CadPose pose, int n, float x, in MotionSignals signals, in Frame f, Span<Matrix4x4> world)
+    {
+        var node = pose.Asset.Nodes[n];
+        var drivers = pose.Drivers;
+        if (drivers.Rules[n] != null) // L1
+        {
+            var target = drivers.Target(n, s.Driven[n], signals, world[node.Parent], f.Tick * SecondsPerTick, f.Phase, f.Dt, s.HatchOpen);
+            x = s.Driven[n] = CadDrivers.Step(node, s.Driven[n], target, f.Dt, f.Snap, ref s.Source[n], ref s.Locked[n]);
+        }
+        if (drivers.Added[n] != null) // L2: recoil, sway
+        {
+            ref readonly var parent = ref world[node.Parent];
+            var at = Vector3.Transform(Vector3.Transform(pose.Pivots[n], parent), signals.Unit);
+            x += drivers.Add(n, ref s.Motion[n], signals, at, parent, f.Arm, f.Tick);
+        }
+        if (s.Clip != null && s.Clip.TrackOf(n) is >= 0 and var track) // L3: x = blend(x, clip, weight)
+            x = CadPose.Blend(node, x, s.Clip.Value(track, s.ClipTime), s.Weight);
+        if (s.Held != null && !float.IsNaN(s.Held[n])) x = s.Held[n];
+        s.Values[n] = CadPose.Limit(node, x);
+        pose.ComputeNode(n, s.Values[n], world);
     }
 
     /// <summary>L3's clip, time and weight this frame (the joints it keys are blended to it in the loop). Another clip starts when the one

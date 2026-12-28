@@ -428,6 +428,45 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   units aim at the target's ORIGIN, as in the game, so of a drawing whose origin is outside its own box nobody hits, both phases of fire run their full
   15 s and the console line says who missed; a model that can make no unit, or is too long for the simulation's ground (about 400 m: a glb in millimetres), keeps its other steps, with a line that says why; a wrong `test.json` stops the stage.
 - (G2) Joint role recognition (`CadRecognize.cs`, `CadRecognize.Rules.cs`): pure, headless, deterministic analysis of a model's glb and kinematic sheet (no hard-coded model names; geometry and kinematics lead, materials confirm, Italian/English path tokens disambiguate). Assigns every joint a `CadJointRole` with score, `CadConfidence` band, reason and optional note (`TurretYaw`, `RemoteYaw`, `GunPitch`, `MissilePitch`, `Recoil`, `BarrelSpin`, `SensorYaw`, `Hatch`, `AntennaSway`, `MountYaw`, `TorsoYaw`, `HeadYaw`, `ArmPitch`, `ArmElbow`, `LegCoxa`/`LegFemur`/`LegKnee`/`LegAnkle`, `SpineYaw`/`SpinePitch`, `Wheel`, `Steering`, `Suspension`, `GimbalYaw`/`GimbalPitch`), proposes virtual recoil joints (axis from the parent pitch joint's rest elevation, travel ~10 % of barrel length rounded to 50 mm, min 150 mm above 750 mm) and 2-axis antenna sway joints (`molla`/`spring` under a slender whip), weapon markers (`w0`..`w3`), team/thruster globs, and drafts a plain-JSON `model.json` validated through `CadManifest.Parse` + `CadManifest.Check`. Roles whose drivers wait for G3 (legs, spine) or G4 (wheels, belts, steering, suspension, torso/head/arms) are reported with notes and left undriven. `--cad-recognize NAME|all [--cad-dir DIR] [--out DIR] [--compare FILE] [--write]` runs headless from `Program.cs` (no window or GPU); `CadRecognize.Compare` checks a draft against a hand-written answer key (`carro_hover/model.json`: 20/20 drivers exact, 9/9 virtual joints, 4/4 marker weapons, 1/1 effects, 1/1 team). Tests: `CadRecognizeTests`.
+- (G3) Automatic walk, any number of legs, no clip and no `model.json` needed: `CadPose.Locomotion` = a `CadLocomotionRig` per (asset, scale), from
+  the manifest's `locomotion` roles or else from recognition at load; null = no usable legs or spine. The legs are solved by damped least squares on
+  their true axes and limits (`CadLegSolver`), the gait is `CadGait` (header): one cycle for the body advanced by the distance its feet's rest
+  points cover, a fixed share per leg, a planted foot keeps its world point. With three pairs or more the walk is a wave, but it cannot start as one
+  (some legs would get their first turn long after they are out of reach): it starts as two alternating groups and each leg's turns come a little
+  sooner until the wave is formed (`CadLegDef.StartOffset` / `JoinShift`, at most `JoinRate` per cycle; a long body takes about 10 cycles). Limit: `MaxWalkSpeed` is measured per rig (the joint rate cap against
+  the fastest joint and the shortest stride of all legs); faster, the cycle holds its top rate and the planted feet slip evenly by the excess.
+  A leg's stride is what it can walk without a break, not only reach point by point from rest: one where the solver would change pose on the way
+  (error, or a joint turning far more per unit of travel than at the start of the stride) is cut short at load.
+  Every threshold of the rig scales with the model (`NearAnchorM` x scale): the stage builds it at scale 1, the game at the unit's fit
+  scale, and both get the same legs and spine. Client only, no drawing code. Limit: a biped whose legs have no coxa cannot keep a planted
+  foot still in any turn (its legs only move in their own planes).
+- (G3) Slopes: the unit matrix carries the game's lean (`PoseRules.Lean`, 85 % of the tilt), so a long body's end feet sit higher or lower than it
+  holds them (`CadLegState.Raise`). The rig measures the stride left at those heights (`CadLegDef.HeightShareZ/X`); the gait shortens strides,
+  steps up to `SlopeRateShare` faster and lowers the lift. A long body's spine brings the raise down (below). Beyond what a leg folds (end
+  legs, roughly raise 0.14 of its length) feet slip and miss their points.
+- (G3) Place in the animator: a leg joint's base value (L0) is what the gait asks instead of rest, so an explicit driver of the manifest wins over
+  it and clips and held values go on top. Order: the nodes not below a leg (parents first), `CadGait.Step`, then the legs and what hangs from them
+  (`AfterLegs`). The unit's `CadLocomotionState` lives and is pruned with its `CadUnitState`, stops in a pause and is set again on a seek.
+  `CadAnimator.Ground` = the ground's height, null = flat at the unit's own. Spine joints take their L0 from `CadSpine` in the first pass, so
+  the legs hang from the bent body; a rig with a spine and no legs bends too.
+- (G3) On the stage legs alone are enough for the choreography and the standing height is constant in it and in the rests (a height taken
+  from each pose would make the body hop). The script is paced for the legs, so planted feet hold: top speed no more than `MaxWalkSpeed`, start
+  and stop twice as long, no lean in either or in the turn, and a turn only as fast as `CadTurnPace` allows (the body slows in it, it lasts
+  longer, a long walker turns by less than a quarter). A model without legs has the script unchanged. Limit: after its turn a bending body
+  unbends at top speed and some rest points outrun the feet for a moment: up to 1.2 % of a leg's slide in the stop
+  (`CadStageWalkTests.SpineStopLimit` 1.25, everywhere else 1).
+- (G3) Spine (`CadSpine`), bent before the legs are solved. Yaw: segments behind the middle one take the heading the body had
+  there (history against distance covered: same at any frame rate), those ahead bend as the path turns; a body that stands keeps
+  its bend; the bend moves the tip no faster than the walk. Pitch: each segment's far end is held at its straight height over the
+  ground. Straight yaw is measured (a model may be modelled curled). Known limit: a long body's joints turn a few degrees a second at most,
+  so it looks stiff. Known limit: on 30 % slopes a long body slides or sinks a foot
+  up to 2.14 % of the leg (test `StraightSlopesUnderALeaningBody`).
+- (G3) Terrain in the game: both renderers (`UnitBones.Jointed`, `UnitRenderer.Cad`) set `CadAnimator.Ground` to the map's height for a land unit
+  (`PoseKind.Ground`); any other kind, and the stage, stand on the flat of their own height.
+- (G3) Speed in the game: the legs walk no faster than `MaxWalkSpeed`, so a test unit with legs takes its speed (`WalkSpeedShare` of it,
+  0.30-0.65 u/s for the four lab models) and its turn rate (`CadTurnPace`) from the rig (`CadTestUnits.Legs`). The owner accepted on
+  2026-12-28 that long bodies turn very slowly (centipiede_eroe 0.8 deg/s). Limit: nothing paces another unit drawn with such a model
+  (`--model-swap`), whose planted feet are dragged; nor the start and stop of a test unit in the sim.
 - Frame (`CadFrame`): CAD +X forward, +Y left, +Z up (glb in metres, sheet in mm and degrees) → model frame
   (x, y, z) = (Y, Z, X) (`ToModel`, the permutation `P`, det +1): model +X = the unit's left, +Y up, +Z forward.
   The glb root's −90° X rotation (CAD Z-up → glTF Y-up) is checked (`IsExpectedRoot`) and then ignored; a piece's
@@ -496,10 +535,19 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   node and unit, `World[n] * unit matrix`), `DrawCad` in the shadow and lit passes, `PreloadCad` (GameSession), a swap
   (`UnitModels.SwapVersion`, `SetSwap`) or switch change rebuilds the touched models; `--cad on|off` (`CadPresetOn`:
   Medium+), perf-log `cad Nk (N cad units)`. All of `UnitRenderer.Cad.cs` is gl's path; on Vulkan the same model is one of
-  `MeshPool` with its pose nodes as bones (gpu.md "Jointed CAD models"). Tests: `CadModelTests` (chunks, nodes, team share, proxy bounds and
+  `MeshPool` with the bones of its `CadSkeleton` (gpu.md "Jointed CAD models"). Tests: `CadModelTests` (chunks, nodes, team share, proxy bounds and
   parts, `Builders`, the model faces +Z like every unit model, fallback). Cost, printed not gated until C7: 739k
   triangles and 21 draw calls a model; 1 / 10 / 50 units at 1920x1080 = 183 / 84 / 27 fps (GPU bound; gl). Vulkan is bound by the vertices too and
   slower on them: 30 of the hover tank at 1920x1080 = 20 fps against gl's 33 (2026-12-27, one run each, shared machine; the processor 1.6 ms against 2.6).
+- (S2) **Game skeleton** (`CadSkeleton`, made once an asset; `--cad-skeleton`): the animator poses every node, and a node's matrix holds its
+  parents', so a bone is a node chosen. A node without pieces has none (two joints on one pivot, the inner one empty, are one bone). A rotation
+  joint whose pieces are round about its axis is welded to its parent's bone (`CadRoundness`: turned surface within 0.5 mm, twice the chord error
+  of the library's "fine" export, normals within 15°, each material and team paint apart). Muzzles, jets, markers and `CadDebug` read all nodes.
+  Limits: the tolerance is absolute, 0.5 mm in CAD units, so on a model a few centimetres large a detail of that size is welded too. On the
+  ten models nothing is welded (spokes, holes) and every joint has pieces, so bones = nodes there. Tests: `CadSkeletonTests`.
+- (S2) **Belt channels** (`CadChannels`): derived from geometry, one a belt; only joints that turn all round are
+  wheels; a wheel's ratio is 180 / (π R) with R its own radius, since the sheet's path cuts inside the wheel's circle with its straight runs. The contract with G4: roadmap2/track-C-simplify.md section 4.
+  Tests: `CadChannelsTests.cs` (part of `CadSkeletonTests`).
 - (C3) Poses, clips and the debug tools. `CadPose` (pure maths of a model at a scale): `Pivots` / `Axes` per node in the
   model frame; `Compute(values, world)` = per node, parents first, the joint's motion about its rest pivot (value − rest:
   a rotation round the axis, or mm along it) · the parent's matrix, so rest = identity; `Limit` clamps to MIN..MAX, an

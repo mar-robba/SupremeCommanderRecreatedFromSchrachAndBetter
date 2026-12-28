@@ -7,7 +7,7 @@ public sealed record JointedModel(int Number, CadMesh Mesh);
 
 /// <summary>
 /// Which blueprints of a game are drawn with a jointed CAD model (the shape <c>cad:NAME</c>, its own or by a swap, while <see cref="UnitRenderer.CadOn"/>): each is
-/// one more model of the pool, whose bones are its pose nodes; under the blueprint's own number stays the stand-in for all that is not built and solid. A model is made
+/// one more model of the pool, whose bones are its <see cref="CadSkeleton"/>'s; under the blueprint's own number stays the stand-in for all that is not built and solid. A model is made
 /// when it is first asked for. The switch and the swaps change in a running game (<see cref="Sync"/>); a model that is out of use stays on the card.
 /// </summary>
 public sealed class JointedModels
@@ -40,11 +40,27 @@ public sealed class JointedModels
         if (!_on || !UnitModels.IsCadShape(shape, out _)) return _of[blueprint] = null;
         if (!_made.TryGetValue((blueprint, shape), out JointedModel? model))
         {
-            if (UnitModels.KeptJointed(_pool.Blueprints[blueprint]) is { } mesh)
-                _numbered.Add(model = new JointedModel(_pool.AddJointed(ModelMesh.Jointed(_pool.Blueprints[blueprint], mesh)), mesh));
+            if (UnitModels.KeptJointed(_pool.Blueprints[blueprint]) is { } mesh) (_, model) = Numbering(blueprint, mesh);
             _made[(blueprint, shape)] = model;
         }
         return _of[blueprint] = model;
+    }
+
+    /// <summary>For tests: from now on <paramref name="blueprint"/> is drawn with <paramref name="cad"/>, whatever its shape says; a model made in a test has no name to load it by.</summary>
+    /// <returns>What went to the card.</returns>
+    public ModelMesh Give(int blueprint, CadMesh cad)
+    {
+        var (mesh, model) = Numbering(blueprint, cad);
+        (_of[blueprint], _asked[blueprint]) = (model, true);
+        return mesh;
+    }
+
+    (ModelMesh, JointedModel) Numbering(int blueprint, CadMesh cad)
+    {
+        ModelMesh mesh = ModelMesh.Jointed(_pool.Blueprints[blueprint], cad);
+        var model = new JointedModel(_pool.AddJointed(mesh), cad);
+        _numbered.Add(model);
+        return (mesh, model);
     }
 
     /// <summary>By its number in the pool, also when its blueprint has another by now: the lists of a tick live on for some frames.</summary>
