@@ -1,5 +1,5 @@
 # Track C — simplification: from the artistic CAD model to a light game model (modules S1-S4, L1)
-> Part of [track C](track-C-cad-models.md) (section 0b there). Written 2026-12-22 as a plan; S1 is built (section 1b), S2-S4 and L1 are not. Run by track C's
+> Part of [track C](track-C-cad-models.md) (section 0b there). Written 2026-12-22 as a plan; S1 (section 1b) and S2 are built, S3-S4 and L1 are not. Run by track C's
 > orchestrator with its rules (section 0 there): tools and protocol, never a finished model, no playable unit.
 
 **The owner's request (verbatim, 2026-12-22)**: "creare un sistema che conserva tutte le caratteristiche utili dei modelli ma che ne
