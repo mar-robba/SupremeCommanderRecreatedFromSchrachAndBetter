@@ -116,3 +116,16 @@ Spine leads: hollows and crests need per-segment pitch to bring `Raise` to ~0; t
   bend is slow (42 synthetic legs 0.2 deg/s per joint) and may look stiff: look at centipiede_eroe first.
 - Step 6 to do: set `Ground` in UnitBones.Jointed.cs and UnitRenderer.Cad.cs (no lambda per frame), check FitScale units and that
   `PoseRules.Lean` is what the feet assume; images g3_*; turn-on-stage images.
+
+## Step 6 (agent trackC-G3-9): terrain done and measured, NOT looked at
+- `CadAnimator.Ground` = terrain height in `UnitBones.Jointed.cs` and `UnitRenderer.Cad.cs`, `PoseKind.Ground` only (air / hover:
+  flat at own height). Lean and height: the feet get the matrix the model is drawn with, both paths (read in the code, not on screen).
+- `CadTerrainTests`: synthetic 4 / 8 / 12 legs and the four cadlab models (spine moving, flat and 15 % hills, straight at top speed
+  and turning at 0.6 of it): all within 1 % (worst: tronco 0.45 %, 12 synthetic 0.88 %). `~Cad` 434 / 434.
+- tronco / centipiede / eroe: rig build 158-213 / 352-580 / 565-636 ms; 32-41 / 75-173 (366 once) / 145-224 us per unit and frame
+  (Debug, shared machine); largest bend per joint in that turn 11.1 / 5.4 / 2.8 deg yaw, 1.4-1.6 deg pitch.
+- Turning WHILE at top speed (first try of the test) slid 9 / 7 / 4 %, zampa 15 %: the outer feet are then faster than the legs.
+- SANDBOX WARNING: the sim moves test units at 1.6-3.5 u/s, the legs walk at most 0.38-0.81: planted feet will skate (not a
+  sim change to make here; open: cap the test unit's speed, or accept).
+- NOT done: any picture or video; merge of `owner/cad-g3-stage` (finished at f8ea9c71, per the orchestrator); step 7.
+  The sandbox on uneven ground with `centipiede_tronco` / `centipiede_eroe` and "does eroe bend in the turn" are still to look at.

@@ -447,6 +447,9 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   its bend; the bend moves the tip no faster than the walk. Pitch: each segment's far end is held at its straight height over the
   ground. Straight yaw is measured (a model may be modelled curled). Known limit: on 30 % slopes a long body slides or sinks a foot
   up to 2.14 % of the leg (test `StraightSlopesUnderALeaningBody`).
+- (G3) Terrain in the game: both renderers (`UnitBones.Jointed`, `UnitRenderer.Cad`) set `CadAnimator.Ground` to the map's height for a land unit
+  (`PoseKind.Ground`); any other kind, and the stage, stand on the flat of their own height. The legs walk no faster than `MaxWalkSpeed`
+  (0.38-0.81 u/s for the four lab models): a unit the sim moves faster (test units: 1.6-3.5 u/s) drags its planted feet along.
 - Frame (`CadFrame`): CAD +X forward, +Y left, +Z up (glb in metres, sheet in mm and degrees) → model frame
   (x, y, z) = (Y, Z, X) (`ToModel`, the permutation `P`, det +1): model +X = the unit's left, +Y up, +Z forward.
   The glb root's −90° X rotation (CAD Z-up → glTF Y-up) is checked (`IsExpectedRoot`) and then ignored; a piece's
