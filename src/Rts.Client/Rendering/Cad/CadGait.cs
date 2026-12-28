@@ -348,7 +348,7 @@ public static class CadGait
     }
 
     /// <summary>Half the stride the leg can take along a world direction (the ellipse of what it was measured to reach forward and sideways).</summary>
-    private static float HalfStride(CadLegDef leg, Vector3 direction, in Matrix4x4 parent, float raise = 0f)
+    internal static float HalfStride(CadLegDef leg, Vector3 direction, in Matrix4x4 parent, float raise = 0f)
     {
         // into the parent's frame: the transpose of its rotation
         float x = direction.X * parent.M11 + direction.Y * parent.M12 + direction.Z * parent.M13;

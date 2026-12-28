@@ -440,8 +440,11 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   it and clips and held values go on top. Order: the nodes not below a leg (parents first), `CadGait.Step`, then the legs and what hangs from them
   (`AfterLegs`). The unit's `CadLocomotionState` lives and is pruned with its `CadUnitState`, stops in a pause and is set again on a seek.
   `CadAnimator.Ground` = the ground's height, null = flat at the unit's own (the game does not pass the terrain yet). Spine joints stay at rest.
-- (G3) On the stage legs alone are enough for the choreography, its top speed is no more than `MaxWalkSpeed`, and the standing height is constant
-  in the choreography and the rests (a height taken from each pose would make the body hop).
+- (G3) On the stage legs alone are enough for the choreography and the standing height is constant in it and in the rests (a height taken
+  from each pose would make the body hop). The script is paced for the legs, so planted feet hold: top speed no more than `MaxWalkSpeed`, start
+  and stop twice as long, no lean in either or in the turn, and a turn only as fast as `CadTurnPace` allows (the body slows in it, it lasts
+  longer, a long walker turns by less than a quarter). A model without legs has the script unchanged. Limit: the gait's own, not the stage's
+  alone: in the game nothing paces a walker's turns or ramps yet.
 - (G3) Spine (`CadSpine`), bent before the legs are solved. Yaw: segments behind the middle one take the heading the body had
   there (history against distance covered: same at any frame rate), those ahead bend as the path turns; a body that stands keeps
   its bend; the bend moves the tip no faster than the walk. Pitch: each segment's far end is held at its straight height over the
