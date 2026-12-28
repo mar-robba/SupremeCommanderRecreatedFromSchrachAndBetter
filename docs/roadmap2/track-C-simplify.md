@@ -147,6 +147,25 @@ tank: 27 today).
 ### S3 LODs and budgets (RTS, S, ~700 lines, after S1 + S2)
 - Three levels at about 0.1 / 0.4 / 1 % of L, switched by pixel size, taking the place of `CadProxy`. Replaces the suspended C7.
 - Accept: 50 tanks at 1920×1080 ≥ 60 fps (today 27); no visible jump at a switch.
+**What was built, first half (2026-12-28): offline levels, nothing draws them.** `simplify_cad.py --levels`, `CadLevels` (rendering.md "CAD models").
+Triangles / error mm per level (error = largest distance from the original, measured; level 1 = S1's light model):
+
+| model | L1 | L2 | L3 | L4 | L5 |
+|---|---|---|---|---|---|
+| giunto_cardanico | 5822 / 3 | 1142 / 56 | 80 / 383 | | |
+| zampa | 8622 / 6 | 2306 / 34 | 766 / 58 | 88 / 228 | |
+| minigun | 7118 / 1 | 2334 / 6 | 454 / 23 | 82 / 56 | |
+| torretta_binata | 8492 / 9 | 1986 / 55 | 488 / 119 | 82 / 378 | |
+| busto_marine | 30282 / 2 | 8120 / 10 | 408 / 83 | 80 / 128 | |
+| carro_hover | 32504 / 28 | 4832 / 132 | 1818 / 322 | 382 / 908 | 92 / 2146 |
+| centipiede_tronco | 53094 / 34 | 7082 / 151 | 2198 / 240 | 252 / 2687 | |
+| centipiede | 86550 / 78 | 6454 / 385 | 368 / 6712 | | |
+| propulsione_lanciatore | 166038 / 64 | 16182 / 783 | 5774 / 1087 | 296 / 2637 | 18 / 4389 |
+| centipiede_eroe | not made: the run is ended by a signal (exit 143, twice; probably the memory watchdog of the machine) | | | | |
+
+Open: memory (propulsione_lanciatore peaks at 6.7 GB, centipiede at 4.8 GB); centipiede jumps from 385 mm to 6.7 m between L2 and L3;
+the switch by pixel size, the drawing and the 60 fps acceptance are the second half.
+
 ### S4 Checks and protocol (RTS, S, ~500 lines, feeds G5)
 - A sheet original / light / difference at game distances; joints swept over their limits to find holes; outline and colour share compared; a written protocol.
 - Accept: a deliberately broken shell (a hole, a lost joint, a lost material) is caught each time.
