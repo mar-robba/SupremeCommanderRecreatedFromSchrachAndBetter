@@ -9,7 +9,7 @@ numbers, plans) goes in `docs/`, organized as that index says, each fact in ONE 
 
 ## Commands (run from repo root; every other command and all flags: `docs/COMMANDS.md`, by section or grep)
 - Build all: `dotnet build Rts.slnx`. Tests (headless, must stay green): `dotnet test tests/Rts.Sim.Tests`, `tests/Rts.Client.Tests`, `tests/Rts.Net.Tests`
-- Test tiers: `python3 -I tools/test/check.py fast|merge|nightly [--only LINE] [--record]` (~1 / ~3-4 / ~12 min; `merge` = the merge gate, only the lines the change affects, `--all` before a push; hooks ask for its green receipt on a merge into main; exit 1 = a line failed)
+- Test tiers: `python3 -I tools/test/check.py merge|medium|mega [--only LINE] [--record]` (merge <= 4 min, the merge gate, main tests of what changed; medium <= 15 min, every 6 merges; mega, end of a track and before a push; exit 1 = a line failed)
 - Architecture docs (hard rule 11): `python3 -I tools/arch/arch.py check` | `sync` (after adding / renaming files, types, enum values) | `where FILE` | `review [main] [branch]`
 - Benchmark (Release): `dotnet run -c Release --project tools/Rts.Bench -- <unitsPerSide> <ticks> [threads] [mapSize] [armies]`; perf against main: `python3 -I tools/test/perf.py --base main`
 - AI match: `... tools/Rts.Bench -- ai [maxMinutes] [mapSize] [seed] [normal,hard]`; scenario: `... -- scenario <name|all>`

@@ -1,11 +1,12 @@
 """Green-gate receipts: check.py notes the exact tree it found green, the git hooks ask for that note.
 
 A receipt is <git common dir>/rts-green/<tree hash> (shared by all worktrees, never committed). The tree is the working
-tree as `git add -A` would commit it. It is "full" when no line of the gate was skipped (--all, nightly, or a change that
-affects everything); else it keeps the commit the change selection started from (fork).
+tree as `git add -A` would commit it. It says the tier (merge / medium / mega). "full" = medium or mega; a merge-tier
+receipt picked its tests by the change and keeps the commit that selection started from (fork).
 
-  merge into main (hook commit-msg): the tree of the merge commit needs a receipt that is full or whose fork is in main.
-  push to main (hook pre-push): the pushed tree needs a full receipt.
+  merge into main (hook commit-msg): the tree of the merge commit needs a receipt that is full or whose fork is in main,
+                                     and after MEDIUM_EVERY merges with no green medium the next one is refused.
+  push to main (hook pre-push): the pushed tree needs a mega receipt.
   Exempt: what differs only in docs (from main, from the pushed-over commit, or from a receipted tree).
   A fast-forward runs no hook that can refuse it: post-merge only warns (the push check still holds).
 
@@ -16,6 +17,7 @@ Owner's order (CLAUDE.md hard rule 13): after `git merge --no-ff --no-commit <br
 notes the staged tree as allowed into main. Never full: a push still asks for a green full gate.
 """
 import importlib.util
+import json
 import os
 import shutil
 import subprocess
@@ -24,16 +26,24 @@ import tempfile
 import time
 
 MAIN = "main"
+MARK = "tools/test/tiers.py"  # merges are counted only since the commit that brought the three tiers
+RANK = {"": 0, "merge": 1, "medium": 2, "mega": 3}
 HOW = ("Run the gate on exactly this tree, then commit. In the branch's worktree: merge main into the branch if main moved, "
        "`python3 -I tools/test/check.py merge`, then `git merge --no-ff <branch>` in main. Or in main: "
-       "`git merge --no-ff --no-commit <branch>`, `check.py merge`, `git commit`. Before a push: `check.py merge --all`. "
+       "`git merge --no-ff --no-commit <branch>`, `check.py merge`, `git commit`. Before a push: `check.py mega`. "
        "Docs: DEV_GUIDE \"Tests\".")
 
 
+_CHECK = []  # check.py, loaded once: merges_since_medium asks it for every changed path
+
+
 def _check():
+    if _CHECK:
+        return _CHECK[0]
     spec = importlib.util.spec_from_file_location("check", os.path.join(os.path.dirname(os.path.abspath(__file__)), "check.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
+    _CHECK.append(mod)
     return mod
 
 
@@ -76,14 +86,16 @@ def store(root):
     return None if common is None else os.path.join(os.path.abspath(os.path.join(root, common)), "rts-green")
 
 
-def write(root, tree, full, fork, info=""):
+def write(root, tree, full, fork, info="", tier="merge", untracked=()):
     folder = store(root)
     os.makedirs(folder, exist_ok=True)
     old = read_all(root).get(tree)
     if old and old["full"]:
         full = True  # a later selective run takes nothing away from a full one
+    if old and RANK[old["tier"]] > RANK[tier]:
+        tier = old["tier"]
     with open(os.path.join(folder, tree), "w", encoding="utf-8") as f:
-        f.write(f"full={int(full)}\nfork={'' if fork is None else fork}\nwhen={time.strftime('%Y-%m-%d %H:%M')}\ninfo={info}\n")
+        f.write(f"full={int(full)}\ntier={tier}\nfork={'' if fork is None else fork}\nwhen={time.strftime('%Y-%m-%d %H:%M')}\ninfo={info}\nuntracked={json.dumps(list(untracked))}\n")
 
 
 def remove(root, tree):
@@ -98,11 +110,13 @@ def read_all(root):
     out = {}
     for name in (os.listdir(folder) if folder and os.path.isdir(folder) else []):
         kv = dict(l.split("=", 1) for l in open(os.path.join(folder, name), encoding="utf-8").read().splitlines() if "=" in l)
-        out[name] = {"full": kv.get("full") == "1", "fork": kv.get("fork", "")}
+        out[name] = {"full": kv.get("full") == "1", "fork": kv.get("fork", ""),
+                     "tier": kv.get("tier", "") if kv.get("tier", "") in RANK else "",
+                     "untracked": json.loads(kv.get("untracked") or "[]")}
     return out
 
 
-def after_run(root, before, failed, full, fork, info=""):
+def after_run(root, before, failed, full, fork, info="", tier="merge"):
     """What check.py does at the end of a whole gate run: the line to print. before = work_tree() at the start."""
     now = work_tree(root)
     if before is None or now is None:
@@ -113,8 +127,9 @@ def after_run(root, before, failed, full, fork, info=""):
     if now != before and not docs_only(root, before, now):
         changed = [f for f in diff_names(root, before, now) or [] if not is_doc(f)]
         return f"receipt: none, the tree changed during the run: {' '.join(changed[:3])}"
-    write(root, before, full, None if full else fork, info)
-    return f"receipt: tree {before[:10]} is green ({'full' if full else 'the lines its changes affect'})"
+    loose = git(root, "ls-files", "--others", "--exclude-standard", "-z") or ""
+    write(root, before, full, None if full else fork, info, tier, [p for p in loose.split("\0") if p])
+    return f"receipt: tree {before[:10]} is green ({tier})"
 
 
 def in_main(root, commit, tip):
@@ -129,11 +144,47 @@ def merge_allowed(root, tree, main_tip):
                for t, r in read_all(root).items())
 
 
+def has_medium(root, tree, receipts):
+    """A green medium (or mega) for this tree. Besides docs, the tested tree may hold files that were untracked then and
+    are not in `tree` (another session's work in the main checkout): else no receipt there would ever match a commit."""
+    good = {t: r for t, r in receipts.items() if RANK[r["tier"]] >= RANK["medium"]}
+    if tree in good:
+        return True
+    for t, r in good.items():
+        files = diff_names(root, t, tree)
+        if files is None:
+            continue
+        left = [f for f in files if not is_doc(f)]
+        if all(f in r["untracked"] and git(root, "cat-file", "-e", f"{tree}:{f}") is None for f in left):
+            return True
+    return False
+
+
+def merges_since_medium(root, tip=MAIN):
+    """Merges that brought code along main's first parents since the newest commit whose tree has a green medium (or mega)."""
+    log = git(root, "log", "--first-parent", "-n", "100", "--format=%H %T %P", tip) or ""
+    receipts, count = read_all(root), 0
+    for line in log.splitlines():
+        commit, tree, *parents = line.split()
+        if git(root, "cat-file", "-e", f"{commit}:{MARK}") is None or has_medium(root, tree, receipts):
+            break
+        if len(parents) > 1 and not docs_only(root, parents[0], commit):
+            count += 1
+    return count
+
+
+def medium_note(root):
+    every = _check().T.MEDIUM_EVERY
+    n = merges_since_medium(root)
+    return (f"medium: {n} of {every} merges since the last green medium on {MAIN}"
+            + (" -- run `check.py medium` on main before the next merge" if n >= every else ""))
+
+
 def push_allowed(root, local, remote):
     if remote.strip("0") and docs_only(root, remote, local):
         return True
     tree = git(root, "rev-parse", local + "^{tree}")
-    return tree is not None and any(r["full"] and docs_only(root, t, tree) for t, r in read_all(root).items())
+    return tree is not None and any(r["tier"] == "mega" and docs_only(root, t, tree) for t, r in read_all(root).items())
 
 
 def refuse(title):
@@ -148,7 +199,11 @@ def hook(root, name, stdin):
             return 0
         tree = git(root, "write-tree")  # the index git is committing
         if tree and merge_allowed(root, tree, "HEAD"):
-            return 0
+            every = _check().T.MEDIUM_EVERY
+            if docs_only(root, "HEAD", tree) or has_medium(root, tree, read_all(root)) or merges_since_medium(root, "HEAD") < every:
+                return 0
+            return refuse(f"{every} merges into {MAIN} since the last green medium run: run `python3 -I tools/test/check.py medium` "
+                          "on main (or on this merge with --no-commit), then commit.")
         branch = git(root, "rev-parse", "MERGE_HEAD^{tree}")  # gated the branch, but the merge is not that tree?
         near = diff_names(root, branch, tree) if tree and branch in read_all(root) else None
         return refuse(f"this merge into {MAIN} has no green gate for its tree ({(tree or '?')[:10]})"
@@ -165,7 +220,7 @@ def hook(root, name, stdin):
         for line in stdin.splitlines():
             f = line.split()
             if len(f) == 4 and f[2] == f"refs/heads/{MAIN}" and f[1].strip("0") and not push_allowed(root, f[1], f[3]):
-                return refuse(f"a push to {MAIN} needs a green FULL gate (`check.py merge --all` or nightly) for the pushed tree.")
+                return refuse(f"a push to {MAIN} needs a green MEGA gate (`check.py mega`) for the pushed tree.")
         return 0
     raise SystemExit(__doc__)
 

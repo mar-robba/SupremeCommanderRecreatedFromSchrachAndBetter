@@ -1,5 +1,6 @@
 """Unit tests of the pure parts of check.py (summary, deltas, line selection, parsers, shards).
 Run: python3 -I -m unittest discover -s tools/test -p 'test_*.py' (also the [Fact] CheckPyTests of the sim suite)."""
+import fnmatch
 import importlib.util
 import os
 import re
@@ -14,14 +15,14 @@ _spec.loader.exec_module(check)
 
 class SelectTests(unittest.TestCase):
     def lines(self):
-        return [check.Line("build", check.TIERS, [], None), check.Line("sim tests", ("merge",), [], None),
-                check.Line("soak", ("merge", "nightly"), [], None), check.Line("fuzz 50", ("nightly",), [], None)]
+        return [check.Line("build", check.TIERS, [], None), check.Line("sim key", ("merge",), [], None),
+                check.Line("soak", ("merge", "mega"), [], None), check.Line("fuzz 50", ("mega",), [], None)]
 
     def test_tier_filters_lines(self):
-        self.assertEqual([l.name for l in check.select_lines(self.lines(), "merge")], ["build", "sim tests", "soak"])
+        self.assertEqual([l.name for l in check.select_lines(self.lines(), "merge")], ["build", "sim key", "soak"])
 
     def test_only_keeps_build_and_patterns(self):
-        self.assertEqual([l.name for l in check.select_lines(self.lines(), "nightly", "fu*")], ["build", "fuzz 50"])
+        self.assertEqual([l.name for l in check.select_lines(self.lines(), "mega", "fu*")], ["build", "fuzz 50"])
 
     def test_only_unknown_name_stops(self):
         with self.assertRaises(SystemExit):
@@ -41,10 +42,9 @@ class SelectByChangeTests(unittest.TestCase):
     def test_client_only_skips_the_sim_and_bench_lines(self):
         all_, keep, skipped, _ = self.pick(["src/Rts.Client/GameApp.cs", "tests/Rts.Client.Tests/CameraZoomMathTests.cs"])
         names = [ln.name for ln in keep]
-        for n in ("sim tests", "net tests", "reference match", "bench hash", "soak", "replay 2v2-lakes", "replay map-twin",
-                  "mp save", "scenario all", "coverage gate", "gpu tests"):
+        for n in ("sim key", "net tests", "reference match", "bench hash", "soak lean", "mp save", "scenario all", "gpu tests"):
             self.assertIn(n, skipped)
-        for n in ("build", "client tests", "picture tests", "arch check", "arch review", "source checks"):
+        for n in ("build", "client key", "arch check", "arch review", "source checks"):
             self.assertIn(n, names)
         self.assertEqual(self.checks(keep), ["BlueprintFieldUseTests", "CheckPyTests", "ContractTests"])
 
@@ -52,33 +52,40 @@ class SelectByChangeTests(unittest.TestCase):
         for f in ("src/Rts.Client/Shaders/units-pass.glsl", "src/Rts.Client/Rendering/LightGrid.cs"):
             _, keep, skipped, _ = self.pick([f])
             self.assertNotIn("gpu tests", skipped)
-            self.assertIn("soak", skipped)
+            self.assertIn("soak lean", skipped)
 
-    def test_picture_tests_run_for_whatever_can_change_the_drawing(self):
-        for f in ("src/Rts.Client/Audio/Mixer.cs", "src/Rts.Client/Shaders/units-pass.glsl", "src/Rts.Platform/Draw2D.cs", "src/Rts.Gpu/GpuDevice.cs",
-                  "src/Rts.Sim/World/SimWorld.cs", "tests/Rts.Client.Tests/VulkanFrameTests.cs", "tests/Rts.Gpu.Tests/CpuDevice.cs", "data/x.json", "something_new/x"):
-            self.assertNotIn("picture tests", self.pick([f])[2], f)
-        _, _, skipped, _ = self.pick(["src/Rts.Net/Lobby.cs"])
-        self.assertIn("picture tests", skipped)
-        self.assertNotIn("client tests", skipped)
+    def test_the_merge_tier_holds_a_picture_check_for_whatever_can_change_the_drawing(self):
+        self.assertIn("VulkanFrameTests.ThePictureComesWithoutAWindow", check.T.CLIENT_CORE)
+        for f in ("src/Rts.Client/Audio/Mixer.cs", "src/Rts.Client/Shaders/units-pass.glsl", "src/Rts.Platform/Draw2D.cs",
+                  "src/Rts.Gpu/GpuDevice.cs", "src/Rts.Sim/World/SimWorld.cs", "tests/Rts.Gpu.Tests/CpuDevice.cs", "data/x.json"):
+            self.assertNotIn("client key", self.pick([f])[2], f)
 
-    def test_the_two_client_lines_cover_the_whole_suite(self):
-        lines = {ln.name: ln for ln in check.make_lines(tempfile.gettempdir(), "main", check.read_reference())}
-        filters = []
-        for name in ("client tests", "picture tests"):
-            (task,) = lines[name].tasks
-            self.assertEqual(task.cmd[2], os.path.join("tests", "Rts.Client.Tests"))
-            filters.append(task.cmd[task.cmd.index("--filter") + 1])
-            self.assertEqual(lines[name].tiers, check.TIERS)  # nightly and --all run both
-        self.assertEqual(filters, ["Category!=picture", "Category=picture"])
-
-    def test_nightly_runs_every_suite_of_merge(self):
+    def test_medium_and_mega_run_every_test_project_whole(self):
         lines = check.make_lines(tempfile.gettempdir(), "main", check.read_reference())
-
-        def suites(tier):
-            return {t.cmd[2] for ln in check.select_lines(lines, tier) for t in ln.tasks if t.cmd[:2] == ["dotnet", "test"]}
-        self.assertIn(os.path.join("tests", "Rts.Gpu.Tests"), suites("merge"))
-        self.assertEqual(suites("merge") - suites("nightly"), set())  # net: by "net tests x5"
+        projects = [d for d in os.listdir(os.path.join(check.ROOT, "tests"))
+                    if os.path.exists(os.path.join(check.ROOT, "tests", d, d + ".csproj"))]
+        self.assertGreaterEqual(len(projects), 4)
+        for tier in ("medium", "mega"):
+            found = {}
+            for ln in check.select_lines(lines, tier):
+                for t in ln.tasks:
+                    if t.cmd[:2] == ["dotnet", "test"] and ln.name != "ai seeds":
+                        flt = t.cmd[t.cmd.index("--filter") + 1] if "--filter" in t.cmd else ""
+                        found.setdefault(os.path.basename(t.cmd[2]), []).append(flt)
+            self.assertEqual(sorted(found), sorted(projects), tier)
+            for name, filters in found.items():
+                if "" in filters:
+                    continue
+                if name == "Rts.Client.Tests":  # one suite in two halves
+                    self.assertEqual(sorted(filters), ["Category!=picture", "Category=picture"], tier)
+                    continue
+                # shards: what the last one leaves out is exactly what the others take
+                head = "Category!=soak&"
+                self.assertTrue(all(f.startswith(head) for f in filters), filters)
+                rest = [f for f in filters if "FullyQualifiedName!~" in f]
+                self.assertEqual(len(rest), 1, filters)
+                taken = {c for f in filters if f != rest[0] for c in re.findall(r"FullyQualifiedName~\.(\w+)\.", f)}
+                self.assertEqual(set(re.findall(r"FullyQualifiedName!~\.(\w+)\.", rest[0])), taken, tier)
 
     def test_sim_change_runs_every_line(self):
         all_, keep, skipped, _ = self.pick(["src/Rts.Sim/World/SimWorld.cs"])
@@ -103,14 +110,14 @@ class SelectByChangeTests(unittest.TestCase):
 
     def test_mixed_change_is_the_union(self):
         _, keep, skipped, _ = self.pick(["docs/x.md", "src/Rts.Net/Lobby.cs", "src/Rts.Client/GameApp.cs"])
-        for n in ("net tests", "client tests", "soak", "reference match"):
+        for n in ("net tests", "client key", "soak lean", "reference match"):
             self.assertNotIn(n, skipped)
-        self.assertEqual(skipped, {"sim tests", "gpu tests"})
+        self.assertEqual(skipped, {"sim key", "gpu tests"})
 
     def test_a_change_of_sim_tests_alone_runs_them_and_the_scans_of_tests(self):
         _, keep, skipped, _ = self.pick(["tests/Rts.Sim.Tests/AiTests.cs"])
-        self.assertIn("client tests", skipped)
-        self.assertNotIn("sim tests", skipped)
+        self.assertIn("client key", skipped)
+        self.assertNotIn("sim key", skipped)
         self.assertEqual(self.checks(keep), ["ContractTests", "RaylibFilesTests"])
 
     def test_no_base_runs_everything(self):
@@ -153,10 +160,8 @@ class SelectionTableTests(unittest.TestCase):
     """The table of check.py against the projects and the tests of this checkout: a new reference or a new test that
     opens repository files turns this red until the table knows it."""
 
-    PROJECTS = {"sim tests": "tests/Rts.Sim.Tests", "client tests": "tests/Rts.Client.Tests", "picture tests": "tests/Rts.Client.Tests",
-                "gpu tests": "tests/Rts.Gpu.Tests", "net tests": "tests/Rts.Net.Tests", "soak": "tools/Rts.Bench"}
-    # parts a project is built from that cannot change the line's result
-    CANNOT = {"picture tests": {"net"}}  # linked into the program, but a run that draws a picture plays no net game
+    PROJECTS = {"sim key": "tests/Rts.Sim.Tests", "client key": "tests/Rts.Client.Tests", "gpu tests": "tests/Rts.Gpu.Tests",
+                "net tests": "tests/Rts.Net.Tests", "soak lean": "tools/Rts.Bench"}
     # test files that open sources or docs of the repository -> covered: by their own suite's parts, or a source check
     READERS = {"AbCompareTests", "FixedPumpTests", "HotkeyTableTests", "UnitLoopsTests", "UnitModelMeshTests", "UnitPassTests",
                "VectorMathTests", "DeterministicMathTests", "ArchitectureDocsTests", "AdapterTests", "PipelineTests"}
@@ -195,7 +200,7 @@ class SelectionTableTests(unittest.TestCase):
                 elif os.path.isdir(os.path.join(check.ROOT, path)):
                     path += "/x"
                 part = check.part_of(path)
-                self.assertTrue(part is None or part in need or part in self.CANNOT.get(line, ()), f"{line}: built from {name} ({part}), not in its parts {sorted(need)}")
+                self.assertTrue(part is None or part in need, f"{line}: built from {name} ({part}), not in its parts {sorted(need)}")
 
     def test_every_test_that_opens_repository_files_is_known(self):
         known = self.READERS | {cls for _, _, cls, _ in check.SOURCE_CHECKS}
@@ -207,6 +212,96 @@ class SelectionTableTests(unittest.TestCase):
                 if f.endswith(".cs") and opens.search(open(os.path.join(folder, f), encoding="utf-8").read()):
                     self.assertIn(f[:-3], known | {"CheckPyTests", "CoverageListsTests"},
                                   f"{f} opens repository files: put it in SOURCE_CHECKS or in READERS (test_check.py)")
+
+
+class TierTableTests(unittest.TestCase):
+    """tools/test/tiers.py against the tests and the files of this checkout: a rename turns this red, not a silent hole."""
+
+    @staticmethod
+    def names_of(project):
+        """{"Class", "Class.Method"} of one test project (partial classes add up)."""
+        names = set()
+        tests = os.path.join(check.ROOT, "tests")
+        for folder, _, files in [*os.walk(os.path.join(tests, project)), *os.walk(os.path.join(tests, "Shared"))]:
+            if os.sep + "bin" in folder or os.sep + "obj" in folder:
+                continue
+            for f in files:
+                if not f.endswith(".cs"):
+                    continue
+                cls = None
+                attr = False
+                for line in open(os.path.join(folder, f), encoding="utf-8-sig"):
+                    m = re.match(r"(?:(?:public|internal|sealed|partial|static|abstract|unsafe) )*class (\w+)", line)  # not nested
+                    if m:
+                        cls = m.group(1)
+                    attr = attr or re.search(r"\[\w*(?:Fact|Theory)\b", line) is not None
+                    m = re.search(r"\b(?:void|Task)\s+(\w+)\s*\(", line)
+                    if attr and m and cls:
+                        names.update((cls, f"{cls}.{m.group(1)}"))
+                        attr = False
+        return names
+
+    def test_every_name_of_the_tables_is_a_test(self):
+        sim, client = self.names_of("Rts.Sim.Tests"), self.names_of("Rts.Client.Tests")
+        for areas, core, have in ((check.T.SIM_AREAS, check.T.SIM_CORE, sim), (check.T.CLIENT_AREAS, check.T.CLIENT_CORE, client)):
+            for name in list(core) + [n for _, tests in areas.values() for n in tests]:
+                self.assertIn(name, have, f"tiers.py names a test that does not exist: {name}")
+        for name in check.T.UP:
+            self.assertIn(name, sim | client, f"tiers.py UP names a test that does not exist: {name}")
+
+    def test_every_pattern_of_an_area_matches_a_file(self):
+        files = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"], cwd=check.ROOT,
+                               capture_output=True, text=True, check=True).stdout.splitlines()
+        for areas in (check.T.SIM_AREAS, check.T.CLIENT_AREAS):
+            for area, (patterns, _) in areas.items():
+                for p in patterns:
+                    self.assertTrue(fnmatch.filter(files, p), f"area {area}: no file matches {p}")
+
+    def test_every_source_and_data_file_is_in_an_area_or_core_only(self):
+        files = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "src", "data"], cwd=check.ROOT,
+                               capture_output=True, text=True, check=True).stdout.splitlines()
+        T = check.T
+        sim = [p for patterns, _ in T.SIM_AREAS.values() for p in patterns]
+        client = [p for patterns, _ in T.CLIENT_AREAS.values() for p in patterns]
+        bare = []
+        for f in files:
+            areas = sim if f.startswith("src/Rts.Sim/") else client if f.startswith("src/") else sim + client
+            if not any(fnmatch.fnmatch(f, p) for p in areas + list(T.CORE_ONLY)):
+                bare.append(f)
+        self.assertEqual(bare, [], "give these an area in tiers.py, or list them in CORE_ONLY")
+
+    def test_blueprints_and_cad_run_their_main_tests(self):
+        T = check.T
+        self.assertIn("BalanceSheetTests", check.key_names(T.SIM_AREAS, T.SIM_CORE, ["data/blueprints/units/x.json"], "Rts.Sim.Tests"))
+        for f in ("src/Rts.Client/Rendering/Cad/CadGait.cs", "src/Rts.Sim/Combat/WeaponSystem.cs"):
+            got = check.key_names(T.CLIENT_AREAS, T.CLIENT_CORE, [f], "Rts.Client.Tests")
+            for name in ("CadWalkTests", "CadStageWalkTests", "CadLocomotionRigTests", "CadDriverTests", "CadLibraryTests",
+                         "CadLightModelTests", "CadManifestTests", "CadAimTests"):
+                self.assertIn(name, got, f)
+
+    def test_the_merge_filters_follow_the_change_and_leave_out_what_moved_up(self):
+        T = check.T
+        quiet = check.key_names(T.SIM_AREAS, T.SIM_CORE, [], "Rts.Sim.Tests")
+        self.assertEqual(quiet, sorted(T.SIM_CORE))
+        moved = check.key_names(T.SIM_AREAS, T.SIM_CORE, ["src/Rts.Sim/Intel/Radar.cs"], "Rts.Sim.Tests")
+        self.assertEqual(set(moved) - set(quiet), {"IntelTests", "StealthTests"})
+        self.assertIn("AiTechTests", check.key_names(T.SIM_AREAS, T.SIM_CORE, ["tests/Rts.Sim.Tests/AiTechTests.cs"], "Rts.Sim.Tests"))
+        flt = check.name_filter(["UpgradeTests"])
+        self.assertIn("FullyQualifiedName!~.UpgradeTests.EveryTechBlueprintSpawnsCompleteThroughDebugSpawn", flt)
+        self.assertNotIn("ReplayTests", flt)
+
+    def test_over_budget_says_so_and_lists_the_slow_tests(self):
+        limit = check.T.BUDGET["merge"]
+        self.assertEqual(check.budget_note("merge", limit, [], load=0), "")
+        self.assertEqual(check.budget_note("mega", 10 ** 6, [], load=0), "")
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "a.trx")
+            open(p, "w").write(TrxTests.TRX)
+            text = check.budget_note("merge", limit + 1, [p], load=0, cores=8)
+        self.assertIn("OVER BUDGET: merge", text)
+        self.assertIn("B.Slow", text)
+        self.assertNotIn("busy", text)
+        self.assertIn("busy", check.budget_note("merge", limit + 1, [], load=20, cores=8))
 
 
 class GpuTests(unittest.TestCase):
@@ -264,9 +359,9 @@ class ShardTests(unittest.TestCase):
 
 class SummaryTests(unittest.TestCase):
     def test_last_round_trip(self):
-        rows = {("merge", "soak"): ("pass", 120.0, "9 won"), ("fast", "build"): ("pass", 16.0, "0")}
+        rows = {("merge", "soak"): ("pass", 120.0, "9 won"), ("mega", "build"): ("pass", 16.0, "0")}
         text = check.format_last(rows, "# head")
-        self.assertTrue(text.splitlines()[1].startswith("fast\tbuild"))
+        self.assertTrue(text.splitlines()[1].startswith("merge\tsoak"))
         self.assertEqual(check.parse_last(text), rows)
 
     def test_deltas(self):
@@ -394,7 +489,7 @@ class ReceiptHookTests(unittest.TestCase):
         self.root = os.path.join(self.tmp.name, "repo")
         here = os.path.dirname(os.path.abspath(__file__))
         tools = os.path.dirname(here)
-        for src, dst in [(os.path.join(here, f), f"tools/test/{f}") for f in ("check.py", "receipt.py")] + \
+        for src, dst in [(os.path.join(here, f), f"tools/test/{f}") for f in ("check.py", "receipt.py", "tiers.py")] + \
                 [(os.path.join(tools, "git-hooks", f), f"tools/git-hooks/{f}") for f in ("commit-msg", "pre-push", "post-merge")]:
             self.put(dst, open(src, encoding="utf-8").read())
             os.chmod(os.path.join(self.root, dst), 0o755)
@@ -435,10 +530,56 @@ class ReceiptHookTests(unittest.TestCase):
         self.commit("work")
         self.git("checkout", "-q", "main")
 
-    def gate(self, full=False, failed=False, fork="main"):
+    def gate(self, full=False, failed=False, fork="main", tier="merge"):
         before = self.receipt.work_tree(self.root)
         base = self.git("merge-base", fork, "HEAD").stdout.strip()
-        return self.receipt.after_run(self.root, before, failed, full, base)
+        return self.receipt.after_run(self.root, before, failed, full or tier != "merge", base, tier=tier)
+
+    def merged(self, n):
+        """n gated branches merged into main."""
+        for i in range(n):
+            self.branch(f"src/m{i}.cs", "1", name=f"m{i}")
+            self.git("checkout", "-q", f"m{i}")
+            self.gate()
+            self.git("checkout", "-q", "main")
+            self.git("merge", "-q", "--no-ff", "-m", f"merge {i}", f"m{i}")
+
+    def test_after_six_merges_without_a_medium_the_next_is_refused(self):
+        every = check.T.MEDIUM_EVERY
+        self.assertEqual(every, 6)
+        self.merged(every - 1)
+        self.assertEqual(self.receipt.merges_since_medium(self.root), every - 1)
+        self.assertNotIn("run `check.py medium`", self.receipt.medium_note(self.root))
+        self.branch("docs/z.md", "z", name="d")  # a docs merge is not counted
+        self.git("merge", "-q", "--no-ff", "-m", "docs", "d")
+        self.merged_one("m-six")
+        self.assertEqual(self.receipt.merges_since_medium(self.root), every)
+        self.assertIn("run `check.py medium`", self.receipt.medium_note(self.root))
+        self.green_branch()
+        before = self.head()
+        r = self.merge()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("medium", r.stderr)
+        self.assertEqual(self.head(), before)
+        self.git("merge", "--abort")
+        self.gate(tier="medium")  # on main
+        self.assertEqual(self.receipt.merges_since_medium(self.root), 0)
+        self.assertEqual(self.merge().returncode, 0)
+        self.assertEqual(self.receipt.merges_since_medium(self.root), 1)
+
+    def test_the_seventh_merge_passes_when_it_is_gated_with_medium_itself(self):
+        self.merged(check.T.MEDIUM_EVERY)
+        self.branch("src/a.cs", "2")
+        self.git("merge", "--no-ff", "--no-commit", "b")
+        self.gate(tier="medium")
+        self.git("commit", "-q", "-m", "merge")
+
+    def merged_one(self, name):
+        self.branch(f"src/{name}.cs", "1", name=name)
+        self.git("checkout", "-q", name)
+        self.gate()
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "-m", "merge", name)
 
     def merge(self, *more):
         return self.git("merge", "--no-ff", "-m", "WIP merge", "b", *more, ok=False)
@@ -449,6 +590,16 @@ class ReceiptHookTests(unittest.TestCase):
         said = self.gate(**kw)
         self.git("checkout", "-q", "main")
         return said
+
+    def test_a_medium_beside_an_untracked_file_still_counts(self):
+        self.merged(3)
+        self.put("src/other_session.cs", "1")
+        self.gate(full=True, tier="medium")
+        self.assertEqual(self.receipt.merges_since_medium(self.root), 0)
+        self.put("src/other_session.cs", "2")  # committed with another content: not the tested tree
+        self.commit("theirs")
+        self.assertFalse(self.receipt.has_medium(self.root, self.git("rev-parse", "HEAD^{tree}").stdout.strip(),
+                                                 self.receipt.read_all(self.root)))
 
     def test_merge_without_receipt_is_refused_and_a_wip_message_does_not_help(self):
         self.branch("src/a.cs", "2")
@@ -507,7 +658,7 @@ class ReceiptHookTests(unittest.TestCase):
         self.assertIn("changed during the run", self.receipt.after_run(self.root, before, False, True, None))
         self.assertEqual(self.receipt.read_all(self.root), {})
 
-    def test_push_to_main_needs_a_full_receipt_other_branches_do_not(self):
+    def test_push_to_main_needs_a_mega_receipt_other_branches_do_not(self):
         remote = os.path.join(self.tmp.name, "remote.git")
         self.git("init", "-q", "--bare", "-b", "main", remote)
         self.git("remote", "add", "origin", remote)
@@ -515,7 +666,10 @@ class ReceiptHookTests(unittest.TestCase):
         self.git("push", "-q", "origin", "main:side")
         self.gate(full=False)
         self.assertNotEqual(self.git("push", "-q", "origin", "main", ok=False).returncode, 0)
-        self.gate(full=True)
+        self.gate(tier="medium")
+        self.assertNotEqual(self.git("push", "-q", "origin", "main", ok=False).returncode, 0)
+        self.gate(tier="mega")
+        self.gate(tier="merge")  # a later smaller run takes nothing away
         self.git("push", "-q", "origin", "main")
         self.put("docs/x.md", "x")
         self.commit("docs only")

@@ -145,5 +145,5 @@ with (`SaveAndLoad`, `ContinueBoth`, `AssertSaveRoundTrip`: save, load, continue
 hashes). `TestUtil`, `EconomyTestUtil`, `PathTestUtil` and `PersistenceTestUtil` are thin forwards to it.
 `TestWorldTests` tests the helper. Timing tests assert ratios against a baseline of the same run, never absolute wall
 times (DEV_GUIDE "Tests"). `AiSeedMatrixTests` (`Category=soak`, `[SoakFact]` = skipped unless `RTS_SOAK=1`; check.py
-nightly line `ai seeds`) plays seeds 1-8 per AI check (tech 2, combat and dry plains, island navy and drops) and asserts
+mega line `ai seeds`) plays seeds 1-8 per AI check (tech 2, combat and dry plains, island navy and drops) and asserts
 a measured threshold; the single-seed AI tests stay in the suite as smoke tests.
