@@ -529,10 +529,19 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   node and unit, `World[n] * unit matrix`), `DrawCad` in the shadow and lit passes, `PreloadCad` (GameSession), a swap
   (`UnitModels.SwapVersion`, `SetSwap`) or switch change rebuilds the touched models; `--cad on|off` (`CadPresetOn`:
   Medium+), perf-log `cad Nk (N cad units)`. All of `UnitRenderer.Cad.cs` is gl's path; on Vulkan the same model is one of
-  `MeshPool` with its pose nodes as bones (gpu.md "Jointed CAD models"). Tests: `CadModelTests` (chunks, nodes, team share, proxy bounds and
+  `MeshPool` with the bones of its `CadSkeleton` (gpu.md "Jointed CAD models"). Tests: `CadModelTests` (chunks, nodes, team share, proxy bounds and
   parts, `Builders`, the model faces +Z like every unit model, fallback). Cost, printed not gated until C7: 739k
   triangles and 21 draw calls a model; 1 / 10 / 50 units at 1920x1080 = 183 / 84 / 27 fps (GPU bound; gl). Vulkan is bound by the vertices too and
   slower on them: 30 of the hover tank at 1920x1080 = 20 fps against gl's 33 (2026-12-27, one run each, shared machine; the processor 1.6 ms against 2.6).
+- (S2) **Game skeleton** (`CadSkeleton`, made once an asset; `--cad-skeleton`): the animator poses every node, and a node's matrix holds its
+  parents', so a bone is a node chosen. A node without pieces has none (two joints on one pivot, the inner one empty, are one bone). A rotation
+  joint whose pieces are round about its axis is welded to its parent's bone (`CadRoundness`: turned surface within 0.5 mm, twice the chord error
+  of the library's "fine" export, normals within 15°, each material and team paint apart). Muzzles, jets, markers and `CadDebug` read all nodes.
+  Limits: the tolerance is absolute, 0.5 mm in CAD units, so on a model a few centimetres large a detail of that size is welded too. On the
+  ten models nothing is welded (spokes, holes) and every joint has pieces, so bones = nodes there. Tests: `CadSkeletonTests`.
+- (S2) **Belt channels** (`CadChannels`): derived from geometry, one a belt; only joints that turn all round are
+  wheels; a wheel's ratio is 180 / (π R) with R its own radius, since the sheet's path cuts inside the wheel's circle with its straight runs. The contract with G4: roadmap2/track-C-simplify.md section 4.
+  Tests: `CadChannelsTests.cs` (part of `CadSkeletonTests`).
 - (C3) Poses, clips and the debug tools. `CadPose` (pure maths of a model at a scale): `Pivots` / `Axes` per node in the
   model frame; `Compute(values, world)` = per node, parents first, the joint's motion about its rest pivot (value − rest:
   a rotation round the axis, or mm along it) · the parent's matrix, so rest = identity; `Limit` clamps to MIN..MAX, an

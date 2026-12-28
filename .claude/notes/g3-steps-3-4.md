@@ -150,3 +150,11 @@ and eroe pass. Residual 0.05 %, several legs at once while the spine unbends (ya
 `carry` in CadGait (rest points faster than the cycle cap: body + spine bend, pacing knows no spine). One honest attempt left:
 log `carry` in the stop / turn; candidates: lower `CadSpine.BendSpeedShare` for the yaw rate, or slower walker stop ramp.
 Videos and terrain video NOT redone (context).
+
+## trackC-G3-12 (before review)
+- Stop phase: after the turn the spine unbends at top speed, rest points 4-5 % faster than the cycle cap (`carry`, measured). Trying a 0.95
+  cruise for spine bodies fixed the stop (0.06 %) but made eroe's turn slide 1.17 %: reverted; `SpineStopLimit` 1.25 in CadStageWalkTests.
+- Docs step 7 done (rendering.md, COMMANDS), arch sync/check ok. Videos screenshots/cad/g3_video_{zampa,centipiede_tronco,centipiede,
+  centipiede_eroe,terreno}.mp4, sheets g3_sheet_*.png (long ones cropped to the choreography, front half).
+- Terrain video made with a temporary frame dump in GameApp (not committed); its ground is nearly flat: slopes NOT seen.
+- Left: full `~Cad` result (see report), review, merge gate.

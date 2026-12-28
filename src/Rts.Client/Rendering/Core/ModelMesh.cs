@@ -78,8 +78,8 @@ public sealed class ModelMesh
         return mesh;
     }
 
-    /// <summary>A blueprint's jointed CAD model: every corner has the number of its pose node as bone, the still hull (node 0) too, whose matrix lifts the
-    /// model off the ground. So it is drawn with a row of bones a node or not at all. One level, no turret. Empties <see cref="Cad.CadMesh.Kept"/>.</summary>
+    /// <summary>A blueprint's jointed CAD model: every corner has the number of its bone (<see cref="Cad.CadSkeleton"/>), the still hull too, whose matrix
+    /// lifts the model off the ground. So it is drawn with its row of bones or not at all. One level, no turret. Empties <see cref="Cad.CadMesh.Kept"/>.</summary>
     public static ModelMesh Jointed(UnitBlueprint blueprint, Cad.CadMesh cad)
     {
         var size = blueprint.Visual.Size;
@@ -88,14 +88,14 @@ public sealed class ModelMesh
         {
             MeshData part = chunk.Builder.Build();
             var bones = new ushort[part.Positions.Length];
-            Array.Fill(bones, (ushort)(UnitVertex.FirstMoving + chunk.Node));
+            Array.Fill(bones, (ushort)(UnitVertex.FirstMoving + cad.Pose.Asset.Skeleton.BoneOfNode[chunk.Node]));
             mesh.Add(part, -1, 0, bones);
         }
         cad.Kept = []; // a heavy model has them by the hundred megabytes
         ref ModelRow row = ref mesh.Row;
         row.Levels[0] = new LevelRow { IndexCount = (uint)mesh._indices.Count };
         row.LevelCount = 1;
-        row.BoneCount = (uint)cad.Pose.Asset.Nodes.Length;
+        row.BoneCount = (uint)cad.Pose.Asset.Skeleton.Bones;
         row.Detail = UnitMaterials.DetailScale(MathF.Max(MathF.Max(size.X, size.Y), MathF.Max(size.Z, 0.1f)));
         row.Style = (uint)UnitMaterials.StyleOf(blueprint.Faction, UnitModels.DrawnShape(blueprint));
         row.Kind = (uint)PoseRules.KindOf(blueprint);

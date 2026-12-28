@@ -1,5 +1,5 @@
 # Track C — simplification: from the artistic CAD model to a light game model (modules S1-S4, L1)
-> Part of [track C](track-C-cad-models.md) (section 0b there). Written 2026-12-22 as a plan; S1 is built (section 1b), S2-S4 and L1 are not. Run by track C's
+> Part of [track C](track-C-cad-models.md) (section 0b there). Written 2026-12-22 as a plan; S1 (section 1b) and S2 are built, S3-S4 and L1 are not. Run by track C's
 > orchestrator with its rules (section 0 there): tools and protocol, never a finished model, no playable unit.
 
 **The owner's request (verbatim, 2026-12-22)**: "creare un sistema che conserva tutte le caratteristiche utili dei modelli ma che ne
@@ -119,7 +119,15 @@ team paint apart as `<joint>/guscio_squadra`. So reader, animator, stage and san
 | `cingolo` + `pattino` | belt: pads as instances near, a band with a moving texture far | 12 belts (built with G4) |
 | motion under a pixel at a LOD's distance | frozen in that LOD only | to be measured by S2 |
 
-A channel keeps the CAD joint's name, so clips, drivers, G3 and G4 do not change. Drawing: one mesh per model and LOD, each vertex carries ONE bone
+A channel keeps the CAD joint's name, so clips, drivers, G3 and G4 do not change.
+
+**The channel contract (S2 → G4).** `CadUnitState.Values` stays one value per CAD joint; S2 changes what goes to the card, never what is animated.
+A channel is one number that moves several joints: `value(joint) = rest + ratio · (channel − channel rest)`. A belt's channel is named after the
+belt, counts mm of travel and has its rest, min and max (`CadChannels`, `CadChannel.Spread`). S2 derives and proves the channels and drives nothing:
+G4 computes the value from the ground speed and writes it into the joints as the lowest layer, so clips, drivers and held values still win. Wheels
+without a belt have no channel (G4 decides them); pads stand on the belt's parent bone until G4 moves them.
+
+Drawing: one mesh per model and LOD, each vertex carries ONE bone
 number (rigid, no blending), the bone matrices of all units go in one buffer: one draw call per LOD instead of one or more per joint (the
 tank: 27 today).
 
@@ -133,6 +141,8 @@ tank: 27 today).
   each in ≤ 120 s on a quiet machine (60 s in the plan; the exact largest distance costs the rest); the stage plays the result.
 ### S2 Game skeleton (RTS, M, ~1,300 lines, after G2 or beside it)
 - The table of section 4 as pure C# with a reason per joint (kept / merged / shared / welded); bone palette drawing in the CAD renderer.
+- Done (S2): `CadSkeleton`, `CadRoundness`, `CadChannels`, `--cad-skeleton`; on Vulkan only the skeleton's bones are sent. On the ten models no joint
+  is welded (their wheels have spokes or holes) and every joint has geometry, so the bones equal the nodes: the launcher keeps 148 for 12 channels.
 - Accept: every clip gives the same point positions as today's pose code within 0.005 mm (golden fixture of C3); draw calls per LOD = 1.
 ### S3 LODs and budgets (RTS, S, ~700 lines, after S1 + S2)
 - Three levels at about 0.1 / 0.4 / 1 % of L, switched by pixel size, taking the place of `CadProxy`. Replaces the suspended C7.
