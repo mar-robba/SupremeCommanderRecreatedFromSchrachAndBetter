@@ -6,7 +6,7 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
 ## Build, tests, gates
 - Build all: `dotnet build Rts.slnx`
 - Tests: `dotnet test tests/Rts.Sim.Tests`, `dotnet test tests/Rts.Client.Tests` and `dotnet test tests/Rts.Net.Tests` (headless, must stay green)
-- Test tiers (DEV_GUIDE "Tests"): `python3 -I tools/test/check.py fast|merge|nightly [--only LINE] [--record]` (~1 / ~3-4 / ~12 min on 16 threads, a 20-30 line summary, exit 1 = a line failed; `merge` = the merge gate, `tools/agents/merge-check.sh <log>` wraps it)
+- Test tiers (DEV_GUIDE "Tests"): `python3 -I tools/test/check.py fast|merge|nightly [--only LINE] [--record]` (~1 / ~3-4 / ~12 min on 16 threads, a 20-30 line summary, exit 1 = a line failed; `merge` = the merge gate, `tools/agents/merge-check.sh <log>` wraps it); `merge` runs only the lines the changed files can affect (`--all`: everything, asked before a push; in main after a merge `--base HEAD^1`); a green run notes its tree, which the git hooks ask for on a merge into main and a push
 - (R1) Client logs: `python3 -I tools/test/client_log.py LOG | REF HEAD [--force]` (numbers of a `--perf-log` run, or two compared; refused when the GPU clocks differ by more than 10 % or the power states differ: mains / battery, profile)
 - Perf history (A5, DEV_GUIDE "Perf check", `docs/perf/README.md`): `python3 -I tools/test/perf.py [--base main] [--runs 3] [--loads units2000,armies8,ai8] [--client] [--record] [--plot]`
   (~4 min with `--base`: three bench loads interleaved with a main copy, median per stage, flagged stages first (> +10 % and > a floor); exit 1 = flagged, 2 = machine busy / on battery / nothing to compare; orchestrator after each merge: `--record --plot`)

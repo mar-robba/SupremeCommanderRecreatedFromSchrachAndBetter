@@ -188,6 +188,8 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Una partita a seme fisso cambia e un requisito di copertura sparisce**: una chiave legata a una partita sola va coperta anche da uno scenario, prima di toglierla dai requisiti.
 - **Quello che nessuna immagine dice di tasti e mouse**: prima di cambiare uno strato si scrive, sul codice vecchio, il test di ciò che la prova scelta non vede.
 
+- **Un attributo di assembly in un file collegato**: `[assembly: CollectionBehavior(DisableTestParallelization)]` in un file compilato anche da un altro progetto ha reso seriale la suite del client per settimane (da 72db8a51) senza un test rosso; gli attributi di assembly stanno in un file non collegato (`Rts.Gpu.Tests/OneAtATime.cs`), e il parallelismo si vede dai tempi sovrapposti del trx, non dalla configurazione.
+
 ## 14. Strumenti di prova
 - **Lo strumento di prova con regole sue**: uno strumento che crea stato usa le stesse regole del gioco, tolta solo quella che deve togliere.
 - **Un aggancio di test con una sua copia dello smistamento dei modelli**: un gancio di test chiama la funzione del gioco, non una sua copia. (aperto)

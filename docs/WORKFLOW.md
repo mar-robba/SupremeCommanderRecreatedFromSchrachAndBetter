@@ -63,6 +63,7 @@ These are the owner's instructions so far. They are binding. Add new ones here, 
 | 2026-12-24 | **No AI development; another, simple testing system in its place** ("lo sviluppo dell'ai verrà ignorato: non cancellarla dal piano semplicemente segna che non deve essere fatta. in più devi compensare con un altro sistema di testing (non deve essere troppo complicato )"): A9-A13 stay in the plan marked ⛔ and nobody starts them; the AI of today and its matches in the gate stay as they are. The testing system, chosen by the orchestrator, is module A14, the roster check: every unit built, moving, shooting and dying without AI, then one battle with all of them (ROADMAP2 section 3, [track A](roadmap2/track-A-ai-tests.md)). |
 | 2026-12-27 | **No full second review** ("Se la revisione trova difetti seri: si verificano solo quelle correzioni, senza rileggere tutto. impostala come regola"): one review for each module; when it finds serious defects, only their repairs are verified, the branch is not reviewed again as a whole. The rule: "Lifecycle of a wave" step 6. |
 | 2026-12-28 | **Up to 4 agents at a time for track C's orchestrator** ("spowna fino a quattro agenti contemporaneamente se ti servono"): one a worktree, sub-agents and review agents counted. The other orchestrators stay at 2. Heavy test runs share one lock and only one gate runs at a time: the machine has 14 GB. |
+| 2026-12-28 | **A faster merge gate**: `merge` runs only the lines the changed files can affect; the full set (`--all`) at wave close and before a push; a green run leaves a receipt of its tree that the git hooks ask for on a merge into main and a push (DEV_GUIDE "Tests"). |
 
 ## Waves
 
@@ -126,11 +127,15 @@ state: ROADMAP "NEXT STEPS".
    branch goes back. Every other defect that holds (rare error paths, misuse, stale words) gets one line in ROADMAP "Later", "Review findings
    left open", and no repair agent of its own: **the brief of the next module that touches the file carries it**, and that module deletes the line.
    **No full second review** (owner, 2026-12-27): when a branch goes back, what follows is a check of those repairs only, not a new review of the whole diff.
-   The review agent sorts its defects in these two groups. The merge commit runs the same check through the git hook, plus `arch.py check`. Then
-   `git merge --no-ff <branch>`, then run `python3 -I tools/test/check.py merge` (or `bash tools/agents/merge-check.sh
+   The review agent sorts its defects in these two groups. The merge commit runs the same check through the git hook, plus `arch.py check`, and asks
+   for the green receipt of exactly the merge's tree (DEV_GUIDE "Tests"). So the gate comes first: in the branch's
+   worktree (merge main into it if main moved) or in main after `git merge --no-ff --no-commit <branch>`; then the merge
+   commit. The gate is `python3 -I tools/test/check.py merge` (or `bash tools/agents/merge-check.sh
    <log> [screenshot args]`, its wrapper: build, the three suites including `SimulationIsDeterministicAcrossThreadCounts`,
    `SaveCoverageTests`, `PersistenceTests`, the soak matrix, replays, mp save, the coverage gate, `arch.py check`, the
-   reference hashes; 3-4 min, a 20-30 line summary; DEV_GUIDE "Tests") and take a screenshot of the feature. At each
+   reference hashes; 3-4 min, a 20-30 line summary; DEV_GUIDE "Tests"; it runs only what the change can affect) and take a screenshot of the feature. **The full set**
+   (`check.py merge --all`) runs at the closing of each wave and before any push (the pre-push hook asks for it): a
+   command, never a timer. At each
    wave closing it also runs `check.py nightly --record` (~12 min; a command, never a timer on the machine: owner
    decision 2026-11-16); its `shot thumbs` line (A6) runs the V13 shot list against the stored thumbnails: on a fail,
    Read its `sheet.png` (failing tiles framed in red) and, for an intended look change, re-bless with `--shotlist --bless`. If the merge has many conflicts, don't resolve them in the orchestrator: start a **merge agent** in the

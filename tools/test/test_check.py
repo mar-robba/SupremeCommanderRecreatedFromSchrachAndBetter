@@ -2,6 +2,8 @@
 Run: python3 -I -m unittest discover -s tools/test -p 'test_*.py' (also the [Fact] CheckPyTests of the sim suite)."""
 import importlib.util
 import os
+import re
+import subprocess
 import tempfile
 import unittest
 
@@ -24,6 +26,187 @@ class SelectTests(unittest.TestCase):
     def test_only_unknown_name_stops(self):
         with self.assertRaises(SystemExit):
             check.select_lines(self.lines(), "merge", "fuzz 50")
+
+
+class SelectByChangeTests(unittest.TestCase):
+    @staticmethod
+    def pick(files, why=""):
+        lines = check.select_lines(check.make_lines(tempfile.gettempdir(), "main", check.read_reference()), "merge")
+        keep, skipped, note = check.select_by_change(lines, files, why)
+        return [ln.name for ln in lines], keep, set(skipped), note
+
+    def checks(self, keep):
+        return sorted(t.name[4:] for ln in keep if ln.name == "source checks" for t in ln.tasks)
+
+    def test_client_only_skips_the_sim_and_bench_lines(self):
+        all_, keep, skipped, _ = self.pick(["src/Rts.Client/GameApp.cs", "tests/Rts.Client.Tests/CameraZoomMathTests.cs"])
+        names = [ln.name for ln in keep]
+        for n in ("sim tests", "net tests", "reference match", "bench hash", "soak", "replay 2v2-lakes", "replay map-twin",
+                  "mp save", "scenario all", "coverage gate", "gpu tests"):
+            self.assertIn(n, skipped)
+        for n in ("build", "client tests", "picture tests", "arch check", "arch review", "source checks"):
+            self.assertIn(n, names)
+        self.assertEqual(self.checks(keep), ["BlueprintFieldUseTests", "CheckPyTests", "ContractTests"])
+
+    def test_client_files_of_the_gpu_projects_run_the_gpu_tests(self):
+        for f in ("src/Rts.Client/Shaders/units-pass.glsl", "src/Rts.Client/Rendering/LightGrid.cs"):
+            _, keep, skipped, _ = self.pick([f])
+            self.assertNotIn("gpu tests", skipped)
+            self.assertIn("soak", skipped)
+
+    def test_picture_tests_run_for_whatever_can_change_the_drawing(self):
+        for f in ("src/Rts.Client/Audio/Mixer.cs", "src/Rts.Client/Shaders/units-pass.glsl", "src/Rts.Platform/Draw2D.cs", "src/Rts.Gpu/GpuDevice.cs",
+                  "src/Rts.Sim/World/SimWorld.cs", "tests/Rts.Client.Tests/VulkanFrameTests.cs", "tests/Rts.Gpu.Tests/CpuDevice.cs", "data/x.json", "something_new/x"):
+            self.assertNotIn("picture tests", self.pick([f])[2], f)
+        _, _, skipped, _ = self.pick(["src/Rts.Net/Lobby.cs"])
+        self.assertIn("picture tests", skipped)
+        self.assertNotIn("client tests", skipped)
+
+    def test_the_two_client_lines_cover_the_whole_suite(self):
+        lines = {ln.name: ln for ln in check.make_lines(tempfile.gettempdir(), "main", check.read_reference())}
+        filters = []
+        for name in ("client tests", "picture tests"):
+            (task,) = lines[name].tasks
+            self.assertEqual(task.cmd[2], os.path.join("tests", "Rts.Client.Tests"))
+            filters.append(task.cmd[task.cmd.index("--filter") + 1])
+            self.assertEqual(lines[name].tiers, check.TIERS)  # nightly and --all run both
+        self.assertEqual(filters, ["Category!=picture", "Category=picture"])
+
+    def test_nightly_runs_every_suite_of_merge(self):
+        lines = check.make_lines(tempfile.gettempdir(), "main", check.read_reference())
+
+        def suites(tier):
+            return {t.cmd[2] for ln in check.select_lines(lines, tier) for t in ln.tasks if t.cmd[:2] == ["dotnet", "test"]}
+        self.assertIn(os.path.join("tests", "Rts.Gpu.Tests"), suites("merge"))
+        self.assertEqual(suites("merge") - suites("nightly"), set())  # net: by "net tests x5"
+
+    def test_sim_change_runs_every_line(self):
+        all_, keep, skipped, _ = self.pick(["src/Rts.Sim/World/SimWorld.cs"])
+        self.assertEqual(([ln.name for ln in keep], skipped), (all_, set()))
+
+    def test_data_tools_props_shared_and_unknown_paths_run_everything(self):
+        for f in ("data/blueprints/units/x.json", "tools/test/check.py", "Directory.Build.props", "Rts.slnx",
+                  "tests/Shared/ArchitectureDocsTests.cs", ".gitignore", "something_new/x"):
+            all_, keep, skipped, note = self.pick(["docs/README.md", f])
+            self.assertEqual(([ln.name for ln in keep], skipped), (all_, set()), f)
+            self.assertIn(f, note)
+
+    def test_docs_only_leaves_the_arch_lines(self):
+        _, keep, skipped, _ = self.pick(["docs/WORKFLOW.md", "CLAUDE.md"])
+        self.assertEqual([ln.name for ln in keep], ["arch check", "arch review"])
+        self.assertIn("build", skipped)
+
+    def test_balance_docs_run_the_test_that_reads_them(self):
+        _, keep, skipped, _ = self.pick(["docs/balance/README.md"])
+        self.assertEqual(self.checks(keep), ["BalanceSheetTests"])
+        self.assertEqual([ln.name for ln in keep][0], "build")
+
+    def test_mixed_change_is_the_union(self):
+        _, keep, skipped, _ = self.pick(["docs/x.md", "src/Rts.Net/Lobby.cs", "src/Rts.Client/GameApp.cs"])
+        for n in ("net tests", "client tests", "soak", "reference match"):
+            self.assertNotIn(n, skipped)
+        self.assertEqual(skipped, {"sim tests", "gpu tests"})
+
+    def test_a_change_of_sim_tests_alone_runs_them_and_the_scans_of_tests(self):
+        _, keep, skipped, _ = self.pick(["tests/Rts.Sim.Tests/AiTests.cs"])
+        self.assertIn("client tests", skipped)
+        self.assertNotIn("sim tests", skipped)
+        self.assertEqual(self.checks(keep), ["ContractTests", "RaylibFilesTests"])
+
+    def test_no_base_runs_everything(self):
+        all_, keep, skipped, note = self.pick(None, "no base")
+        self.assertEqual(([ln.name for ln in keep], skipped), (all_, set()))
+        self.assertIn("no base", note)
+        self.assertEqual(check.changed_files(None), (None, "no base"))
+        self.assertIsNone(check.changed_files("no-such-branch")[0])
+
+    def test_changed_files_sees_committed_uncommitted_and_untracked(self):
+        with tempfile.TemporaryDirectory() as d:
+            def git(*a):
+                subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)
+
+            def write(name, text):
+                open(os.path.join(d, name), "w").write(text)
+            git("init", "-q", "-b", "main")
+            write("a", "1")
+            write("gone", "1")
+            git("add", "-A")
+            git("commit", "-qm", "base")
+            self.assertIsNone(check.changed_files("main", d)[0])  # HEAD is the base: cannot tell
+            git("switch", "-qc", "work")
+            git("mv", "gone", "moved")
+            git("commit", "-qm", "work")
+            write("a", "2")
+            write("new file", "1")
+            self.assertEqual(check.changed_files("main", d)[0], ["a", "gone", "moved", "new file"])
+
+    def test_a_skipped_line_is_shown_as_skip_and_counted(self):
+        text = check.summarize("merge", [("soak", "skip", 0.0, "not affected by: client", "skip"), ("build", "pass", 1, "0", "0")],
+                               {("merge", "soak"): ("pass", 100.0, "9 won")}, "head")
+        lines = text.splitlines()
+        self.assertIn("SKIP", lines[2])
+        self.assertNotIn("PASS", lines[2])
+        self.assertEqual(lines[-1], "merge: 1 pass, 0 fail, 0 n/a, 1 skipped -- OK")
+
+
+class SelectionTableTests(unittest.TestCase):
+    """The table of check.py against the projects and the tests of this checkout: a new reference or a new test that
+    opens repository files turns this red until the table knows it."""
+
+    PROJECTS = {"sim tests": "tests/Rts.Sim.Tests", "client tests": "tests/Rts.Client.Tests", "picture tests": "tests/Rts.Client.Tests",
+                "gpu tests": "tests/Rts.Gpu.Tests", "net tests": "tests/Rts.Net.Tests", "soak": "tools/Rts.Bench"}
+    # parts a project is built from that cannot change the line's result
+    CANNOT = {"picture tests": {"net"}}  # linked into the program, but a run that draws a picture plays no net game
+    # test files that open sources or docs of the repository -> covered: by their own suite's parts, or a source check
+    READERS = {"AbCompareTests", "FixedPumpTests", "HotkeyTableTests", "UnitLoopsTests", "UnitModelMeshTests", "UnitPassTests",
+               "VectorMathTests", "DeterministicMathTests", "ArchitectureDocsTests", "AdapterTests", "PipelineTests"}
+
+    def inputs(self, project, seen):
+        """Repository paths one project is built from (ProjectReference, Compile, Import), followed."""
+        folder = os.path.join(check.ROOT, project)
+        csproj = [f for f in os.listdir(folder) if f.endswith(".csproj")][0]
+        todo = [os.path.join(folder, csproj)]
+        while todo:
+            text = open(todo.pop(), encoding="utf-8-sig").read()
+            for m in re.finditer(r'<(?:ProjectReference|Compile|Import|ShaderFolder|ShaderInclude)\b[^>]*?(?:Include|Project)="([^"]+)"', text):
+                for one in m.group(1).split(";"):
+                    rel = one.replace("\\", "/").replace("$(ShaderRoot)", "@/")
+                    if rel.startswith("Shaders/"):
+                        continue
+                    path = os.path.join(check.ROOT, rel[2:]) if rel.startswith("@/") else os.path.normpath(os.path.join(folder, rel))
+                    name = os.path.relpath(path, check.ROOT).replace(os.sep, "/")
+                    if name in seen:
+                        continue
+                    seen.add(name)
+                    if name.endswith(".csproj"):
+                        self.inputs(os.path.dirname(name), seen)
+                    elif name.endswith((".targets", ".props")):
+                        todo.append(path)
+        seen.add(project + "/x.cs")
+        return seen
+
+    def test_every_input_of_a_line_is_in_its_parts(self):
+        for line, project in self.PROJECTS.items():
+            need = check.LINE_PARTS.get(line, check.SIM_GAME)
+            for name in self.inputs(project, set()):
+                path = name.replace("*.glsl", "x.glsl").replace("*.cs", "x.cs")
+                if name.endswith(".csproj"):
+                    path = os.path.dirname(path) + "/x.cs"
+                elif os.path.isdir(os.path.join(check.ROOT, path)):
+                    path += "/x"
+                part = check.part_of(path)
+                self.assertTrue(part is None or part in need or part in self.CANNOT.get(line, ()), f"{line}: built from {name} ({part}), not in its parts {sorted(need)}")
+
+    def test_every_test_that_opens_repository_files_is_known(self):
+        known = self.READERS | {cls for _, _, cls, _ in check.SOURCE_CHECKS}
+        opens = re.compile(r'"(src|docs|tools)("|/[^"\n]*")')
+        for folder, _, files in os.walk(os.path.join(check.ROOT, "tests")):
+            if os.sep + "bin" in folder or os.sep + "obj" in folder:
+                continue
+            for f in files:
+                if f.endswith(".cs") and opens.search(open(os.path.join(folder, f), encoding="utf-8").read()):
+                    self.assertIn(f[:-3], known | {"CheckPyTests", "CoverageListsTests"},
+                                  f"{f} opens repository files: put it in SOURCE_CHECKS or in READERS (test_check.py)")
 
 
 class GpuTests(unittest.TestCase):
@@ -201,6 +384,155 @@ class TrxTests(unittest.TestCase):
         w = check.sim_test_classes({"ReplayTests": 100.0})
         self.assertEqual(w["ReplayTests"], 1000)
         self.assertEqual(w["TestWorldTests"], src["TestWorldTests"])
+
+class ReceiptHookTests(unittest.TestCase):
+    """The real hooks of tools/git-hooks in a throwaway repository (arch.py replaced by a stub)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = os.path.join(self.tmp.name, "repo")
+        here = os.path.dirname(os.path.abspath(__file__))
+        tools = os.path.dirname(here)
+        for src, dst in [(os.path.join(here, f), f"tools/test/{f}") for f in ("check.py", "receipt.py")] + \
+                [(os.path.join(tools, "git-hooks", f), f"tools/git-hooks/{f}") for f in ("commit-msg", "pre-push", "post-merge")]:
+            self.put(dst, open(src, encoding="utf-8").read())
+            os.chmod(os.path.join(self.root, dst), 0o755)
+        self.put("tools/arch/arch.py", "")
+        self.put(".gitignore", "__pycache__/\n")
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        self.env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t",
+                        GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+        self.git("init", "-q", "-b", "main")
+        self.put("src/a.cs", "1")
+        self.commit("start")
+        self.git("config", "core.hooksPath", "tools/git-hooks")
+        spec = importlib.util.spec_from_file_location("receipt", os.path.join(here, "receipt.py"))
+        self.receipt = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.receipt)
+
+    def put(self, path, text):
+        full = os.path.join(self.root, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        open(full, "w", encoding="utf-8").write(text)
+
+    def git(self, *args, ok=True):
+        r = subprocess.run(["git"] + list(args), cwd=self.root, capture_output=True, text=True, env=self.env)
+        if ok:
+            self.assertEqual(r.returncode, 0, r.stderr)
+        return r
+
+    def commit(self, message):
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", message)
+
+    def head(self):
+        return self.git("rev-parse", "HEAD").stdout.strip()
+
+    def branch(self, path, text, name="b"):
+        self.git("checkout", "-q", "-b", name)
+        self.put(path, text)
+        self.commit("work")
+        self.git("checkout", "-q", "main")
+
+    def gate(self, full=False, failed=False, fork="main"):
+        before = self.receipt.work_tree(self.root)
+        base = self.git("merge-base", fork, "HEAD").stdout.strip()
+        return self.receipt.after_run(self.root, before, failed, full, base)
+
+    def merge(self, *more):
+        return self.git("merge", "--no-ff", "-m", "WIP merge", "b", *more, ok=False)
+
+    def green_branch(self, **kw):
+        self.branch("src/a.cs", "2")
+        self.git("checkout", "-q", "b")
+        said = self.gate(**kw)
+        self.git("checkout", "-q", "main")
+        return said
+
+    def test_merge_without_receipt_is_refused_and_a_wip_message_does_not_help(self):
+        self.branch("src/a.cs", "2")
+        before = self.head()
+        r = self.merge()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("receipt gate", r.stderr)
+        self.assertEqual(self.head(), before)
+
+    def test_a_branch_gated_in_its_tree_merges(self):
+        self.assertIn("is green", self.green_branch())
+        self.assertEqual(self.merge().returncode, 0)
+
+    def test_red_run_gives_no_receipt_and_takes_an_old_one_away(self):
+        self.green_branch()
+        self.git("checkout", "-q", "b")
+        self.assertIn("red", self.gate(failed=True))
+        self.git("checkout", "-q", "main")
+        self.assertNotEqual(self.merge().returncode, 0)
+
+    def test_receipt_of_the_branch_is_not_enough_when_main_moved_in_code(self):
+        self.green_branch()
+        self.put("src/other.cs", "x")
+        self.commit("direct")
+        self.assertNotEqual(self.merge().returncode, 0)
+
+    def test_docs_added_after_the_gate_and_a_docs_only_merge_pass(self):
+        self.green_branch()
+        self.git("merge", "--no-ff", "--no-commit", "b")
+        self.put("docs/x.md", "later")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "merge")
+        self.branch("docs/y.md", "y", name="d")
+        self.git("merge", "-q", "--no-ff", "-m", "docs", "d")
+
+    def test_gate_in_main_before_the_merge_is_committed(self):
+        self.branch("src/a.cs", "2")
+        self.git("merge", "--no-ff", "--no-commit", "b")
+        files, why = check.changed_files("main", self.root)
+        self.assertEqual(files, ["src/a.cs"], why)
+        self.assertIn("is green", self.gate())
+        self.git("commit", "-q", "-m", "merge")
+
+    def test_selection_from_a_commit_outside_main_does_not_count(self):
+        self.branch("src/a.cs", "2")
+        self.git("checkout", "-q", "b")
+        self.put("src/a.cs", "3")
+        self.commit("more")
+        self.gate(fork="HEAD~1")
+        self.git("checkout", "-q", "main")
+        self.assertNotEqual(self.merge().returncode, 0)
+
+    def test_a_tree_changed_during_the_run_gets_no_receipt(self):
+        before = self.receipt.work_tree(self.root)
+        self.put("src/a.cs", "changed meanwhile")
+        self.assertIn("changed during the run", self.receipt.after_run(self.root, before, False, True, None))
+        self.assertEqual(self.receipt.read_all(self.root), {})
+
+    def test_push_to_main_needs_a_full_receipt_other_branches_do_not(self):
+        remote = os.path.join(self.tmp.name, "remote.git")
+        self.git("init", "-q", "--bare", "-b", "main", remote)
+        self.git("remote", "add", "origin", remote)
+        self.assertNotEqual(self.git("push", "-q", "origin", "main", ok=False).returncode, 0)
+        self.git("push", "-q", "origin", "main:side")
+        self.gate(full=False)
+        self.assertNotEqual(self.git("push", "-q", "origin", "main", ok=False).returncode, 0)
+        self.gate(full=True)
+        self.git("push", "-q", "origin", "main")
+        self.put("docs/x.md", "x")
+        self.commit("docs only")
+        self.git("push", "-q", "origin", "main")
+
+    def test_fast_forward_of_main_warns(self):
+        self.branch("src/a.cs", "2")
+        r = self.git("merge", "b")
+        self.assertIn("WARNING", r.stderr + r.stdout)
+
+    def test_merging_main_into_a_branch_is_free(self):
+        self.branch("src/a.cs", "2")
+        self.put("src/other.cs", "x")
+        self.commit("direct")
+        self.git("checkout", "-q", "b")
+        self.git("merge", "-q", "--no-ff", "-m", "sync", "main")
+
 
 if __name__ == "__main__":
     unittest.main()

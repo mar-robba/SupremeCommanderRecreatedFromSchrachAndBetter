@@ -1,7 +1,11 @@
 """Test tiers (Roadmap 2 A4): one command per tier, a 20-30 line summary, exit 1 when a line fails.
 
-  python3 -I tools/test/check.py <fast|merge|nightly> [--base main] [--jobs N] [--only LINE[,LINE]] [--record]
+  python3 -I tools/test/check.py <fast|merge|nightly> [--base main] [--all] [--jobs N] [--only LINE[,LINE]] [--record]
                                  [--list] [--no-build] [--keep] [--log DIR] [--summary-file FILE]
+
+merge selects by what changed against --base (committed, uncommitted, untracked): a line is skipped only when the changed
+files cannot affect it (PATH_PARTS, LINE_PARTS below); skipped lines are printed as SKIP. --all runs everything;
+so does nightly. In main after `git merge --no-ff`: --base HEAD^1.
 
 fast (~1 min): build, the sim tests not marked slow, the client suite, the GPU tests, the reference match.
 merge (~3-4 min): full suites, the soak (16 AI matches x 1 and 4 threads, invariants, coverage), two replays, mp save,
@@ -9,6 +13,8 @@ merge (~3-4 min): full suites, the soak (16 AI matches x 1 and 4 threads, invari
 nightly (~12 min, the merge lines + ~8 min): the 96-game NvN matrix, fuzz 50 seeds, mp rejoin / late / obs, net suite x5 (flaky
   detector), duelmatrix, map pack regenerated and compared, the AI checks over seeds (A7, AiSeedMatrixTests), A5 perf,
   shot thumbs (A6: the V13 shot list with --compare against tests/Rts.Client.Tests/Fixtures/shots; needs a display).
+Receipt: a green merge / nightly run (not with --only or --no-build) notes the tree it tested; the git hooks ask for it
+before a merge into main and a push (tools/test/receipt.py).
 Deltas: against the tier's rows of docs/test-runs/last.txt, which --record rewrites. Reference values (hashes, the
 reference winner): tools/test/reference.txt. Logs of every task: <log dir> (default .claude/test-runs/<tier>-<time>/).
 Docs: DEV_GUIDE "Tests" and "Tools", docs/architecture/tools.md "Test tiers".
@@ -180,11 +186,13 @@ def summarize(tier, results, last, head):
     """results = [(name, status, wall, detail, value)]; last = parse_last rows. Returns the summary text."""
     out = [head, f"{'LINE':16s} {'RESULT':6s} {'WALL':>6s}  {'DETAIL':58s} VS LAST"]
     for name, st, wall, detail, val in results:
-        d = delta((st, wall, val), last.get((tier, name)))
+        d = "-" if st == "skip" else delta((st, wall, val), last.get((tier, name)))
         out.append(f"{name:16s} {st.upper():6s} {fmt_wall(wall):>6s}  {detail[:58]:58s} {d}")
     fails = [r[0] for r in results if r[1] == "fail"]
+    skips = sum(r[1] == "skip" for r in results)
     out.append(f"{tier}: {sum(r[1] == 'pass' for r in results)} pass, {len(fails)} fail, "
-               f"{sum(r[1] not in ('pass', 'fail') for r in results)} n/a" + (f" -- FAILED: {', '.join(fails)}" if fails else " -- OK"))
+               f"{sum(r[1] not in ('pass', 'fail', 'skip') for r in results)} n/a" + (f", {skips} skipped" if skips else "")
+               + (f" -- FAILED: {', '.join(fails)}" if fails else " -- OK"))
     return "\n".join(out)
 
 
@@ -195,6 +203,112 @@ def read_reference(path=REFERENCE):
             k, v = raw.split("=", 1)
             ref[k.strip()] = v.strip()
     return ref
+
+
+# ---------------------------------------------------------------- selection by what changed (merge tier)
+
+# What a changed path belongs to, first match. A path that matches nothing means "everything runs": data/, tools/,
+# Directory.Build.props, Rts.slnx, tests/Shared, .gitignore and whatever is new. Kept complete by test_check.py
+# (SelectionTableTests reads the projects and the tests that open repository files).
+PATH_PARTS = (
+    ("src/Rts.Sim/", "sim"),
+    ("src/Rts.Net/", "net"),
+    # client files that are also compiled into the GPU laboratory and the GPU tests (GpuLab.csproj, Shaders.targets)
+    ("src/Rts.Client/Shaders/", "client-gpu"),
+    ("src/Rts.Client/Backend/Vulkan/WindowSurface.cs", "client-gpu"),
+    ("src/Rts.Client/Rendering/LightGrid.cs", "client-gpu"),
+    ("src/Rts.Client/Rendering/WaterSkyMath.cs", "client-gpu"),
+    ("src/Rts.Client/", "client"),
+    ("src/Rts.Platform/", "platform"),
+    ("src/Rts.Gpu/", "gpu"),
+    ("tests/Rts.Sim.Tests/", "sim-tests"),
+    ("tests/Rts.Net.Tests/", "net-tests"),
+    ("tests/Rts.Client.Tests/", "client-tests"),
+    ("tests/Rts.Gpu.Tests/", "gpu-tests"),  # SpirvStructs.cs and CpuDevice.cs are linked into the client tests
+    ("docs/balance/", "balance"),  # BalanceSheetTests reads it
+    ("docs/", "docs"),
+    ("CLAUDE.md", "docs"),
+    ("README.md", "docs"),
+)
+SIM_GAME = {"sim", "net"}  # what Rts.Bench is built from (its own sources are under tools/: everything)
+CODE = {"sim", "net", "client", "client-gpu", "platform", "gpu", "sim-tests", "net-tests", "client-tests", "gpu-tests"}
+# Line name -> the parts that can change its result. A line not named here depends on SIM_GAME (the bench lines).
+LINE_PARTS = {
+    "build": CODE,
+    "sim tests": {"sim", "sim-tests"},
+    "client tests": {"sim", "net", "client", "client-gpu", "platform", "gpu", "client-tests", "gpu-tests"},
+    # Category=picture: the game as a process of its own draws; everything that can change the drawing, which the net code cannot
+    "picture tests": {"sim", "client", "client-gpu", "platform", "gpu", "client-tests", "gpu-tests"},
+    "gpu tests": {"sim", "gpu", "platform", "client-gpu", "gpu-tests"},
+    "net tests": {"sim", "net", "net-tests"},
+}
+ALWAYS = ("arch check", "arch review")
+# Tests that read files outside what their own project is built from: when their suite is skipped, they run alone in the
+# line "source checks". (suite line, project, class, the parts that can change their result).
+SOURCE_CHECKS = (
+    ("sim tests", "Rts.Sim.Tests", "BlueprintFieldUseTests", CODE),  # every *.cs under src/ and tools/Rts.Bench
+    ("sim tests", "Rts.Sim.Tests", "BalanceSheetTests", {"balance"}),
+    ("sim tests", "Rts.Sim.Tests", "CheckPyTests", CODE),  # tools/test/test_*.py: the tables of this script against the projects
+    ("client tests", "Rts.Client.Tests", "RaylibFilesTests", CODE),  # src/, tests/, tools/
+    ("gpu tests", "Rts.Gpu.Tests", "ContractTests", CODE),  # src/, tools/, tests/
+)
+
+
+def part_of(path):
+    """The part of one repository path (forward slashes), or None: not classified, so everything runs."""
+    for prefix, part in PATH_PARTS:
+        if path == prefix or (prefix.endswith("/") and path.startswith(prefix)):
+            return part
+    return None
+
+
+def changed_files(base, root=ROOT):
+    """(files changed against base: committed, uncommitted and untracked, or None; why None). None = cannot tell."""
+    def run(*args):
+        r = subprocess.run(["git"] + list(args), cwd=root, capture_output=True, text=True)
+        return r.stdout if r.returncode == 0 else None
+    if not base:
+        return None, "no base"
+    fork, head = run("merge-base", base, "HEAD"), run("rev-parse", "HEAD")
+    if fork is None or head is None:
+        return None, f"no common commit with base '{base}'"
+    if fork.strip() == head.strip() and run("rev-parse", "-q", "--verify", "MERGE_HEAD") is None:
+        # (with a merge not yet committed the change is the working tree against HEAD: below)
+        return None, f"no commits over '{base}' (after a merge use --base HEAD^1)"
+    diff = run("diff", "--name-only", "--no-renames", "-z", fork.strip())
+    new = run("ls-files", "--others", "--exclude-standard", "-z")
+    if diff is None or new is None:
+        return None, "git failed"
+    files = sorted({f for f in (diff + new).split("\0") if f})
+    return (files, "") if files else (None, f"nothing differs from '{base}'")
+
+
+def select_by_change(lines, files, why=""):
+    """(lines to run, {skipped line: reason}, one-line note). files None = run everything (why says it)."""
+    if files is None:
+        return list(lines), {}, f"everything runs: {why}"
+    unknown = [f for f in files if part_of(f) is None]
+    if unknown:
+        return list(lines), {}, f"everything runs: {unknown[0]}" + (f" (+{len(unknown) - 1})" if len(unknown) > 1 else "")
+    parts = {part_of(f) for f in files}
+    said = ", ".join(sorted(parts))
+    keep, skipped = [], {}
+    for ln in lines:
+        need = LINE_PARTS.get(ln.name, SIM_GAME)
+        if ln.name in ALWAYS or parts & need:
+            keep.append(ln)
+        else:
+            skipped[ln.name] = f"not affected by: {said}"
+    checks = [test_task(f"src-{cls}", proj, f"FullyQualifiedName~.{cls}.", est=20)
+              for suite, proj, cls, need in SOURCE_CHECKS if suite in skipped and parts & need]
+    if checks:
+        for t in checks:  # one project after the other: two `dotnet test` of one project share its folders
+            t.group = "src-" + t.cmd[2]
+        keep.append(Line("source checks", ("merge",), checks, eval_tests))
+        if "build" in skipped:  # every test task needs it
+            del skipped["build"]
+            keep.insert(0, next(ln for ln in lines if ln.name == "build"))
+    return keep, skipped, f"changed: {said} ({len(files)} files)"
 
 
 # ---------------------------------------------------------------- the lines of the tiers
@@ -394,8 +508,10 @@ def make_lines(tmp, base, ref):
     full_sh = [test_task(f"sim{i}", "Rts.Sim.Tests", f, est=60, trx=os.path.join(tmp, f"sim{i}.trx"))
                for i, f in enumerate(shard_filters(sim_test_classes(load_durations()), 4, "Category!=soak"))]
     L.append(Line("sim tests", ("merge", "nightly"), full_sh, eval_tests))
-    L.append(Line("client tests", TIERS, [test_task("client", "Rts.Client.Tests", est=15)], eval_tests))
-    L.append(Line("gpu tests", ("fast", "merge"), [test_task("gpu", "Rts.Gpu.Tests", est=15)], eval_gpu))  # no window, no graphics card
+    # One suite in two processes that run beside each other; the two filters are each other's complement (test_check.py).
+    L.append(Line("client tests", TIERS, [test_task("client", "Rts.Client.Tests", "Category!=picture", est=200)], eval_tests))
+    L.append(Line("picture tests", TIERS, [test_task("picture", "Rts.Client.Tests", "Category=picture", est=120)], eval_tests))
+    L.append(Line("gpu tests", TIERS, [test_task("gpu", "Rts.Gpu.Tests", est=15)], eval_gpu))  # no window, no graphics card
     L.append(Line("net tests", ("merge",), [test_task("net", "Rts.Net.Tests", group="net", est=60)], eval_tests))
 
     def eval_ref(ts):
@@ -628,6 +744,13 @@ def git(*args):
         return "?"
 
 
+def load_receipt():
+    spec = importlib.util.spec_from_file_location("receipt", os.path.join(HERE, "receipt.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def main(argv):
     opts = {"--base": None, "--jobs": "6", "--only": None, "--log": None, "--summary-file": None, "--cores": str(os.cpu_count() or 8)}
     flags = set()
@@ -639,7 +762,7 @@ def main(argv):
             opts[a] = argv[i + 1]
             i += 2
             continue
-        if a in ("--record", "--list", "--no-build", "--quiet", "--keep"):
+        if a in ("--record", "--list", "--no-build", "--quiet", "--keep", "--all"):
             flags.add(a)
         elif a.startswith("-"):
             raise SystemExit(__doc__)
@@ -655,13 +778,29 @@ def main(argv):
     tmp = tempfile.mkdtemp(prefix=f"rts-check-{tier}-")
     base = opts["--base"] or ("main" if tier == "merge" else None)
     lines = select_lines(make_lines(tmp, base, read_reference()), tier, opts["--only"])
+    order = [ln.name for ln in lines]
+    skipped, note = {}, ""
+    # merge only: nightly and fast run their whole tier, and so does a run that names its lines (--only)
+    if tier == "merge" and not opts["--only"]:
+        if "--all" in flags:
+            note = "everything runs: --all"
+        else:
+            lines, skipped, note = select_by_change(lines, *changed_files(base))
     if "--no-build" in flags:
         lines = [ln for ln in lines if ln.name != "build"]
     if "--list" in flags:
         shutil.rmtree(tmp, ignore_errors=True)
+        if note:
+            print(note)
+        for name, reason in skipped.items():
+            print(f"{name:16s} skip ({reason})")
         for ln in lines:
             print(f"{ln.name:16s} {len(ln.tasks):3d} tasks  e.g. {' '.join(ln.tasks[0].cmd)[:90] if ln.tasks else '-'}")
         return 0
+    receipt = None
+    if tier != "fast" and not opts["--only"] and "--no-build" not in flags:
+        receipt = load_receipt()
+        tree_before = receipt.work_tree(ROOT)
     tasks = [t for ln in lines for t in ln.tasks]
     if "--no-build" in flags:
         for t in tasks:
@@ -670,6 +809,8 @@ def main(argv):
     head = (f"check.py {tier}  {time.strftime('%Y-%m-%d %H:%M')}  HEAD {git('rev-parse', '--short', 'HEAD')}"
             + (f" ({git('rev-list', '--count', base + '..HEAD')} commits over {base})" if base else "")
             + f"  jobs {opts['--jobs']}  logs {os.path.relpath(logdir, ROOT)}")
+    if note:
+        head += f"\n{note}"
     if "--quiet" not in flags:
         print(head, flush=True)
     run_tasks(tasks, int(opts["--jobs"]), int(opts["--cores"]), logdir, "--quiet" in flags)
@@ -684,6 +825,8 @@ def main(argv):
             st, detail, val = "fail", f"evaluate: {type(e).__name__}: {e}", "error"
         wall = (max(t.start + t.wall for t in ln.tasks) - min(t.start for t in ln.tasks)) if ln.tasks else 0.0
         results.append((ln.name, st, wall, detail, val))
+    results += [(name, "skip", 0.0, reason, "skip") for name, reason in skipped.items()]
+    results.sort(key=lambda r: order.index(r[0]) if r[0] in order else len(order))
     last = parse_last(open(LAST).read()) if os.path.exists(LAST) else {}
     text = summarize(tier, results, last, head) + f"\nwall {fmt_wall(time.time() - t0)}"
     trx = sorted(glob.glob(os.path.join(tmp, "sim*.trx")))
@@ -698,11 +841,18 @@ def main(argv):
         open(opts["--summary-file"], "w").write(text + "\n")
     if "--record" in flags:
         for name, st, wall, _, val in results:
-            last[(tier, name)] = (st, wall, val)
+            if st != "skip":
+                last[(tier, name)] = (st, wall, val)
         os.makedirs(os.path.dirname(LAST), exist_ok=True)
         open(LAST, "w").write(format_last(last, "# check.py: the last recorded run of each tier (tier, line, result, wall s, value); "
                                                 "rewritten by --record. Docs: DEV_GUIDE \"Tests\"."))
     failed = any(r[1] == "fail" for r in results)
+    if receipt:
+        fork = git("merge-base", base, "HEAD") if base else ""
+        said = receipt.after_run(ROOT, tree_before, failed, not skipped, fork, head.split("\n")[0])
+        print(said)
+        with open(os.path.join(logdir, "summary.txt"), "a") as f:
+            f.write(said + "\n")
     if failed or "--keep" in flags:
         print(f"temp files (replays, coverage json, map pack) kept in {tmp}")
     else:
