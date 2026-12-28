@@ -45,8 +45,8 @@ Things learned while building the project that are not about how a system works 
   test. A change that moves a count re-measures it there.
 
 ### Test tiers: `tools/test/check.py` (A4)
-`python3 -I tools/test/check.py <fast|merge|nightly> [--base main] [--jobs N] [--only LINE[,LINE]] [--record]
-[--list] [--no-build] [--keep]` runs one tier and prints a 20-30 line summary: one row per line (PASS / FAIL / N/A,
+`python3 -I tools/test/check.py <fast|merge|nightly> [--base main] [--all] [--jobs N] [--only LINE[,LINE]] [--record]
+[--list] [--no-build] [--keep]` runs one tier and prints a 20-30 line summary: one row per line (PASS / FAIL / N/A / SKIP,
 wall time, detail, the change against that tier's row of `docs/test-runs/last.txt`), exit 1 when a line fails.
 Logs of every process: `.claude/test-runs/<tier>-<time>/` (`--log DIR`); `--summary-file F` also writes the summary
 to F; `--record` rewrites the tier's rows of `last.txt` (commit it with the change that moved a number); `--only`
@@ -57,10 +57,36 @@ coverage json) is removed unless `--keep` or a line failed. Every line that runs
 build (`DependencyTests`; (E4) until 2026-12-22 the soak waited only for the Debug one, so its first games could run the
 previous build's bench).
 
+**What `merge` runs** (`--list` shows it): only the lines the changed files can affect. Changed = against `--base`
+(default `main`): committed, uncommitted and untracked. A skipped line is printed as SKIP with the parts that changed
+(tables `PATH_PARTS` / `LINE_PARTS` in check.py; a path they do not know, such as `data/` or `tools/`, runs everything).
+`--all` runs everything (`nightly` and `fast` always run their whole tier). The selection takes the base as green. Tests
+that read files outside their own project run in the line "source checks" when their suite is skipped
+(`SOURCE_CHECKS`). The client tests are two lines that run side by side: "client tests" (`Category!=picture`) and
+"picture tests" (`Category=picture`: the game as a process of its own draws a picture). **In main after
+`git merge --no-ff`** give `--base HEAD^1` (the diff against `main` is empty there, so everything would run);
+`merge-check.sh` takes it as `CHECK_ARGS="--base HEAD^1"`.
+
+**Receipt and git hooks** (`tools/test/receipt.py`, `tools/git-hooks`). A green `merge` or `nightly` run (never with
+`--only` or `--no-build`) notes the tree it tested, the working tree as `git add -A` would commit it, in
+`.git/rts-green/` (shared by all worktrees). A red run takes the note of its tree away.
+
+| Git step | What the hook asks |
+|---|---|
+| a merge commit on `main` | a note for exactly the merge's tree: a full run, or one whose base is in `main` |
+| a push to `main` | a note of a **full** run (`--all`, `nightly`, or nothing skipped) for the pushed tree |
+| both | what differs only in docs (`docs/` without `docs/balance/`, CLAUDE.md, README.md) needs no new run |
+
+So gate the tree that will be committed: either in the branch's worktree (merge `main` into it first if `main` moved,
+`check.py merge`, then `git merge --no-ff <branch>` in main), or in main with `git merge --no-ff --no-commit <branch>`,
+`check.py merge`, `git commit`. Limits: a fast-forward of `main` runs no hook that can refuse it (post-merge prints a
+warning; the push check still holds), and a plain commit on `main` is not a merge and is not asked. A checkout has the
+rule only once its own `tools/git-hooks` holds it (the hooks path is relative).
+
 | Tier | Lines | Wall (16 threads) | What it catches |
 |---|---|---|---|
 | `fast` | build, sim tests not marked `slow` (3 shards), client suite, reference match | 0:51 | compile errors, most logic regressions, a changed reference hash |
-| `merge` | build, sim suite (4 shards), client and net suites, reference match, bench `2000 300` hash, soak (16 AI matches × 1 and 4 threads: generated plains / lakes / highlands / archipelago / canyon 256 and 2 pack map files, UEF / Cybran mixes, 2p, 4p FFA, 2v2 with `teams=`, supremacy, annihilation, prebuilt, cap 250, fog none; `--invariants` and `--coverage`), replay of 2 soak games, `mp 3 600 256 1 0 save=300`, `scenario all` (N/A until (A2) is on main), `coverage standard --require`, `arch.py check`, `arch.py review <base>` | 3:07 (3:45 when the test projects rebuild) | thread-count desyncs (1 vs 4 thread hashes), replay and save/load desyncs, crashes and invariant failures in varied games, a mechanic that stopped firing, stale docs, everything `fast` catches |
+| `merge` | the lines the change affects, out of: build, sim suite (4 shards), client, picture, GPU and net suites, reference match, bench `2000 300` hash, soak (16 AI matches × 1 and 4 threads: generated plains / lakes / highlands / archipelago / canyon 256 and 2 pack map files, UEF / Cybran mixes, 2p, 4p FFA, 2v2 with `teams=`, supremacy, annihilation, prebuilt, cap 250, fog none; `--invariants` and `--coverage`), replay of 2 soak games, `mp 3 600 256 1 0 save=300`, `scenario all` (N/A until (A2) is on main), `coverage standard --require`, `arch.py check`, `arch.py review <base>` | 3:07 (3:45 when the test projects rebuild) | thread-count desyncs (1 vs 4 thread hashes), replay and save/load desyncs, crashes and invariant failures in varied games, a mechanic that stopped firing, stale docs, everything `fast` catches |
 | `nightly` | the merge lines (no net single run, no review) + `ai seeds` (A7: `AiSeedMatrixTests`, ~2 min) + the 96-game NvN matrix (AI_TUNING "Standard matrices": finished, lopsided stalled, win share per seat, mean end), fuzz 50 seeds, `mp` with `rejoin=` / `late=1` / `obs=1`, the net suite × 5 (a test that fails in any run is named "flaky"), `duelmatrix uef cybran`, `mapexport --pack` into a temp folder compared with `data/maps` (report only: the open "pack does not regenerate equal" item), perf (N/A until (A5)) | 11:23 | AI regressions (fewer finished games, stalls), rare crashes, flaky net tests, balance drift |
 
 - **The `slow` trait**: sim test methods that take >= 1 s carry `[Trait("Category", "slow")]`; `fast` runs
