@@ -383,7 +383,9 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
 - (G6) Aim before fire: a test unit's yaw arc is what the `weapon:k:yaw` joints between the muzzle and the hull allow
   (`CadTestUnits.YawArc`, limits of the sheet only; an intersection over the barrels). Less than all round = `HullAimed`, no
   such joint = arc 0/0, only the hull aims (also a model without `model.json`). So no shot leaves a barrel that does not point
-  at the enemy in yaw. Elevation limits come the same way from the `weapon:k:pitch` joints (`PitchArc`; no joint = no limit). Limit: a weapon that rides another one's mount, and barrels with their own scan, are not covered yet.
+  at the enemy in yaw. Elevation limits come the same way from the `weapon:k:pitch` joints (`PitchArc`; no joint = no limit). A weapon with no yaw
+  joint of its own whose muzzles sit on another weapon's (`YawMount`) rides that mount (`RidesWeapon`, combat.md) and takes its arc.
+  Limit: barrels with their own scan are not covered yet (one may still be on its way at a new target).
 - (G1b) `GlbReader.ReadBoxes` sizes a model without loading it, exactly: straight pieces from the glb's JSON, turned ones from their
   positions (the box of a turned box was 9 % too wide on the hover tank). So a model has the same values listed or loaded, and ten models list
   in about 2 s (Debug) with none in memory. At most `CadTestUnits.PreloadMax` load at the start, the others at the first click or sight.

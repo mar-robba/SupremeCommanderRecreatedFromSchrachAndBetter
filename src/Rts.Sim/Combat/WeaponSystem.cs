@@ -66,6 +66,11 @@ public static class WeaponSystem
         }
     }
 
+    /// <summary>One tick of turret yaw toward <paramref name="desired"/>.</summary>
+    private static float Turn(in WeaponInfo wi, float turret, float desired, float hull) => wi.HasArc
+        ? WeaponArcs.Slew(wi, turret, desired, hull, wi.TurnRate * SimWorld.Dt) // (M4) turret arc
+        : DMath.RotateTowards(turret, desired, wi.TurnRate * SimWorld.Dt);
+
     private static void UpdateUnit(SimWorld w, CombatState s, int i, List<ShotRequest> shots)
     {
         var u = w.Units;
@@ -80,8 +85,12 @@ public static class WeaponSystem
         bool engaged = false;
         bool submerged = Naval.Submarines.WeaponsUnderwater(w, i); // divers (Atlantis), seabed walkers: only torpedoes + FiresSubmerged
 
-        for (int wi = 0; wi < info.Weapons.Length; wi++)
+        // (G6) the weapons that ride another's mount come after it: they read where it points this tick
+        for (int n = 0; n < 2 * info.Weapons.Length; n++)
         {
+            int wi = n % info.Weapons.Length;
+            int mount = WeaponArcs.Mount(bp, wi);
+            if ((mount >= 0) != (n >= info.Weapons.Length)) continue;
             ref var ws = ref u.Weapons[i * UnitStore.MaxWeapons + wi];
             ref readonly var winfo = ref info.Weapons[wi];
             var wbp = bp.Weapons[wi];
@@ -90,11 +99,12 @@ public static class WeaponSystem
             if (ws.Cooldown < -dt) ws.Cooldown = -dt; // no burst after idling
             if (ws.SalvoLeft > 0) ws.SalvoTimer -= dt; // (U1) salvo / beam pulses pending
             if (winfo.Kind == WeaponKind.AntiTorpedo) continue; // torpedo defense: fired by Naval/Torpedoes.Intercept
+            if (mount >= 0) ws.TurretHeading = u.Weapons[i * UnitStore.MaxWeapons + mount].TurretHeading;
             if ((submerged && !Naval.Submarines.FiresSubmerged(winfo.Kind, wbp)) || Naval.WalkingShips.TorpedoesHeld(w, i, bp, winfo.Kind))
             {
                 ws.Target = UnitHandle.None; // own slot (parallel-safe); re-acquired after surfacing
                 ws.SalvoLeft = 0;
-                ws.TurretHeading = DMath.RotateTowards(ws.TurretHeading, u.Heading[i], winfo.TurnRate * dt);
+                if (mount < 0) ws.TurretHeading = DMath.RotateTowards(ws.TurretHeading, u.Heading[i], winfo.TurnRate * dt);
                 ws.TurretPitch = WeaponArcs.HasPitch(wbp) ? WeaponArcs.Elevate(wbp, ws.TurretPitch, 0, dt) : 0;
                 continue;
             }
@@ -121,7 +131,8 @@ public static class WeaponSystem
             {
                 // Idle: turret returns to the hull heading; a pending salvo / beam ends.
                 ws.SalvoLeft = 0;
-                ws.TurretHeading = DMath.RotateTowards(ws.TurretHeading, u.Heading[i], winfo.TurnRate * dt);
+                if (mount < 0 && WeaponArcs.Borrower(u, i, bp, wi) < 0) // (G6) a mount lent to a rider stays with it
+                    ws.TurretHeading = DMath.RotateTowards(ws.TurretHeading, u.Heading[i], winfo.TurnRate * dt);
                 ws.TurretPitch = WeaponArcs.HasPitch(wbp) ? WeaponArcs.Elevate(wbp, ws.TurretPitch, 0, dt) : 0;
                 continue;
             }
@@ -178,9 +189,12 @@ public static class WeaponSystem
 
             var toAim = new Vector2(aim.X - pos.X, aim.Z - pos.Y);
             float desiredYaw = DMath.LengthSquared(toAim) > 1e-6f ? DMath.HeadingOf(toAim) : ws.TurretHeading;
-            ws.TurretHeading = winfo.HasArc
-                ? WeaponArcs.Slew(winfo, ws.TurretHeading, desiredYaw, u.Heading[i], winfo.TurnRate * dt) // (M4) turret arc
-                : DMath.RotateTowards(ws.TurretHeading, desiredYaw, winfo.TurnRate * dt);
+            if (mount < 0) ws.TurretHeading = Turn(winfo, ws.TurretHeading, desiredYaw, u.Heading[i]);
+            else if (WeaponArcs.Borrower(u, i, bp, mount) == wi) // (G6) the mount is idle: it serves this target
+            {
+                ref var mws = ref u.Weapons[i * UnitStore.MaxWeapons + mount];
+                mws.TurretHeading = ws.TurretHeading = Turn(info.Weapons[mount], mws.TurretHeading, desiredYaw, u.Heading[i]);
+            }
             float desiredPitch = winfo.Kind == WeaponKind.Ballistic
                 ? DMath.Atan2(launch.Y, DMath.Length(new Vector2(launch.X, launch.Z)))
                 : DMath.Atan2(aim.Y - muzzle.Y, MathF.Max(1e-3f, DMath.Length(toAim)));

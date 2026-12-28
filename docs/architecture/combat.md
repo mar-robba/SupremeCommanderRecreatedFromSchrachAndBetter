@@ -55,6 +55,11 @@ Files and top-level types of this area: [index/combat.txt](index/combat.txt) (ge
   (G6) Elevation is optional (`WeaponBlueprint.PitchMin` / `PitchMax` / `TurretPitchRate`, `WeaponArcs.HasPitch`, read from the blueprint so the saved catalog does not change): with it
   `TurretPitch` moves at that rate inside the arc and the shot waits until it is within the firing tolerance, so a target too
   high or too low is not fired at (it stays acquired). Without it the elevation is the aim's, at once. Not for bombs.
+  (G6) `WeaponBlueprint.RidesWeapon` (-1 = none; also read from the blueprint): the weapon has no yaw of its own, it sits on
+  that weapon's mount (`WeaponArcs.Mount`; a mount cannot ride). WeaponSystem treats riders after the others, gives them the
+  mount's heading and keeps the usual tolerance test against the rider's own aim, so it fires only when the mount is at its
+  target. While the mount's weapon has no target the first rider with one turns it (`WeaponArcs.Borrower`); the hull follows
+  the mount's target before a rider's. The blueprint gives a rider the mount's arc and `HullAimed`.
 - Area damage (`DamageSystem`): factor `1 - AreaDamageEvent.Falloff × d / r` (r = blast radius + target radius);
   weapons set `Falloff` from `WeaponBlueprint.DamageFalloff` (0 = FA full damage inside the radius, 0.5 = half at
   the edge), every other site (death weapons, crashes, nukes) keeps the constructor default 0.5.

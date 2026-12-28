@@ -241,6 +241,10 @@ public sealed partial class WeaponBlueprint
     public float PitchMin = -90;
     public float PitchMax = 90;
     public float TurretPitchRate;
+    /// <summary>(Track C, G6) The number of the weapon of this unit whose mount carries this one, -1 = none: it has no yaw of its own,
+    /// points where that mount points and fires when that is at its own target (Combat/WeaponArcs "rides"). Its arc and
+    /// <see cref="HullAimed"/> are the mount's. A mount cannot itself ride.</summary>
+    public int RidesWeapon = -1;
     /// <summary>(M4) No turret (FA Turreted = false / SlavedToBody): the unit turns its hull toward the target
     /// while it has no move goal (MovementSystem facing request, Combat/HullAim).</summary>
     public bool HullAimed;

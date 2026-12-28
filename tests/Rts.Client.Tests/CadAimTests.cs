@@ -141,6 +141,17 @@ public class CadAimTests(ITestOutputHelper output)
 
     private static (float Yaw, float Pitch) Angles(Vector3 d) => (MathF.Atan2(d.Z, d.X), MathF.Atan2(d.Y, MathF.Sqrt(d.X * d.X + d.Z * d.Z)));
 
+    /// <summary>The launcher (w1) and the missiles beside the sensor pod (w3) sit on the turret the cannons turn: they ride
+    /// that mount and take its arc.</summary>
+    [Fact]
+    public void TheTurretsLaunchersRideTheCannonsMount()
+    {
+        var guns = CadTestUnits.Make(CadAsset.Load("carro_hover", Folder("carro_hover")), Folder("carro_hover")).Weapons;
+        Assert.Equal([-1, 0, -1, 0], guns.Select(g => g.RidesWeapon));
+        Assert.Equal((guns[0].YawMin, guns[0].YawMax, guns[0].HullAimed), (guns[1].YawMin, guns[1].YawMax, guns[1].HullAimed));
+        Assert.Equal((guns[0].YawMin, guns[0].YawMax, guns[0].HullAimed), (guns[3].YawMin, guns[3].YawMax, guns[3].HullAimed));
+    }
+
     /// <summary>The sim's arc against the drawing's own rule for a joint (<see cref="CadAim.Yaw"/>): a turn inside the arc is
     /// a value inside the joint's limits, one past it is not. Unequal limits, the axis up and down.</summary>
     [Theory]

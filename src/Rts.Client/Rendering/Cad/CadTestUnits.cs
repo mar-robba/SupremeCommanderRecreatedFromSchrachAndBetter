@@ -95,8 +95,12 @@ public static class CadTestUnits
         IEnumerable<int> Barrels(int i) => i < weapons.Length ? weapons[i].Select(m => m.Node) : [];
         var arcs = (keys.Length > 0 ? keys : [0]).Select((k, i) => YawArc(asset, k, Barrels(i))).ToArray();
         var pitches = (keys.Length > 0 ? keys : [0]).Select((k, i) => PitchArc(asset, k, Barrels(i))).ToArray();
+        var rides = keys.Select((k, i) => arcs[i] == null && YawMount(asset, k, Barrels(i)) is { } m ? Array.IndexOf(keys, m) : -1).ToArray();
+        for (int i = 0; i < rides.Length; i++)
+            if (rides[i] >= 0 && arcs[rides[i]] != null) arcs[i] = arcs[rides[i]]; // it turns as far as what carries it
+            else rides[i] = -1;
         return Make(asset.Name, min, max, fmin, fmax, dir, weapons.Select(w => w.SelectMany(m => m.PointsMm).ToArray()).ToArray(),
-            asset.Manifest.Drivers.Count > 0, asset.Manifest.Effects.Any(e => e.Effect == "thrusters"), arcs, pitches);
+            asset.Manifest.Drivers.Count > 0, asset.Manifest.Effects.Any(e => e.Effect == "thrusters"), arcs, pitches, rides);
     }
 
     /// <summary>(G6) How far the joints of the model turn weapon <paramref name="weapon"/> from the hull's nose, in the simulation's
@@ -106,6 +110,21 @@ public static class CadTestUnits
     public static (float Min, float Max)? YawArc(CadAsset a, int weapon, IEnumerable<int> barrels) =>
         // a positive turn about CAD up goes left, one of the simulation right
         Arc(a, weapon, barrels, CadDriverKind.WeaponYaw, node => node.Axis.Z > 0);
+
+    /// <summary>(G6) The other weapon whose <c>weapon:k:yaw</c> joint carries all the barrels of <paramref name="weapon"/> (the nearest
+    /// one above each muzzle), null = none. For a weapon with no yaw joint of its own (<see cref="YawArc"/>).</summary>
+    public static int? YawMount(CadAsset a, int weapon, IEnumerable<int> barrels)
+    {
+        int? Above(int n)
+        {
+            for (; n >= 0; n = a.Nodes[n].Parent)
+                foreach (var (joint, r) in a.Manifest.Drivers)
+                    if (joint == a.Nodes[n].Name && r.Primary.Kind == CadDriverKind.WeaponYaw && r.Primary.Weapon != weapon) return r.Primary.Weapon;
+            return null;
+        }
+        var found = barrels.Distinct().Select(Above).Distinct().ToList();
+        return found.Count == 1 ? found[0] : null;
+    }
 
     /// <summary>(G6) The same in elevation, degrees over the horizontal, from the <c>weapon:k:pitch</c> joints (their value is the
     /// barrel's elevation, <see cref="CadAim.Pitch"/>); null = no joint raises it: no limit.</summary>
@@ -154,7 +173,7 @@ public static class CadTestUnits
     /// per weapon (CAD mm; empty = one weapon, its muzzle at the front of the box, 60 % up) and each weapon's
     /// <see cref="YawArc"/> (none = only the hull aims it).</summary>
     public static UnitBlueprint Make(string name, Vector3 min, Vector3 max, Vector3 fitMin, Vector3 fitMax, string dir, Vector3[][] muzzles, bool drivers, bool hover,
-        (float Min, float Max)?[]? arcs = null, (float Min, float Max)?[]? pitches = null)
+        (float Min, float Max)?[]? arcs = null, (float Min, float Max)?[]? pitches = null, int[]? rides = null)
     {
         var metres = max - min; // CAD: X long, Y wide, Z high
         float longest = MathF.Max(metres.X, MathF.Max(metres.Y, metres.Z));
@@ -173,7 +192,8 @@ public static class CadTestUnits
         var guns = new WeaponBlueprint[v.Weapons];
         for (int k = 0; k < guns.Length; k++)
             guns[k] = Gun(k, v, k < muzzles.Length && muzzles[k].Length > 0 ? muzzles[k].Select(p => Muzzle(CadFrame.PointMm(p, s) + new Vector3(0, lift, 0))).ToArray() : [front],
-                arcs != null && k < arcs.Length ? arcs[k] : null, pitches != null && k < pitches.Length ? pitches[k] : null);
+                arcs != null && k < arcs.Length ? arcs[k] : null, pitches != null && k < pitches.Length ? pitches[k] : null,
+                rides != null && k < rides.Length ? rides[k] : -1);
         return new UnitBlueprint
         {
             Id = IdOf(name), Name = name + " (test)", Tech = 1, Categories = ["Mobile", "Land", "DirectFire", "Tech1"],
@@ -204,18 +224,18 @@ public static class CadTestUnits
             Economy = new EconomyBlueprint { BuildCostMass = v.Health / 6, BuildCostEnergy = v.Health, BuildTime = v.Health / 2 },
             Movement = new MovementBlueprint { Layer = MotionLayer.Land, MaxSpeed = v.Speed, Acceleration = v.Speed, TurnRate = v.TurnRate },
             Intel = new IntelBlueprint { VisionRadius = v.Range + 4 },
-            Weapons = [Gun(0, v, [new Vector3(0, side / 2, side / 2)], (-180, 180), null)],
+            Weapons = [Gun(0, v, [new Vector3(0, side / 2, side / 2)], (-180, 180), null, -1)],
             Hitboxes = [new HitboxBlueprint { Size = cube, Offset = new Vector3(0, side / 2, 0) }],
             Visual = new VisualBlueprint { Size = cube, Icon = "land_direct" },
         };
     }
 
     /// <summary>A weapon that does not turn all round (<paramref name="arc"/>) is aimed by the hull for the rest.</summary>
-    private static WeaponBlueprint Gun(int k, CadTestValues v, Vector3[] muzzles, (float Min, float Max)? arc, (float Min, float Max)? pitch) => new()
+    private static WeaponBlueprint Gun(int k, CadTestValues v, Vector3[] muzzles, (float Min, float Max)? arc, (float Min, float Max)? pitch, int rides) => new()
     {
         Name = $"Test gun {k + 1}", Range = v.Range, Damage = v.Damage, RateOfFire = 1 / v.Reload, MuzzleVelocity = 40,
         TurretTurnRate = 90, FiringTolerance = 3, TargetLayers = ["Land", "Water"], Muzzles = muzzles,
-        HullAimed = arc is not (-180, 180), YawMin = arc?.Min ?? 0, YawMax = arc?.Max ?? 0,
+        RidesWeapon = rides, HullAimed = arc is not (-180, 180), YawMin = arc?.Min ?? 0, YawMax = arc?.Max ?? 0,
         PitchMin = pitch?.Min ?? -90, PitchMax = pitch?.Max ?? 90, TurretPitchRate = pitch == null ? 0 : CadDrivers.PitchRate, // never faster than drawn
     };
 }
