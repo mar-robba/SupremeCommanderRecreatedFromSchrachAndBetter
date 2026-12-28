@@ -1,4 +1,4 @@
 # levels of detail of 'banco_prova' (simplify_cad.py --levels): mm; livello N FILE TRIANGLES BONES ERROR OUTLINE; fermo N JOINT_OR_BELT
 livello	1	banco_prova.glb	164	4	0.00	0.00
-livello	2	banco_prova.lod2.glb	50	3	344.47	338.54
+livello	2	banco_prova.lod2.glb	56	3	516.66	338.54
 fermo	2	torre/braccio/rinculo

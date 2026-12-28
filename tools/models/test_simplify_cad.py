@@ -491,12 +491,12 @@ class Levels(unittest.TestCase):
         cls.addClassCleanup(cls.tmp.cleanup)
         cls.dir = Path(cls.tmp.name)
         ball = lambda at, r: cs.arrays(m3.Manifold.sphere(r, 64).translate(at))[:2]
-        pieces = [("ferro", "scafo", ball((0, 0, 3), 2)), ("ferro", "fianco", ball((2.5, 0, 3), 1.2)), ("ferro", "stemma", ball((0, 0, 5), .6)),
+        pieces = [("spia", "luce", ball((0, 2, 3), .25)), ("vetro", "vetro", ball((0, -2, 3), .35)), ("ferro", "scafo", ball((0, 0, 3), 2)), ("ferro", "fianco", ball((2.5, 0, 3), 1.2)), ("ferro", "stemma", ball((0, 0, 5), .6)),
                   ("rame", "braccio", rod((0, 0, 0), 4, .5)), ("rame", "braccio/punta", ball((0, 0, 4.2), .45)), ("ferro", "aletta", box((-2.3, -.2, 2.9), (-1.9, .2, 3.1))),
                   *(("gomma", f"nastro/pattino_{k}", box((k - 1.5, -.4, 0), (k - .6, .4, .3))) for k in range(3))]
         sheet = [cls.HINGE.format("braccio", "-", "0 0 0", "0 1 0", -90, 90), cls.HINGE.format("aletta", "-", "-1900 0 3000", "0 1 0", -2, 2), BELT,
-                 *(f"pattino\tnastro\t{6 + k}\t{1000 * k}.0\t0\t0\t3.14" for k in range(3)), "pezzo\t3\tbraccio", "pezzo\t4\tbraccio", "pezzo\t5\taletta"]
-        man = {"format": 1, "name": "prova", "materials": {"ferro": "hull", "rame": "hull", "gomma": "black"}, "team": ["stemma"]}
+                 *(f"pattino\tnastro\t{8 + k}\t{1000 * k}.0\t0\t0\t3.14" for k in range(3)), "pezzo\t5\tbraccio", "pezzo\t6\tbraccio", "pezzo\t7\taletta"]
+        man = {"format": 1, "name": "prova", "materials": {"ferro": "hull", "rame": "hull", "gomma": "black", "vetro": "dark", "spia": "glow_warm"}, "team": ["stemma"]}
         src = cls.dir / "prova"
         src.mkdir()
         written = []
@@ -528,10 +528,44 @@ class Levels(unittest.TestCase):
         self.assertEqual((sorted(errors), sorted(edges)), (errors, edges))
         self.assertGreater(errors[1], errors[0])
 
-    def test_materials_and_the_team_stay_on_every_level(self):
-        for ps in self.pieces:
-            self.assertEqual({"ferro", "rame", "gomma"}, {p.material for p in ps})
-            self.assertTrue(any(p.path.endswith("_squadra") for p in ps))
+    def test_materials_glow_and_the_team_keep_their_share_on_every_level(self):
+        def shares(ps):
+            V = np.concatenate([p.V for p in ps])
+            n = np.cumsum([0] + [len(p.V) for p in ps])
+            F = np.concatenate([p.F + k for p, k in zip(ps, n)])
+            vis = cad_levels.visible(V, F, (V.min(0) + V.max(0)) / 2, np.ptp(V, axis=0).max() / cad_levels.GRID, np.random.default_rng(1))[4]
+            kind = [(p.material, p.path.endswith("_squadra")) for p in ps for _ in p.F]
+            return {k: sum(v for v, q in zip(vis, kind) if q == k) / vis.sum() for k in set(kind)}
+
+        first = shares(self.pieces[0])
+        matters = {k: s for k, s in first.items() if s >= cad_levels.SHARE or k[1] or k[0] == "spia"}
+        self.assertLessEqual({("ferro", True), ("spia", False), ("vetro", False), ("rame", False), ("gomma", False)}, set(matters))
+        for n, ps in enumerate(self.pieces[1:], 2):
+            got = shares(ps)
+            for kind, share in matters.items():
+                self.assertGreater(got.get(kind, 0), .65 * share, (n, kind, share, got))
+                self.assertLess(got.get(kind, 0), 1.5 * share, (n, kind, share, got))
+
+    def test_the_error_adds_up_the_frozen_joints_of_a_chain(self):
+        bar = lambda x: box((x, -.05, -.05), (x + 1, .05, .05))
+        pieces = [cad_levels.Piece(*box((-1, -1, -1), (0, 1, 1)), 0, "", None), cad_levels.Piece(*bar(0), 0, "a", None), cad_levels.Piece(*bar(1), 0, "a/b", None)]
+
+        class Sheet:
+            lines = [self.HINGE.format("a", "-", "0 0 0", "0 0 1", -1, 1), self.HINGE.format("a/b", "a", "1000 0 0", "0 0 1", -1, 1)]
+            pads = []
+
+        class Man:
+            doc = None
+
+        model = cad_levels.Model(pieces, Sheet(), Man(), 3.0)
+        chord = 2 * float(np.sin(np.radians(.5)))
+        self.assertAlmostEqual(chord * 1.0, model.far["a/b"], delta=.003)
+        self.assertGreater(model.far["a"], chord * (2.0 + model.far["a/b"]) - 1e-9)  # the child carries its tip further out
+        tol = model.far["a"] * 1.01
+        level = model.make(tol)
+        self.assertEqual({"a", "a/b"}, set(level.frozen))
+        model.measure(level)
+        self.assertGreaterEqual(level.error, model.far["a"] + model.far["a/b"])  # more than the tolerance that froze them
 
     def test_only_what_hardly_moves_is_held_still(self):
         L = 7.4  # about: the longest side

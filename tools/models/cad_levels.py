@@ -2,10 +2,18 @@
 (S1's shells), each with the largest distance it can be from the original, for the game to choose by size on screen.
 
 A level has a tolerance T. A joint (or a belt) whose motion moves no point further than T is frozen: its pieces join its
-parent's part at rest. Each part left is rebuilt from its solids: what is out of sight or within T of the large solids goes,
+parent's part at rest (each joint by itself: a chain of frozen joints can add up to more than T). Each part left is rebuilt from its solids: what is out of sight or within T of the large solids goes,
 and clusters of solids become their convex hull, or one solid its own collapsed mesh, whichever needs fewer triangles
-within T. The error written is measured again on the whole level: from samples of what can be seen (VIEWS directions),
-both ways, against level 1, plus level 1's own deviation. Lengths are metres in the CAD frame."""
+within T.
+
+Paint: every material seen on level 1 that is the team's, glows, or has at least SHARE of the visible surface keeps on each
+level about the same share of the visible surface (large triangles are cut to paint a patch of them); the other materials
+may vanish.
+
+The error written is measured again on the level, part by part, from samples of what can be seen (VIEWS directions), both
+ways against level 1: at each sample, the distance at rest plus the sum of the motions of the frozen joints (and belts) above
+it, then level 1's own deviation. So it holds in every pose, as far as the samples go: it is sampled, not searched exactly
+as level 1's is (S1). Lengths are metres in the CAD frame."""
 import numpy as np
 import manifold3d as m3
 import cad_files
@@ -18,7 +26,8 @@ MOST = 6                        # levels, the first included
 COARSEST = 0.4                  # of the longest side: no tolerance beyond this
 GRID = 384                      # pixels across the longest side, for what can be seen and for the outline
 SEEN = 40000                    # points of level 1's visible surface the error is measured from
-SHARE = 0.005                   # a material with this share of level 1's surface is on every level; the team's always
+SHARE = 0.005                   # a material with this share of level 1's visible surface keeps it; team and glow always
+OVER, UNDER = 1.25, 0.8         # of its share of level 1: a material outside this is repainted
 VIEWS = [np.array(v, float) / np.linalg.norm(v) for v in
          [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)] + [(x, y, z) for x in (1, -1) for y in (1, -1) for z in (1, -1)]]
 
@@ -66,6 +75,16 @@ def look(P, origin, pix):
     return seen, masks
 
 
+def visible(V, F, origin, pix, rng):
+    """(samples, triangle of each, which samples are seen, silhouettes, visible area of every triangle) of a surface."""
+    T = V[F]
+    P, who = spread(T, pix / 2.5, rng)
+    seen, masks = look(P, origin, pix)
+    area = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) / 2
+    part = area / np.bincount(who, minlength=len(F))
+    return P, who, seen, masks, np.bincount(who[seen], part[who[seen]], len(F))
+
+
 def border(mask):
     inner = mask & np.roll(mask, 1, 0) & np.roll(mask, -1, 0) & np.roll(mask, 1, 1) & np.roll(mask, -1, 1)
     return np.argwhere(mask & ~inner).astype(np.float32)
@@ -104,28 +123,40 @@ def motions(pieces, sheet, man):
         parent[v["name"]] = v["parent"]
         joints[v["name"]] = (v["kind"], np.array(man.point(v["pivot"])[0][0]) / 1000, np.array(v["axis"].split(), float), v["rest"], v["min"], v["max"])
     belts = {f[1]: "" if f[2] == "-" else f[2] for f in (l.split("\t") for l in sheet.lines) if f[0] == "cingolo"}
-    under = {n: [] for n in joints}
-    for p in pieces:
-        n = belts[sheet.pads[p.pad][1]] if p.pad is not None else p.node
+    def above(n):
         while n:
-            under[n].append(p.V)
+            yield n
             n = parent[n]
+
+    pitch = {}
+    for belt, up in belts.items():
+        t = np.sort([float(sheet.lines[n].split("\t")[3]) for n, b, _ in sheet.pads if b == belt]) / 1000
+        pitch[belt] = (up, float(np.median(np.diff(t))) if len(t) > 1 else np.inf)
+    under = {n: [] for n in joints}  # joint -> (piece, its node, how far a belt moves it below its node)
+    for p in pieces:
+        belt = None if p.pad is None else sheet.pads[p.pad][1]
+        node = pitch[belt][0] if belt else p.node
+        for n in above(node):
+            under[n].append((p.V, node, pitch[belt][1] if belt and np.isfinite(pitch[belt][1]) else 0.0))
     far = {}
-    for name, (kind, pivot, axis, rest, lo, hi) in joints.items():
+    for name in sorted(joints, key=lambda n: -len(list(above(n)))):  # the deepest first
+        kind, pivot, axis, rest, lo, hi = joints[name]
         most = max(hi - rest, rest - lo)
         if not under[name]:
             far[name] = 0.0
         elif kind == "traslazione":
             far[name] = most / 1000
         else:
-            r = np.concatenate(under[name]) - pivot
             a = axis / np.linalg.norm(axis)
-            radius = float(np.linalg.norm(r - np.outer(r @ a, a), axis=1).max())
+            radius = 0.0
+            for V, node, moved in under[name]:  # the joints below may have carried the point further from this axis
+                for n in above(node):
+                    if n == name:
+                        break
+                    moved += far[n]
+                r = V - pivot
+                radius = max(radius, float(np.linalg.norm(r - np.outer(r @ a, a), axis=1).max()) + moved)
             far[name] = 2 * radius * float(np.sin(np.radians(min(most, 180)) / 2))
-    pitch = {}
-    for belt, up in belts.items():
-        s = np.sort([float(sheet.lines[n].split("\t")[3]) for n, b, _ in sheet.pads if b == belt]) / 1000
-        pitch[belt] = (up, float(np.median(np.diff(s))) if len(s) > 1 else np.inf)
     return parent, far, pitch
 
 
@@ -241,15 +272,18 @@ def rebuild(part, tol):
 
 class Level:
     def __init__(self):
-        self.pieces = []  # (label of the part, kind, V, F)
+        self.pieces = []  # (label of the part, Mesh)
+        self.groups = {}  # label of a part -> the pieces of level 1 in it
         self.frozen, self.bones, self.triangles, self.error, self.outline, self.tol = [], 0, 0, 0.0, 0.0, 0.0
 
 
 class Model:
     """Level 1, what is seen of it, and the levels made from it."""
 
-    def __init__(self, pieces, sheet, man, L):
+    def __init__(self, pieces, sheet, man, L, kinds=(), glow=()):
+        """kinds = (material, team) of every kind a piece may have; glow = the names of the glowing materials."""
         self.pieces, self.sheet, self.L = pieces, sheet, L
+        self.marked = {k for k, (material, team) in enumerate(kinds) if team or material in glow}
         self.rng = np.random.default_rng(3)
         self.pix = L / GRID
         V = np.concatenate([p.V for p in pieces])
@@ -257,9 +291,7 @@ class Model:
         n = np.cumsum([0] + [len(p.V) for p in pieces])
         F = np.concatenate([p.F + k for p, k in zip(pieces, n)])
         self.tree = cs.Tree(V, F)
-        T = V[F]
-        P, who = spread(T, self.pix / 2.5, self.rng)
-        seen, self.masks = look(P, self.origin, self.pix)
+        P, who, seen, self.masks, vis = visible(V, F, self.origin, self.pix, self.rng)
         P, who = P[seen], who[seen]
         near = np.array([(x, y, z) for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1)])
         cells = np.unique(self.cell(P), axis=0)
@@ -269,9 +301,10 @@ class Model:
         if len(first) > SEEN:
             first = np.sort(self.rng.choice(first, SEEN, replace=False))
         self.seen = P[first]
+        piece = np.repeat(np.arange(len(pieces)), [len(p.F) for p in pieces])
+        self.seen_piece = piece[who[first]]
         kind = np.concatenate([np.full(len(p.F), p.kind) for p in pieces])
-        area = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) / 2
-        self.share = {int(k): float(area[kind == k].sum() / area.sum()) for k in np.unique(kind)}
+        self.share = {int(k): float(vis[kind == k].sum() / vis.sum()) for k in np.unique(kind)}
         self.parent, self.far, self.pitch = motions(pieces, sheet, man)
         self.parts = {}  # the pieces in it -> Part, kept: levels share most of them
 
@@ -323,60 +356,154 @@ class Model:
         for label, (node, members) in sorted(self.groups(set(level.frozen)).items()):
             meshes = rebuild(self.part(members), tol)
             nodes.add(node)
-            for m in meshes:
-                level.pieces.append((label, m))
+            level.groups[label] = members
+            for m in meshes:  # a copy: paint changes it, and a mesh may be a part's own solid
+                level.pieces.append((label, Mesh(m.V, m.F, m.kind.copy())))
         level.bones = len(nodes)
         level.triangles = sum(len(m.F) for _, m in level.pieces)
         return level
 
     def paint(self, level):
-        """Every material that shows on level 1, and the team's share of it, stays on the level."""
-        kinds = np.concatenate([m.kind for _, m in level.pieces])
-        T = np.concatenate([m.V[m.F] for _, m in level.pieces])
-        area = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) / 2
-        wanted = [k for k, s in sorted(self.share.items()) if s >= SHARE or k % 2]
-        centres = T.mean(1)
-        for k in wanted:
-            want = self.share[k] * area.sum() if k % 2 else 0.0
-            have = area[kinds == k].sum()
-            if have >= 0.6 * want and have > 0:
+        """Every material that matters keeps about its share of the visible surface (module header); the one with the
+        largest share takes what is left. A triangle too large for what is wanted is cut: an inner copy of it of the
+        area asked and a ring of six round it, so no edge of a neighbour is split."""
+        meshes = [m for _, m in level.pieces]
+        V = [list(m.V) for m in meshes]
+        F = [(n, list(f)) for n, m in enumerate(meshes) for f in m.F]
+        kinds = list(np.concatenate([m.kind for m in meshes]))
+        size = np.cumsum([0] + [len(m.V) for m in meshes])
+        P = np.concatenate([m.V for m in meshes])
+        G = np.concatenate([m.F + k for m, k in zip(meshes, size)])
+        vis = list(visible(P, G, self.origin, self.pix, self.rng)[4])
+        T = P[G]
+        area = list(np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) / 2)
+        centres, total, cut = T.mean(1), sum(vis), set()
+        base = max(self.share, key=self.share.get)
+        wanted = {k for k, s in self.share.items() if s > 0 and (s >= SHARE or k in self.marked)}
+        want = {k: self.share[k] * total for k in self.share}
+        far = {}  # kind -> how far every triangle is from that material on level 1
+
+        def have(k):
+            return sum(v for v, q in zip(vis, kinds) if q == k)
+
+        def distance(k):
+            if k not in far:
+                far[k] = cs.Tree(*self.mesh_of(k)).distance(centres)
+            d = far[k]
+            return lambda i: d[i] if i < len(d) else d[parent[i]]
+
+        parent = {}
+
+        def split(i, inner, ring, share):
+            """Triangle i becomes `share` of its area painted `inner`, round its centre, and a ring painted `ring`."""
+            n, (a, b, c) = F[i]
+            at = [V[n][x] for x in (a, b, c)]
+            mid, r, m = sum(at) / 3, np.sqrt(share), len(V[n])
+            V[n] += [mid + r * (p - mid) for p in at]
+            A, B, C = m, m + 1, m + 2
+            F[i] = (n, [A, B, C])
+            around = [[a, b, B], [a, B, A], [b, c, C], [b, C, B], [c, a, A], [c, A, C]]
+            v, s = vis[i], area[i]
+            kinds[i], vis[i], area[i] = inner, share * v, share * s
+            cut.add(i)
+            for f in around:
+                parent[len(F)] = parent.get(i, i)
+                F.append((n, f)), kinds.append(ring), vis.append((1 - share) * v / 6), area.append((1 - share) * s / 6)
+
+        for k in sorted(set(int(q) for q in kinds) - {base}):  # first, what has too much gives it to the largest
+            most = OVER * want.get(k, 0.0) if k in wanted else max(OVER * want.get(k, 0.0), SHARE * total)
+            now, d = have(k), distance(k)
+            if now <= most:
                 continue
-            tree = cs.Tree(*self.mesh_of(k))
-            d = tree.distance(centres)
-            for i in np.lexsort((-area, d)):
-                if kinds[i] == k:
-                    continue
-                if have > 0 and (have >= want or have + area[i] > 1.4 * want):
-                    continue
-                if (kinds == kinds[i]).sum() == 1 and kinds[i] in wanted:
-                    continue  # the last of another material
-                kinds[i] = k
-                have += area[i]
-                if have >= want:
+            for i in sorted((i for i in range(len(F)) if kinds[i] == k), key=lambda i: (-d(i), -vis[i], i)):
+                if now <= most:
                     break
-        n = 0
-        for _, m in level.pieces:
-            m.kind = kinds[n:n + len(m.F)]
-            n += len(m.F)
+                if now - vis[i] >= (want[k] if k in wanted else 0.0):
+                    kinds[i] = base
+                    now -= vis[i]
+                elif vis[i] > 0:  # keep a patch of it
+                    keep = (want[k] if k in wanted else 0.0) - (now - vis[i])
+                    share = float(np.clip(keep / vis[i], 0.02, 0.98))
+                    now -= (1 - share) * vis[i]
+                    split(i, k, base, share)
+        for k in sorted(wanted - {base}, key=lambda k: (-want[k], k)):  # then what has too little takes it
+            now, d = have(k), distance(k)
+
+            def spare(i, taken):
+                """Whether `taken` of triangle i's visible area may go to k: its material keeps enough."""
+                q = int(kinds[i])
+                return q != k and vis[i] > 0 and (q == base or q not in wanted or have(q) - taken >= UNDER * want[q])
+
+            order = sorted(range(len(F)), key=lambda i: (d(i), -vis[i], i))
+            for i in order:
+                if now >= UNDER * want[k]:
+                    break
+                if now + vis[i] <= OVER * want[k] and spare(i, vis[i]):
+                    kinds[i] = k
+                    now += vis[i]
+            while now < UNDER * want[k]:
+                need = want[k] - now
+                free = [i for i in range(len(F)) if i not in cut and spare(i, min(need, 0.9 * vis[i]))]
+                if not free:
+                    break
+                large = [i for i in free if 0.9 * vis[i] >= need]
+                if large:  # one that is seen whole, if there is one: the patch is then seen as it was asked
+                    i = min(large, key=lambda i: (vis[i] < 0.8 * area[i], d(i), i))
+                else:
+                    i = max(free, key=lambda i: (vis[i], -i))
+                share = float(min(need / vis[i], 0.9))
+                now += share * vis[i]
+                split(i, k, int(kinds[i]), share)
+        of = np.array([n for n, _ in F])
+        for n, m in enumerate(meshes):
+            at = np.flatnonzero(of == n)
+            m.V, m.F, m.kind = np.array(V[n]), np.array([F[i][1] for i in at], np.int64), np.array([kinds[i] for i in at], np.int64)
 
     def mesh_of(self, kind):
         ps = [p for p in self.pieces if p.kind == kind]
         n = np.cumsum([0] + [len(p.V) for p in ps])
         return np.concatenate([p.V for p in ps]), np.concatenate([p.F + k for p, k in zip(ps, n)])
 
+    def held(self, level):
+        """For every piece of level 1: how far the joints and belts `level` holds still move it, all of them added up."""
+        out = []
+        for p in self.pieces:
+            belt = None if p.pad is None else self.sheet.pads[p.pad][1]
+            node = self.pitch[belt][0] if belt else p.node
+            total = self.pitch[belt][1] if belt in level.frozen else 0.0
+            while node:
+                total += self.far[node] if node in level.frozen else 0.0
+                node = self.parent[node]
+            out.append(total)
+        return np.array(out)
+
     def measure(self, level):
         """The level's error and outline difference against level 1 (without level 1's own)."""
         V = np.concatenate([m.V for _, m in level.pieces])
         n = np.cumsum([0] + [len(m.V) for _, m in level.pieces])
         F = np.concatenate([m.F + k for (_, m), k in zip(level.pieces, n)])
-        tree = cs.Tree(V, F)
-        P, _ = spread(V[F], self.pix / 2.5, self.rng)
-        seen, masks = look(P, self.origin, self.pix)
-        P = P[seen]
-        P = P[::max(1, len(P) // SEEN)]
-        frozen = max([self.far[f] if f in self.far else self.pitch[f][1] for f in level.frozen], default=0.0)
-        level.error = max(float(tree.distance(self.seen).max()), float(self.tree.distance(P).max()), float(frozen))
+        P, who, seen, masks, _ = visible(V, F, self.origin, self.pix, self.rng)
         level.outline = outline(self.masks, masks) * self.pix
+        P, who = P[seen], who[seen]
+        step = max(1, len(P) // SEEN)
+        P, who = P[::step], who[::step]
+        label = np.repeat(np.array([l for l, _ in level.pieces], object), [len(m.F) for _, m in level.pieces])[who]
+        held, level.error = self.held(level), 0.0
+        for name, members in level.groups.items():  # part by part: only its own part moves with a point
+            mine = [m for l, m in level.pieces if l == name]
+            n = np.cumsum([0] + [len(m.V) for m in mine])
+            tree = cs.Tree(np.concatenate([m.V for m in mine]), np.concatenate([m.F + k for m, k in zip(mine, n)]))
+            ps = [self.pieces[i] for i in members]
+            n = np.cumsum([0] + [len(p.V) for p in ps])
+            first = cs.Tree(np.concatenate([p.V for p in ps]), np.concatenate([p.F + k for p, k in zip(ps, n)]))
+            piece = np.repeat(members, [len(p.F) for p in ps])
+            at = np.isin(self.seen_piece, members)
+            if at.any():
+                level.error = max(level.error, float((tree.distance(self.seen[at]) + held[self.seen_piece[at]]).max()))
+            Q = P[label == name]
+            if len(Q):
+                d, t = first.nearest(Q)
+                level.error = max(level.error, float((d + held[piece[first.order[t]]]).max()))
 
     def chain(self):
         """The levels after the first."""
@@ -409,6 +536,9 @@ class Model:
             if level.triangles > FEWER * before:
                 continue
             self.paint(level)
+            level.triangles = sum(len(m.F) for _, m in level.pieces)
+            if level.triangles > FEWER * before:
+                continue
             self.measure(level)
             out.append(level)
             before = level.triangles
@@ -462,7 +592,7 @@ def write(folder, name, parts, sheet, man, kinds, L, own):
             if p.pad is not None:
                 pieces[at].pad = pad_of[p.pieces[0].index]
             at += 1
-    model = Model(pieces, sheet, man, L)
+    model = Model(pieces, sheet, man, L, kinds, man.glow)
     levels = model.chain()
     first = len({p.node if p.pad is None else model.pitch[sheet.pads[p.pad][1]][0] for p in pieces})
     rows = [(f"{name}.glb", sum(len(p.F) for p in pieces), first, own, own, [])]

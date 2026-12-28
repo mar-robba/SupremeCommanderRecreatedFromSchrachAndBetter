@@ -5,7 +5,8 @@ namespace Rts.Client.Rendering.Cad;
 /// <summary>One level of detail of a light model: a glb in the model's folder and how far it can be from the original.</summary>
 /// <param name="Number">1 = the light model itself, then coarser.</param>
 /// <param name="File">The glb's file name, no folder.</param>
-/// <param name="ErrorMm">The largest distance from the original, mm: what a level is chosen by (against the size of a pixel).</param>
+/// <param name="ErrorMm">How far the level can be from the original in any pose, mm (measured on samples; the motion the level
+/// no longer has is added up): what a level is chosen by (against the size of a pixel).</param>
 /// <param name="OutlineMm">The largest distance between the silhouettes, mm.</param>
 /// <param name="Frozen">The joints and belts whose motion the level no longer has: their pieces are part of the parent's, at rest.</param>
 public sealed record CadLevel(int Number, string File, int Triangles, int Bones, float ErrorMm, float OutlineMm, string[] Frozen);

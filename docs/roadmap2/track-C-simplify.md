@@ -148,7 +148,8 @@ tank: 27 today).
 - Three levels at about 0.1 / 0.4 / 1 % of L, switched by pixel size, taking the place of `CadProxy`. Replaces the suspended C7.
 - Accept: 50 tanks at 1920×1080 ≥ 60 fps (today 27); no visible jump at a switch.
 **What was built, first half (2026-12-28): offline levels, nothing draws them.** `simplify_cad.py --levels`, `CadLevels` (rendering.md "CAD models").
-Triangles / error mm per level (error = largest distance from the original, measured; level 1 = S1's light model):
+Triangles / error mm per level (error = bound of the distance from the original in any pose, sampled, frozen motions added up: rendering.md "CAD models";
+level 1 = S1's light model, its exact largest deviation):
 
 | model | L1 | L2 | L3 | L4 | L5 |
 |---|---|---|---|---|---|
