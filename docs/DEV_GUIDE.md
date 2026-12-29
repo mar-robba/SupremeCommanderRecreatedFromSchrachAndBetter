@@ -94,6 +94,20 @@ So gate the tree that will be committed: in the branch's worktree (merge `main` 
 `check.py merge`, then `git merge --no-ff <branch>` in main), or in main with `git merge --no-ff --no-commit <branch>`,
 `check.py merge`, `git commit`. A fast-forward of `main` runs no hook that can refuse it (post-merge warns).
 
+**Time sheet** (`tools/test/sheet.py`; the rule: WORKFLOW "Lifecycle of a wave" step 6). `docs/test-runs/merges.txt`,
+tab separated, one row per merge into main (the runs that tested its tree, several joined by " + "; the owner's orders
+marked) and one per `medium` / `mega` run on main; its head lists the latest green time of each tier
+(`python3 -I tools/test/sheet.py latest`). Rows marked `ricostruito` come from old summaries (`sheet.py backfill`): what
+those did not hold is empty, and an old load is the one at the end only (`?>53.0`).
+- `check.py` notes every whole run (not `--only` / `--no-build`), green or red, in `.git/rts-times/` (local); the summary
+  says `wall 1:46  (limit 4:00: within)  load 2.1 -> 9.0 on 16 cores`.
+- The hooks `post-merge` / `post-commit` (and the end of a medium / mega run on main) add the missing rows and commit the
+  sheet alone, `Registro tempi: ...`, on top of the merge (git plumbing, so it works with MERGE_HEAD still there and
+  leaves other staged work alone). Documentation only: receipts hold. Only main writes it, so branches never conflict.
+  **After a merge HEAD is that commit**: `--base HEAD^1` still means the merge's parent (check.py steps over it); to undo
+  the merge reset to the commit before the merge, not `HEAD^`.
+- The load at the start says what else was running; the load at the end includes the run itself.
+
 - **Traits**: `Category=soak` = the AI checks over seeds (mega only). `Category=slow` marks sim tests of 1 s or more
   (information only; what runs at merge is decided by `tiers.py`).
 - **Duration report** (A7): every tier prints the 20 slowest sim tests after the summary (the shards' trx

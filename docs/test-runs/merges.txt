@@ -1,0 +1,32 @@
+# Registro dei tempi dei merge e dei giri di prova. Scritto solo dagli strumenti (tools/test/sheet.py): non modificarlo a mano.
+# Regola: docs/WORKFLOW.md "Lifecycle of a wave" 6. Il riallineamento dei livelli si fa su questi tempi, senza nuovi giri.
+# Carico = carico medio di 1 minuto (inizio>fine/core). Un valore vuoto = non noto. Colonne separate da tabulazioni.
+#
+# ULTIMI TEMPI PER LIVELLO (l'ultimo giro verde registrato):
+#   merge: 5:12 (limite 4:00, OLTRE)  del 2026-12-29 23:02  carico ?>53.0/16 MACCHINA CARICA  piu lente: net tests 229s, sim key 100s, scenario all 99s
+#   medium: 11:46 (limite 15:00, dentro)  del 2026-12-29 21:04  carico non noto  piu lente: client tests 692s, sim tests 631s, picture tests 416s
+#   mega: nessun tempo registrato
+#
+data	ora	tipo	ramo	commit	livello	durata	limite	entro	carico	esito	righe_lente	test_lenti	giro	note
+2026-12-28	00:24	merge	owner/cad-vk	ed95c8d6										ricostruito; nessun giro registrato per questo albero
+2026-12-28	02:08	merge	owner/cad-s2	39410a94										ricostruito; nessun giro registrato per questo albero
+2026-12-28	02:37	merge	owner/cad-g3	fe6d7668										ricostruito; nessun giro registrato per questo albero
+2026-12-28	04:07	merge	owner/cad-g6	0f4c69be										ricostruito; nessun giro registrato per questo albero
+2026-12-28	04:16	merge	owner/test-select	5c466275	merge	8:07	4:00	OLTRE		verde	client tests 473s, sim tests 463s, picture tests 267s	ReplayTests.BackwardSeeksOnAFortyMinuteReplayAreInstant 175s, UpgradeTests.EveryTechBlueprintSpawnsCompleteThroughDebugSpawn 54s, ReplayTests.CheckpointRingSeeksBackOnARichWorld 27s	merge-20261228-040803	ricostruito
+2026-12-28	11:56	merge	owner/cad-s3	765ea8b8										ricostruito; ORDINE DEL PROPRIETARIO: Il proprietario: unisci S3; se te lo dice il proprietario si che puoi. Red: client test TheDeviceGetsRaylibsSamples only (d26c8127, passes alone); the rest green; nessun giro registrato per questo albero
+2026-12-28	12:01	merge	owner/test-tiers	01b799cb										ricostruito; nessun giro registrato per questo albero
+2026-12-29	15:51	merge	owner/test-align	52ebfc8a	merge	0:30	4:00	dentro		verde	build 19s, client key 15s, source checks 15s		merge-20261229-155008	ricostruito
+2026-12-29	15:53	merge	owner/cad-g5	61fcaca1	merge	1:49	4:00	dentro		verde	client key 94s, net tests 73s, scenario all 30s	CheckPyTests.CheckPyPurePartsPassTheirUnitTests 20s, PersistenceTests.SaveLoadContinueMatchesUninterruptedGame 14s, PersistenceTests.SaveLoadContinueMatchesUninterruptedGame 10s	merge-20261229-155117	ricostruito
+2026-12-29	15:58	merge	owner/cad-s3b	72be6262	merge	1:59	4:00	dentro		verde	client key 102s, net tests 83s, scenario all 33s	CheckPyTests.CheckPyPurePartsPassTheirUnitTests 17s, PersistenceTests.SaveLoadContinueMatchesUninterruptedGame 12s, PersistenceTests.SaveLoadContinueMatchesUninterruptedGame 11s	merge-20261229-155557	ricostruito
+2026-12-29	15:58	merge	owner/cad-exit	fbbd18ba	merge	0:01	4:00	dentro		verde	arch check 1s, arch review 0s		merge-20261229-155831	ricostruito
+2026-12-29	17:15	merge	owner/cad-fix-look	e88b97d3	merge	2:44	4:00	dentro		verde	client key 146s, build 23s, source checks 20s		merge-20261229-171251	ricostruito
+2026-12-29	17:25	merge	owner/cad-fix-stage	c41e4d4d	merge	2:01	4:00	dentro		verde	client key 103s, build 23s, source checks 19s		merge-20261229-172302	ricostruito
+2026-12-29	17:30	merge	owner/cad-fix-legs	ca21d294	merge	2:42	4:00	dentro		verde	client key 137s, source checks 38s, build 34s		merge-20261229-172800	ricostruito
+2026-12-29	18:46	merge	owner/cad-jobs	43796c5b	merge	3:16	4:00	dentro		verde	client key 170s, sim key 143s, net tests 125s	CheckPyTests.CheckPyPurePartsPassTheirUnitTests 22s, PersistenceTests.SaveLoadContinueMatchesUninterruptedGame 21s, ReplayTests.RecordedReplayResimulatesToIdenticalHashes 15s	merge-20261229-184301	ricostruito
+2026-12-29	20:18	giro	main	43796c5b	medium	13:21	15:00	dentro		ROSSO	client tests 786s, sim tests 718s, picture tests 475s	ReplayTests.BackwardSeeksOnAFortyMinuteReplayAreInstant 332s, ReplayTests.CheckpointRingSeeksBackOnARichWorld 64s, UpgradeTests.EveryTechBlueprintSpawnsCompleteThroughDebugSpawn 64s	medium-20261229-201815	ricostruito
+2026-12-29	21:04	giro	main	43796c5b	medium	11:46	15:00	dentro		verde	client tests 692s, sim tests 631s, picture tests 416s	ReplayTests.BackwardSeeksOnAFortyMinuteReplayAreInstant 286s, ReplayTests.CheckpointRingSeeksBackOnARichWorld 56s, UpgradeTests.EveryTechBlueprintSpawnsCompleteThroughDebugSpawn 55s	medium-20261229-210422	ricostruito
+2026-12-29	21:16	merge	owner/hitbox-flake	259ac5f6	merge + medium	0:59 + 11:46	4:00 + 15:00	dentro + dentro		verde + verde	client key 40s, source checks 35s, build 33s + client tests 692s, sim tests 631s, picture tests 416s	 + ReplayTests.BackwardSeeksOnAFortyMinuteReplayAreInstant 286s, ReplayTests.CheckpointRingSeeksBackOnARichWorld 56s, UpgradeTests.EveryTechBlueprintSpawnsCompleteThroughDebugSpawn 55s	merge-20261229-210210 + medium-20261229-210422	ricostruito
+2026-12-29	21:39	merge	owner/cad-vespro	5f16d84a	merge	1:38	4:00	dentro		verde	client key 84s, build 17s, source checks 14s		merge-20261229-213731	ricostruito
+2026-12-29	22:42	merge	owner/a14-roster	e83bd5ae	merge	1:50	4:00	dentro		verde	net tests 77s, sim key 53s, scenario all 37s	CheckPyTests.CheckPyPurePartsPassTheirUnitTests 18s, PersistenceTests.SaveLoadContinueMatchesUninterruptedGame 16s, FuzzTests.ShortMixedFuzzRunIsClean 12s	merge-20261229-224011	ricostruito
+2026-12-29	22:55	merge	owner/cad-textured	efca2daa	merge	2:10	4:00	dentro		verde	client key 105s, build 36s, source checks 30s		merge-20261229-225308	ricostruito
+2026-12-29	23:08	merge	I6a (first part): line, rectangle and wall build drags, spli	0a86f7ce	merge	5:12	4:00	OLTRE	?>53.0/16	verde	net tests 229s, sim key 100s, scenario all 99s	CheckPyTests.CheckPyPurePartsPassTheirUnitTests 57s, PersistenceTests.SaveLoadContinueMatchesUninterruptedGame 42s, PersistenceTests.SaveLoadContinueMatchesUninterruptedGame 28s	merge-20261229-230256	ricostruito

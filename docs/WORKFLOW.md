@@ -65,6 +65,7 @@ These are the owner's instructions so far. They are binding. Add new ones here, 
 | 2026-12-28 | **Up to 4 agents at a time for track C's orchestrator** ("spowna fino a quattro agenti contemporaneamente se ti servono"): one a worktree, sub-agents and review agents counted. The other orchestrators stay at 2. Heavy test runs share one lock and only one gate runs at a time: the machine has 14 GB. |
 | 2026-12-28 | **A faster merge gate**: `merge` runs only the lines the changed files can affect; the full set (`--all`) at wave close and before a push; a green run leaves a receipt of its tree that the git hooks ask for on a merge into main and a push (DEV_GUIDE "Tests"). |
 | 2026-12-28 | **Three test tiers** (owner: "la fase del merge non deve durare più di 4 minuti e deve avere i test più importanti del modulo o della traccia, se supera la soglia allora alcuni test devono essere spostati nella fascia superiore; testing medio massimo 15 minuti ogni 6 moduli mergiati; il megatest, limite nessuno, alla fine della traccia"; "per il merge test custom più snelli che testano solo le cose principali"). Replaces the full set at wave close of the row above: `merge` / `medium` / `mega` (DEV_GUIDE "Tests", tables `tools/test/tiers.py`). |
+| 2026-12-29 | **A time sheet for merges and gate runs** ("fai un ceck sulla durata dei vari livelli dei merge per allinearli ai tempi prestabiliti (metti una regola che ogni volta che si fa un merge ne si salva il tempo e data su un foglio )"; then "così le prossime volte che rifacciamo il riallineamento ci basiamo sull'ultimo tempo preso e non su una ulteriore riesecuzione"). The rule: "Lifecycle of a wave" step 6, "Time sheet". |
 
 ## Waves
 
@@ -141,6 +142,11 @@ state: ROADMAP "NEXT STEPS".
    with `--shotlist --bless`. If the merge has many conflicts, don't resolve them in the orchestrator: start a **merge agent** in the
    branch's worktree. It merges main into the branch there and resolves the conflicts. Then main merges the
    branch with no conflicts.
+   **Time sheet** (owner, 2026-12-29): every merge into main, and every `medium` / `mega` run on main, is saved with date,
+   time, duration, limit, load and slowest lines on `docs/test-runs/merges.txt`, written and committed by the tools only,
+   never by hand (DEV_GUIDE "Tests"). **Realigning the tiers to their limits uses the times on that sheet** (the latest of
+   each tier, at its head, read with their load), never a new run made just to measure; a time taken on a loaded machine
+   stays, and its load says how much to trust it.
 7. **After the merge.** Copy the agent's report into [HISTORY.md](HISTORY.md) (its own section), mark the module in its ROADMAP2 wave table and
    bring ROADMAP "NEXT STEPS" (a few lines, the current state only) up to date. **Each fact is written in ONE place** (owner, 2026-12-22):
    reference values only in `tools/test/reference.txt`, module state only in ROADMAP2, what was delivered only in HISTORY, commands only in

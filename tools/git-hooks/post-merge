@@ -1,3 +1,7 @@
 #!/bin/sh
-# Warns after a fast-forward of main to an ungated tree (tools/test/receipt.py).
-exec python3 -I "$(git rev-parse --show-toplevel)/tools/test/receipt.py" hook post-merge
+# Warns after a fast-forward of main to an ungated tree (tools/test/receipt.py), then adds the merge to the sheet of
+# merge and gate times (tools/test/sheet.py).
+top="$(git rev-parse --show-toplevel)"
+python3 -I "$top/tools/test/receipt.py" hook post-merge
+[ -f "$top/tools/test/sheet.py" ] || exit 0
+exec python3 -I "$top/tools/test/sheet.py" hook
