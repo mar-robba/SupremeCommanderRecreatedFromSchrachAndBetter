@@ -55,6 +55,8 @@ something out adds its line here; who does one deletes it.
 **Review findings left open** (WORKFLOW "Lifecycle of a wave" step 6; one line each: `file:line`, the defect, the module reviewed. Before
 writing a brief, search here for the files it touches)
 
+- `src/Rts.Client/Rendering/Cad/CadCheck.cs:130`, a Fallback `spin` also raises the cap, so aim / clip jumps of 720-2700 deg/s pass on such a joint (track C, rotor and recoil).
+- `src/Rts.Client/Rendering/Cad/CadDrivers.cs:119`, no test covers the recoil kick in `CadDrivers.Add` for negative travel (track C, rotor and recoil).
 - `src/Rts.Gpu/GpuDevice.Pipelines.cs:51`, the file of pipelines never drops those of changed shaders and grows (VK3, plausible; for VK5).
 - `tools/Rts.GpuLab/ProofRun.cs:54`, `--frames 0` ends in an exception (VK3; whoever edits it next).
 - `src/Rts.Client/Backend/Draw3D.cs:38`, `WorldToScreenEx` has no caller but tests (VK1; for VK5).

@@ -622,7 +622,7 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   outside the limits, then exact), L2 (`CadDrivers.Add`: what a recoil or a sway adds), the clip, held values, limits, matrix. `CadMuzzles.cs` records the marker tips (`markers` w0..w3) of every
   CAD unit while it is added, `UnitRenderer.TryMuzzle` returns them ("Shots leave the barrel tip"). `CadMotion.cs` (pure) is the secondary
   motion, on virtual joints of the manifest: `weapon:N:recoil:B` slides barrel B back by `UnitRig.Recoil` (0.05 s out, 0.45 s home; 650 mm the
-  main barrels, 150 the remotes) at the shots whose turn it is, by the effects' own counter; each joint keeps its last two shots, so a fast gun
+  main barrels, 150 the remotes; toward the limit farther from rest, above or below, `CadDrivers.RecoilTravel`) at the shots whose turn it is, by the effects' own counter; each joint keeps its last two shots, so a fast gun
   fires one barrel while the other returns. `sway:AMP`, one driver per sway joint: an exact damped spring (1.5 Hz, ratio 0.25) kicked by the
   change of velocity of the antenna's foot in the world (hull, turret and tilt in one), on its own clock (`MinStep` 1 ms). `state:hatch:OPEN`:
   open after 4 s (+ up to 1.5 s per unit) still and without a target, shut at once else and after a seek. `clips.onBuilt` plays once on
