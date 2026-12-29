@@ -483,8 +483,9 @@ class ShellTool(unittest.TestCase):
 
 
 class Paint(unittest.TestCase):
-    def painted(self, lamp_in_level, above=0.01, room=None):
-        """A 2 m hull with a small lamp `above` a corner of its top, painted on a level of large faces; the glow's triangles."""
+    def painted(self, lamp_in_level, above=0.01, room=None, second=False, post=False):
+        """A 2 m hull with a small lamp `above` a corner of its top (`post`: a thin one standing on it; `second`: a smaller
+        one at the far corner too), painted on a level of large faces; the glow's triangles."""
         def quad(x, y, z, a):
             V = np.array([(x, y, z), (x + a, y, z), (x + a, y + a, z), (x, y + a, z)], float)
             return V, np.array([(0, 1, 2), (0, 2, 3)])
@@ -492,18 +493,22 @@ class Paint(unittest.TestCase):
         V = np.array([(x, y, z) for x in (0, n) for y in (0, n) for z in (0, n)], float)
         F = np.array([(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)])
         lamp = quad(0.1, 0.1, n + above, 0.3)
+        if post:
+            lamp = box((0.1, 0.1, n), (0.16, 0.16, n + 0.4))
         pieces = [cad_levels.Piece(V, F, 0, "", None), cad_levels.Piece(*lamp, 1, "", None)]
+        if second:
+            pieces.append(cad_levels.Piece(*quad(1.5, 1.5, n + above, 0.2), 1, "", None))
         nothing = types.SimpleNamespace(lines=[], pads=[], doc={})
         model = cad_levels.Model(pieces, nothing, nothing, n, [("ferro", False), ("spia", False)], {"spia"})
         level = cad_levels.Level()
         level.tol = 0.03
         level.pieces = [("", cad_levels.Mesh(V, F, np.zeros(len(F), np.int64)))]
         if lamp_in_level:  # the level kept the lamp's faces, their material lost on the way
-            level.pieces.append(("", cad_levels.Mesh(*lamp, np.zeros(2, np.int64))))
+            level.pieces.append(("", cad_levels.Mesh(*lamp, np.full(2, 0 if room is None else 1))))
+        level.groups = {"": list(range(len(pieces)))}
         if room is None:
             model.paint(level)
         else:  # the lamp's own return alone, the paint left out
-            level.groups = {"": [0, 1]}
             model.relight(level, room)
         return [m.V[f] for _, m in level.pieces for f, k in zip(m.F, m.kind) if k == 1]
 
@@ -511,7 +516,10 @@ class Paint(unittest.TestCase):
         self.assertEqual([], self.painted(False, above=0.5))  # the lamp is gone and the hull is far under it
 
     def test_a_glow_painted_on_a_large_face_stays_round_the_lamp(self):
-        for t in self.painted(False):  # the hull's top is 10 mm under the lamp: a patch there, never the whole face
+        with mock.patch.object(cad_levels.Model, "relight"):  # the patch painter alone
+            glow = self.painted(False)  # the hull's top is 10 mm under the lamp: a patch there, never the whole face
+        self.assertTrue(glow)
+        for t in glow:
             self.assertTrue((t[:, :2] > 0.0).all() and (t[:, :2] < 0.5).all(), t)
 
     def test_a_lamp_returns_as_itself_only_where_it_sits_and_fits(self):
@@ -521,6 +529,14 @@ class Paint(unittest.TestCase):
             np.testing.assert_allclose(t[:, 2], 2.01)
         self.assertEqual([], self.painted(False, above=0.5, room=100))  # it would hang in the air
         self.assertEqual([], self.painted(False, room=1))  # two triangles do not fit
+
+    def test_paint_gives_back_a_lamp_it_cannot_place(self):
+        glow = self.painted(False, post=True)  # thin and tall: the face under it has room for its foot only
+        self.assertTrue(any(t[:, 2].max() > 2.3 for t in glow), glow)
+
+    def test_a_lamp_already_on_the_level_does_not_return_twice(self):
+        glow = self.painted(True, room=100, second=True)  # the larger is there, the share is short by the smaller
+        self.assertEqual([0.1, 0.1, 1.5, 1.5], sorted(round(float(t[:, 0].min()), 2) for t in glow))
 
     def test_a_glow_keeps_the_faces_where_level_1_shows_it(self):
         glow = self.painted(True)

@@ -9,7 +9,7 @@ within T.
 Paint: every material seen on level 1 that is the team's, glows, or has at least SHARE of the visible surface keeps on each
 level about the same share of the visible surface (large triangles are cut to paint a patch of them); the other materials
 may vanish. A glow is painted only where level 1 shows it, the whole patch within the level's tolerance, at most the last of
-TOLERANCES (and two pixels of the GRID): glowing pieces inside the body after the rebuild, or effects merged into it, would otherwise come back as dots and
+TOLERANCES plus two pixels of the GRID (`Model.close`): glowing pieces inside the body after the rebuild, or effects merged into it, would otherwise come back as dots and
 faces on the guns or the turret. A lamp whose share finds no such place returns as its own solid (`Model.relight`); what
 is still missing is lost.
 
@@ -404,7 +404,8 @@ class Model:
     def relight(self, level, room):
         """A lamp the rebuild left under the surface (too small for the tolerance) and the paint could not put back, the
         level's faces round it being too large: its own solid returns, collapsed (finer if still short), the largest first, until its material has
-        UNDER of its share. Only a lamp level 1 shows, at least 4 pixels of the GRID across, that sits on the level (never
+        UNDER of its share. A lamp already on the level (the level's glow within `close` of it
+        has half the area it shows) is not returned again. Only a lamp level 1 shows, at least 4 pixels of the GRID across, that sits on the level (never
         one that would hang in the air), and only up to `room` triangles."""
         close = self.close(level)
 
@@ -419,13 +420,19 @@ class Model:
                 continue
             V, F = whole_level()
             under = cs.Tree(V, F)
+            T = V[F[np.concatenate([m.kind for _, m in level.pieces]) == k]]  # the glow the level has already
+            centres = T.mean(1)
+            lit = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) / 2
             lamps = []
             for label, members in sorted(level.groups.items()):
                 mine = [self.pieces[i] for i in members if self.pieces[i].kind == k]
                 for solid in solids_of(mine) if mine else []:
-                    on = spread(solid.V[solid.F], self.pix, np.random.default_rng(0))[0]
-                    on = on[nearest_point(on, shows) <= 2 * self.pix]
+                    all_of = spread(solid.V[solid.F], self.pix, np.random.default_rng(0))[0]
+                    on = all_of[nearest_point(all_of, shows) <= 2 * self.pix]
                     if len(on) and np.linalg.norm(np.ptp(solid.V, axis=0)) >= 4 * self.pix and under.distance(on).min() <= close:
+                        there = lit[nearest_point(centres, on) <= close].sum() if len(lit) else 0.0
+                        if there >= 0.5 * cs.area(solid.V, solid.F) * len(on) / len(all_of):
+                            continue  # half of what it shows, or more, glows there already
                         lamps.append((-cs.area(solid.V, solid.F), len(lamps), label, solid))
             def short():
                 V, F = whole_level()

@@ -438,9 +438,10 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   exact search of level 1), each sample's distance at rest plus the motions of all the frozen joints and belts above it, added up (a joint's motion counts what
   the joints below it carry further out), plus level 1's own deviation. The outline (rest pose) is the farthest pixel of one silhouette from the other. Joints and belts
   are frozen, those that move least first, while the frozen motions above any point add up to no more than the level's tolerance. Materials: the
-  team's, the glowing ones and those with at least 0.5 % of level 1's visible surface keep about that share on every level (0.8-1.25 asked; a large triangle is
+  team's, the glowing ones and those with at least 0.5 % of level 1's visible surface keep about that share on every level (0.8-1.25 asked; glow
+  only as far as the next rule allows, so best effort on the far levels; a large triangle is
   cut into a patch and a ring), the largest one takes what is left, the others may vanish. A glow is painted only where
-  level 1 shows it (the whole patch within the level's tolerance, at most 1 % of the longest side): a lamp
+  level 1 shows it (the whole patch within min(the level's tolerance, 1 % of the longest side) plus 2 GRID pixels): a lamp
   whose share has no such place comes back as its own collapsed solid where it sits on the level; what is still missing is lost, not moved. Read by `CadLevels` (`CadFormatException` on a breach; no table = no levels). Tests: `CadLevelsTests`, `test_simplify_cad.py`.
 - (S3) Levels of detail, drawn (Vulkan only; OpenGL draws the model in full): the levels are more `LevelRow`s of the jointed model (gpu.md), up to 6, each with
   `ErrorMm` x scale as its error, so the unit is chosen by the rule of every model (`UnitSelection.LevelAt`): the coarsest level whose error covers less than one
