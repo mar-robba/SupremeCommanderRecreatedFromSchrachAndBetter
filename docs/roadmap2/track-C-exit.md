@@ -41,7 +41,27 @@ G4 = tracks / wheels / torso stand still (paused module, "does not move here", n
    that no leg walks, and the top walking speed comes from the forward stride. antiaerea_mk3, vespro and gambe_quadrupede walk.
 5. **Weapon not or wrongly recognized: 3** (antiaerea_mk3 none, flapjack none, castoro a crane). antiaerea_mk3 has no `canna` material,
    which the gun rule needs (G2).
-6. centipiede_eroe strikes nothing in the stage fight: 1.
+6. centipiede_eroe strikes nothing in the stage fight: 1. **Repaired:** its test unit turns 0.83 deg/s and its gun needs the hull,
+   which with the cube behind could not come round within a phase of fire (15 s); the stage now puts the cube only as far round as the
+   hull comes in 8 s (`StageFight.Bearing`). The sim rules are unchanged. Left: that turn rate is the gait's at walking speed
+   (`CadTurnPace`, leg module), also while standing.
+
+## Repairs, look and weapons (2026-12-29, general rules)
+
+Faults 1, 2 and 5 below the table are repaired: team colour on all 17 (visible share, %), the name families have their shade,
+antiaerea_mk3 and flapjack have a weapon, castoro's crane is none, fennec's wheels are no longer four extra guns.
+
+| model | team % | weapon markers | model | team % | weapon markers |
+|---|---|---|---|---|---|
+| antiaerea_mk3 | 18 | 1 | fennec | 18 | 1 |
+| archer | 23 | 2 | flapjack | 16 | 2 |
+| bastione | 17 | 4 | maglio | 20 | 1 |
+| busto_marine | 16 | 2 | medusa | 24 | 1 |
+| carro_hover | 22 | 7 | striker | 19 | 1 |
+| castoro | 19 | 0 | tarantola | 19 | 3 |
+| centipiede | 18 | 10 | vedova | 25 | 2 |
+| centipiede_eroe | 23 | 20 | vespro | 24 | 1 |
+| centipiede_tronco | 23 | 4 | | | |
 
 ## Not covered
 

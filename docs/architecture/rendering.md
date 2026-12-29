@@ -367,7 +367,8 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   `--check` = the copies still match `source.txt` and the source (a re-export shows). It refuses a destination
   inside the library's `uscite` folder; it never runs the library's own CLI.
 - (G1) Any library folder loads: without `model.json` the manifest is `CadManifest.Default` (a palette by material name, unknown
-  materials = `hull`, no drivers, no team pieces). `CadAsset.ExtraRoot` is a second folder of models, after `data/models/cad/`: null in
+  materials = `hull`, no drivers, no team pieces; a material that is not a library slot takes its shade from its name
+  family, `CadManifest.FamilyPalette`: `corazza_uef` is armour, `carica_emp` energy). `CadAsset.ExtraRoot` is a second folder of models, after `data/models/cad/`: null in
   every normal run (a game never lists the library), `--cad-dir DIR`, or the stage's own `<repo>/cadlab/` (gitignored, filled by
   `import_cad.py --all`).
 - (G1) Signals: everything that moves a model reads one plain value, `MotionSignals` (matrix, speed, turn, health, up to
@@ -381,7 +382,9 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   replaced by the same key of an optional `test.json` beside the glb. That file is apart from `model.json` because it says how to try a
   model, not what the model is. A model without drivers aims with its hull (`HullAimed`), its joints stay at rest.
 - (G6) Aim before fire: a test unit's yaw arc is what the `weapon:k:yaw` joints between the muzzle and the hull allow
-  (`CadTestUnits.YawArc`, limits of the sheet only; an intersection over the barrels). Less than all round = `HullAimed`, no
+  (`CadTestUnits.YawArc`, limits of the sheet, turned by the rests of the vertical joints that do not aim; an intersection over the barrels).
+  A part may be modelled turned (a spine curved at rest): a yaw value counts from the parent's ahead (`CadDrivers.RestHeading`), and a barrel
+  is modelled along the axis it spins about, else along the rests (`CadDrivers.ModelledBarrel`), not along +Z. Less than all round = `HullAimed`, no
   such joint = arc 0/0, only the hull aims (also a model without `model.json`). So no shot leaves a barrel that does not point
   at the enemy in yaw. Elevation limits come the same way from the `weapon:k:pitch` joints (`PitchArc`; no joint = no limit). A weapon with no yaw
   joint of its own whose muzzles sit on another weapon's (`YawMount`) rides that mount (`RidesWeapon`, combat.md) and takes its arc.
@@ -440,7 +443,8 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   What the user got wrong (arguments, files, `ffmpeg`) is a `StageError`: `Program.cs` prints its line and exits 1, no crash log; any
   other exception is a crash.
 - (G1b) The stage's last step, only for one model alone (`all` and `A,B` make no world): `StageFight` runs a real, tiny `SimWorld` (flat ground, fixed
-  seed) once, when the program is made: the model's test unit drives a short way, halts with the cube behind it (G6: the turret and the hull come round before the first shot), shoots at the cube until that has lost a third of its health, then the
+  seed) once, when the program is made: the model's test unit drives a short way, halts with the cube behind it (G6: the turret and the hull come round before the first shot; a hull that would need more than
+  `ComeSeconds` of turning has the cube less far round, a large walker turns a degree a second), shoots at the cube until that has lost a third of its health, then the
   cube shoots back. What stays is one `SimSnapshot` per tick; a picture reads the two about its time through `GameSignals`, as the game does, so
   any time gives the same picture in any order. Its ticks fall on whole ticks of the program's clock, by which the animator counts shots. The database holds
   the two units and `armor.json`, no unit file; a test holds that the full database gives the same fight. The sim flies a shot from the blueprint's muzzle,
@@ -449,6 +453,12 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   units aim at the target's ORIGIN, as in the game, so of a drawing whose origin is outside its own box nobody hits, both phases of fire run their full
   15 s and the console line says who missed; a model that can make no unit, or is too long for the simulation's ground (about 400 m: a glb in millimetres), keeps its other steps, with a line that says why; a wrong `test.json` stops the stage.
 - (G2) Joint role recognition (`CadRecognize.cs`, `CadRecognize.Rules.cs`): pure, headless, deterministic analysis of a model's glb and kinematic sheet (no hard-coded model names; geometry and kinematics lead, materials confirm, Italian/English path tokens disambiguate). Assigns every joint a `CadJointRole` with score, `CadConfidence` band, reason and optional note (`TurretYaw`, `RemoteYaw`, `GunPitch`, `MissilePitch`, `Recoil`, `BarrelSpin`, `SensorYaw`, `Hatch`, `AntennaSway`, `MountYaw`, `TorsoYaw`, `HeadYaw`, `ArmPitch`, `ArmElbow`, `LegCoxa`/`LegFemur`/`LegKnee`/`LegAnkle`, `SpineYaw`/`SpinePitch`, `Wheel`, `Steering`, `Suspension`, `GimbalYaw`/`GimbalPitch`), proposes virtual recoil joints (axis from the parent pitch joint's rest elevation, travel ~10 % of barrel length rounded to 50 mm, min 150 mm above 750 mm) and 2-axis antenna sway joints (`molla`/`spring` under a slender whip), weapon markers (`w0`..`w3`), team/thruster globs, and drafts a plain-JSON `model.json` validated through `CadManifest.Parse` + `CadManifest.Check`. Roles whose drivers wait for G3 (legs, spine) or G4 (wheels, belts, steering, suspension, torso/head/arms) are reported with notes and left undriven. `--cad-recognize NAME|all [--cad-dir DIR] [--out DIR] [--compare FILE] [--write]` runs headless from `Program.cs` (no window or GPU); `CadRecognize.Compare` checks a draft against a hand-written answer key (`carro_hover/model.json`: 20/20 drivers exact, 9/9 virtual joints, 4/4 marker weapons, 1/1 effects, 1/1 team). Tests: `CadRecognizeTests`.
+  Rules of look and weapons. **Barrel** = material `canna`; a model without it says so by name (a metal piece called
+  canne / canna / barrel / cannone, long along forward). Not a barrel: what a slide pushes further out from its parent
+  (boom, rod), and what turns round and round about an axis across the model (a wheel hub; a spinning gun turns about
+  forward). A pitch hinge whose child slides a missile out is a launch ramp, a weapon. **Team colour**: paired side
+  panels when the model names them; else accents (`insegna`, red armour), then armour, biggest visible first,
+  mirrored and numbered twins together, until 15-25 % of the visible surface.
 - (G5) Motion checks (`CadCheck.cs`, `CadCheck.Pivots.cs`, `--cad-check`; what they ask and their limits:
   [CAD_MOTION.md](../CAD_MOTION.md)): headless, on the stage's scale, through the game's own `CadAnimator` and the stage's `Choreography`,
   so a change to the animator is checked by running them. They are not part of the gate: the models of the library are not in git.
@@ -484,7 +494,7 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   (`CadStageWalkTests.SpineStopLimit` 1.25, everywhere else 1).
 - (G3) Spine (`CadSpine`), bent before the legs are solved. Yaw: segments behind the middle one take the heading the body had
   there (history against distance covered: same at any frame rate), those ahead bend as the path turns; a body that stands keeps
-  its bend; the bend moves the tip no faster than the walk. Pitch: each segment's far end is held at its straight height over the
+  its bend, and so does one that turns in place (it turns as it is: the yaw arc of the simulation is the body's as drawn); the bend moves the tip no faster than the walk. Pitch: each segment's far end is held at its straight height over the
   ground. Straight yaw is measured (a model may be modelled curled). Known limit: a long body's joints turn a few degrees a second at most,
   so it looks stiff. Known limit: on 30 % slopes a long body slides or sinks a foot
   up to 2.14 % of the leg (test `StraightSlopesUnderALeaningBody`).

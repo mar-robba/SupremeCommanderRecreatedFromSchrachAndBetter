@@ -121,6 +121,18 @@ public class CadSpineTests(ITestOutputHelper output)
         Assert.True(bent < 0.5f * stiff, $"{bent:0.000} against {stiff:0.000}");
     }
 
+    [Fact]
+    public void ATurnInPlaceTurnsTheBodyAsItIs()
+    {
+        var b = new Body(22);
+        float speed = b.Rig.MaxWalkSpeed;
+        b.Walk(0, 0, 1 / 60f);
+        for (int f = 0; f < 240; f++) b.Walk(speed, 0.1f, 1 / 60f);
+        var was = (float[])b.State.Q.Clone();
+        for (int f = 0; f < 600; f++) b.Walk(0, 0.1f, 1 / 60f);
+        Assert.Equal(was, b.State.Q);
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(22)]
