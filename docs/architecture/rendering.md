@@ -365,9 +365,31 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   (pieces, vertices, triangles, per joint, bounds, materials), copies, re-hashes the copy, writes `source.txt`;
   `--check` = the copies still match `source.txt` and the source (a re-export shows). It refuses a destination
   inside the library's `uscite` folder; it never runs the library's own CLI.
-- (G1) Any library folder loads: without `model.json` the manifest is `CadManifest.Default` (a palette by material name, unknown
+- (TX1) Two forms of glb (`GlbReader`). The exporter's: generator "Open CASCADE", or one mesh-less root with the −90° X and
+  meshes `material__NNNN__path` numbered 0..N−1; only the first is then held to that naming when a name is wrong. Every other
+  file is **general**: unique free object names, any hierarchy, glTF material names, node transforms baked into the
+  vertices (mirrored ones turn the winding), glTF Y-up → CAD Z-up, so the model faces Blender +X; pieces are numbered in file
+  order and `Path` = the object's name. Its materials need no palette entry. The sheet's line `oggetto<TAB>NAME<TAB>JOINT`
+  binds an object and those below it (an object's own `oggetto` wins over its parent's; with a `pezzo` line for it = refused).
+  Only the glb is obligatory: no sheet = a still model, no `model.json` = the default manifest.
+- (TX1) Images (`CadSurface`, one per glTF material, both forms): base colour, normal, metallic-roughness, occlusion and
+  emissive, **PNG inside the glb**, 8 bits a channel, not interlaced, no palette (the game's own `Png`: it runs
+  without raylib; a JPEG is refused), square, side ≤ 2048, `TEXCOORD_0`
+  where a material has images; no texture transform, no second UV set. `CadAsset.Load` (and each level of detail, from its
+  own glb) decodes them with `Png.Read` and makes the smaller sizes on the CPU (colour and own light averaged in
+  linear light; occlusion, roughness and metal merged into one image).
+- (TX1) Drawing, Vulkan only (the Vulkan side: gpu.md "Jointed CAD models"). Read per pixel: a material with images, and every material of a general glb that
+  `model.json` gives no palette name (its own factors count); the CAD exporter's plain materials stay corner colours. Images are sampled gamma encoded, like
+  every colour of the game (factors are encoded to match). The normal map
+  needs no tangents: its frame comes from the screen (`cad-read.glsl`). Base alpha and the sampler's wrap modes are ignored (repeat). Where the stand-in is
+  drawn (and on OpenGL) there are no images: one colour a piece, the base factor times the mean of the base image. `CadMaterialPool.cs` holds the images and
+  material rows of a game's (or the stage's) models. An object with more vertices than one mesh's 16-bit indices reach is cut by triangles (`CadMesh`).
+- **No team colour on CAD models for now** (owner, 2026-12-29): a CAD or laboratory model is drawn as it is defined, no army colour and nothing that
+  assigns one; it comes back once textured, playable models exist. `CadAsset.TeamColour` (false) is the one switch: the manifest's `team` and the levels'
+  `_squadra` names are still read and checked. Ordinary units keep their army colour.
+- (G1) Any library folder loads: without `model.json` the manifest is `CadManifest.Default` (for the exporter's form a palette by material name, unknown
   materials = `hull`, no drivers, no team pieces; a material that is not a library slot takes its shade from its name
-  family, `CadManifest.FamilyPalette`: `corazza_uef` is armour, `carica_emp` energy). `CadAsset.ExtraRoot` is a second folder of models, after `data/models/cad/`: null in
+  family, `CadManifest.FamilyPalette`: `corazza_uef` is armour, `carica_emp` energy; a general glb's own materials get no entry, so they keep their own colours). `CadAsset.ExtraRoot` is a second folder of models, after `data/models/cad/`: null in
   every normal run (a game never lists the library), `--cad-dir DIR`, or the stage's own `<repo>/cadlab/` (gitignored, filled by
   `import_cad.py --all`).
 - (G1) Signals: everything that moves a model reads one plain value, `MotionSignals` (matrix, speed, turn, health, up to
@@ -422,7 +444,8 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   `ErrorMm` x scale as its error, so the unit is chosen by the rule of every model (`UnitSelection.LevelAt`): the coarsest level whose error covers less than one
   pixel, with a band of `UnitLod.Band` so that a unit at a threshold keeps its level; the sun's shadow may take a coarser one (error under a texel). `--unit-lod off`
   draws level 1. The sheet, manifest, animator, muzzles and jets are level 1's: a level only brings pieces, put on its nodes by their names
-  (`CadAsset.WithPieces`). One row of bones a unit serves all levels (`CadMesh.NodeOfBone`: the skeleton's, then the nodes that only a coarse level has pieces on).
+  (`CadAsset.WithPieces`; a level of a general glb names its objects freely and is bound as the model is, by the object's and its parents' names:
+  a piece of the model of that name, else an `oggetto` line, else the root). One row of bones a unit serves all levels (`CadMesh.NodeOfBone`: the skeleton's, then the nodes that only a coarse level has pieces on).
   A model without a table is drawn as before; a table that is broken or made from another glb (level 1's triangles differ) gives one warning and no levels.
   The stage chooses by the same rule from the size in its picture, without the band (a picture depends on its time alone). The console prints at load from which
   distance each level is drawn at 1080 lines; `--perf-log` shows the CAD triangles drawn. `CadProxy` still makes the stand-in of all that is not built and solid

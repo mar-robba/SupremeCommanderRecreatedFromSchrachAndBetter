@@ -47,14 +47,16 @@ public sealed class CadModelTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void TeamGlobsCover15To25PercentOfTheVisibleSurface()
+    public void TeamGlobsCover15To25PercentOfTheVisibleSurfaceAndAreDrawnInTheirOwnColours()
     {
         var a = Tank.Value;
-        float share = a.VisibleShare(i => a.TeamPiece[i]);
+        float share = a.VisibleShare(i => a.Manifest.Team.Any(g => CadManifest.GlobMatch(g, a.Glb.Pieces[i].Path)));
         output.WriteLine($"team share {share:P1}");
         Assert.InRange(share, 0.15f, 0.25f);
-        var colors = UnitModels.CadColors(a);
-        Assert.All(a.Glb.Pieces, p => Assert.Equal(a.TeamPiece[p.Index], colors[p.Index].A == Mat.Team));
+        // owner, 2026-12-29: no team colour on laboratory models for now
+        Assert.False(CadAsset.TeamColour);
+        Assert.All(a.TeamPiece, t => Assert.False(t));
+        Assert.All(UnitModels.CadColors(a), c => Assert.NotEqual(Mat.Team, c.A));
     }
 
     [Fact]

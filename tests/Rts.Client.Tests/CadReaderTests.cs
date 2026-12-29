@@ -119,7 +119,7 @@ public class CadReaderTests
         Assert.Equal(1, p.Faces);
         Assert.Equal(Matrix4x4.CreateTranslation(1, 2, 3), p.Local);
         Assert.Equal((3, 1, 1), (m.Vertices, m.Triangles, m.Primitives));
-        Assert.Equal("synthetic", m.Generator);
+        Assert.Equal("Open CASCADE (synthetic)", m.Generator);
 
         // the same piece as a node matrix (column-major numbers), no indices (sequential), UNSIGNED_INT indices
         var mx = SyntheticGlb.Build(j =>
@@ -238,7 +238,7 @@ internal static class SyntheticGlb
         float h = MathF.Sqrt(0.5f);
         var j = new JsonObject
         {
-            ["asset"] = new JsonObject { ["version"] = "2.0", ["generator"] = "synthetic" },
+            ["asset"] = new JsonObject { ["version"] = "2.0", ["generator"] = "Open CASCADE (synthetic)" },
             ["scene"] = 0,
             ["scenes"] = new JsonArray(new JsonObject { ["nodes"] = new JsonArray(0) }),
             ["nodes"] = new JsonArray(

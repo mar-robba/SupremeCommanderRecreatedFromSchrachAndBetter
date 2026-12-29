@@ -69,7 +69,7 @@ public sealed class CadStage : IDisposable
             string dir = part.Contains('/') || CadAsset.IsModelFolder(Path.GetFullPath(part)) ? Path.TrimEndingDirectorySeparator(Path.GetFullPath(part)) : CadAsset.Dir(part, root, extra);
             string name = Path.GetFileName(dir);
             if (!CadAsset.IsModelFolder(dir))
-                throw new StageError($"--stage: '{part}' is no model: {dir} needs {name}.glb and {name}.cinematica.txt (known: {string.Join(", ", CadAsset.Names(root, extra))})");
+                throw new StageError($"--stage: '{part}' is no model: {dir} needs {name}.glb (known: {string.Join(", ", CadAsset.Names(root, extra))})");
             found.Add((name, dir));
         }
         return found.Count > 0 ? found : throw new StageError("--stage: no model named");

@@ -690,7 +690,7 @@ public static partial class CadRecognize
                 {
                     string dir = CadAsset.Dir(name);
                     var glb = GlbReader.Read(Path.Combine(dir, name + ".glb"));
-                    var sheet = KinematicSheet.Load(Path.Combine(dir, name + ".cinematica.txt"), glb.Pieces.Length);
+                    var sheet = KinematicSheet.Of(dir, name, glb);
                     var res = Analyze(name, glb, sheet);
                     Console.WriteLine(res.FormatReport());
                     if (compare != null)

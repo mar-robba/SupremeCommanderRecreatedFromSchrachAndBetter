@@ -2,6 +2,7 @@
 // small in the picture (units-small.glsl), so that no unit changes its color where it goes from one to the other.
 #include "units-look.glsl"
 #include "world.glsl"
+#include "cad-read.glsl"
 struct Face {
     vec3 color;
     float gloss; // of what the surface mirrors
@@ -9,6 +10,14 @@ struct Face {
     float glow;
     vec2 rise;   // how much what lies on the face lifts it from this pixel to the next, right and down the screen, map units
 };
+
+// Own light of a textured material: the lamp of Lit.
+void CadGlow(inout Face c, inout vec3 lamp, vec3 emissive) {
+    float most = max(emissive.r, max(emissive.g, emissive.b));
+    if (most <= 0) return;
+    c.glow = max(c.glow, min(most, 1));
+    lamp = emissive / min(most, 1);
+}
 
 vec3 Steel(float light) { return vec3(0.42, 0.41, 0.39) * (0.6 + 0.4 * light); }
 

@@ -30,7 +30,13 @@ void main() {
     onFace = vec3(unpackHalf2x16(skin.place), OpenOf(skin.skin));
     if (IsTrack(color) && (skin.skin & 0x8000u) != 0) // an automatic skin has no place of its own: how far the links ran, and the height that parts the two runs
         onFace.xy = BoneOf(corner) >= FirstMoving && pose.bones != 0 ? vec2(bones.rows[(pose.bones & 0x3fffffu) + BoneOf(corner) - FirstMoving].rotation.w, models.rows[model].trackMiddle) : vec2(0);
-    skinArmyTint = uvec3(skin.skin, ArmyOf(pose), pose.tint);
+    bool textured = skin.place == TexturedPlace;
+    // (TX1) Without a layer the upper half says nothing: emptied, so that only a textured corner reads as one (CadMaterialOf).
+    skinArmyTint = uvec3(textured || (skin.skin & 0xffu) != 0 ? skin.skin : skin.skin & 0xffffu, ArmyOf(pose), pose.tint);
+    if (textured) { // no edges, and its place on the images in full floats
+        edges = vec4(1000);
+        onFace.xy = uintBitsToFloat(uvec2(skin.edges01, skin.edges23));
+    }
     vec2 made = (looks & WithSurfaces) != 0 ? materials.surfaces[models.rows[model].style * SurfaceKinds + SurfaceKind(corner.color)].xy : vec2(1, 0);
     surface = vec4(made, models.rows[model].detail, clamp(pose.damage * 2 - 1, 0, 1)); // DamageRules.Damage: from half on it shows
 #ifdef PARTIAL

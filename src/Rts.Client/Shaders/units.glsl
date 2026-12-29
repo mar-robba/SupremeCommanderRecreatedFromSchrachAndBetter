@@ -40,6 +40,7 @@ struct UnitVertex {
     uint color;
     uint boneAndPivot;
 };
+const uint TexturedPlace = 0xffffffffu; // SkinVertex.place of a corner of a textured CAD model
 struct SkinVertex {
     uint place;
     uint skin;
