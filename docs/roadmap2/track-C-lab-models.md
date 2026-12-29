@@ -47,6 +47,10 @@ Branch `owner/cad-textured`. One agent after the other, Sonnet, medium effort.
   them today; ask before removing.
 - T1-T5: resumed, changed or dropped.
 
+## Postponed
+- **Team colour (owner, 2026-12-29):** laboratory / CAD models are to be drawn as the laboratory defines them, with no team colour and no automatic assignment of it for now; it
+  comes back later, once textured and playable models exist. Do not extend it. TX1's code still tints the pieces listed in `team`: a later fix round changes that.
+
 ## 4. Found on the way
 - This raylib build decodes no JPEG: the contract says PNG.
 - `--model-swap` lowercases the blueprint id and looks it up exactly, so an id with capitals (`cybran_commander+CloakingGenerator`) cannot be swapped (older than TX1).
