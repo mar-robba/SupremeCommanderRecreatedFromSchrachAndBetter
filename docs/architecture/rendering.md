@@ -441,7 +441,8 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   are frozen, those that move least first, while the frozen motions above any point add up to no more than the level's tolerance. Materials: the
   team's, the glowing ones and those with at least 0.5 % of level 1's visible surface keep about that share on every level (0.8-1.25 asked; a large triangle is
   cut into a patch and a ring), the largest one takes what is left, the others may vanish. A glow is painted only where
-  level 1 shows it (the whole patch within the level's tolerance, at most 1 % of the longest side): the share with no such place is lost, not moved. Read by `CadLevels` (`CadFormatException` on a breach; no table = no levels). Tests: `CadLevelsTests`, `test_simplify_cad.py`.
+  level 1 shows it (the whole patch within the level's tolerance, at most 1 % of the longest side): a lamp
+  whose share has no such place comes back as its own collapsed solid where it sits on the level; what is still missing is lost, not moved. Read by `CadLevels` (`CadFormatException` on a breach; no table = no levels). Tests: `CadLevelsTests`, `test_simplify_cad.py`.
 - (S3) Levels of detail, drawn (Vulkan only; OpenGL draws the model in full): the levels are more `LevelRow`s of the jointed model (gpu.md), up to 6, each with
   `ErrorMm` x scale as its error, so the unit is chosen by the rule of every model (`UnitSelection.LevelAt`): the coarsest level whose error covers less than one
   pixel, with a band of `UnitLod.Band` so that a unit at a threshold keeps its level; the sun's shadow may take a coarser one (error under a texel). `--unit-lod off`

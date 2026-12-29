@@ -483,7 +483,7 @@ class ShellTool(unittest.TestCase):
 
 
 class Paint(unittest.TestCase):
-    def painted(self, lamp_in_level, above=0.01):
+    def painted(self, lamp_in_level, above=0.01, room=None):
         """A 2 m hull with a small lamp `above` a corner of its top, painted on a level of large faces; the glow's triangles."""
         def quad(x, y, z, a):
             V = np.array([(x, y, z), (x + a, y, z), (x + a, y + a, z), (x, y + a, z)], float)
@@ -500,7 +500,11 @@ class Paint(unittest.TestCase):
         level.pieces = [("", cad_levels.Mesh(V, F, np.zeros(len(F), np.int64)))]
         if lamp_in_level:  # the level kept the lamp's faces, their material lost on the way
             level.pieces.append(("", cad_levels.Mesh(*lamp, np.zeros(2, np.int64))))
-        model.paint(level)
+        if room is None:
+            model.paint(level)
+        else:  # the lamp's own return alone, the paint left out
+            level.groups = {"": [0, 1]}
+            model.relight(level, room)
         return [m.V[f] for _, m in level.pieces for f, k in zip(m.F, m.kind) if k == 1]
 
     def test_a_glow_is_not_painted_where_level_1_does_not_show_it(self):
@@ -509,6 +513,14 @@ class Paint(unittest.TestCase):
     def test_a_glow_painted_on_a_large_face_stays_round_the_lamp(self):
         for t in self.painted(False):  # the hull's top is 10 mm under the lamp: a patch there, never the whole face
             self.assertTrue((t[:, :2] > 0.0).all() and (t[:, :2] < 0.5).all(), t)
+
+    def test_a_lamp_returns_as_itself_only_where_it_sits_and_fits(self):
+        back = self.painted(False, room=100)
+        self.assertTrue(back)
+        for t in back:
+            np.testing.assert_allclose(t[:, 2], 2.01)
+        self.assertEqual([], self.painted(False, above=0.5, room=100))  # it would hang in the air
+        self.assertEqual([], self.painted(False, room=1))  # two triangles do not fit
 
     def test_a_glow_keeps_the_faces_where_level_1_shows_it(self):
         glow = self.painted(True)

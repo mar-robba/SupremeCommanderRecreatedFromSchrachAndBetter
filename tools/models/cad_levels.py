@@ -10,7 +10,8 @@ Paint: every material seen on level 1 that is the team's, glows, or has at least
 level about the same share of the visible surface (large triangles are cut to paint a patch of them); the other materials
 may vanish. A glow is painted only where level 1 shows it, the whole patch within the level's tolerance, at most the last of
 TOLERANCES (and two pixels of the GRID): glowing pieces inside the body after the rebuild, or effects merged into it, would otherwise come back as dots and
-faces on the guns or the turret. The share that finds no such place is lost.
+faces on the guns or the turret. A lamp whose share finds no such place returns as its own solid (`Model.relight`); what
+is still missing is lost.
 
 The error written is measured again on the level, part by part, from samples of what can be seen (VIEWS directions), both
 ways against level 1: at each sample, the distance at rest plus the sum of the motions of the frozen joints (and belts) above
@@ -396,10 +397,61 @@ class Model:
         level.triangles = sum(len(m.F) for _, m in level.pieces)
         return level
 
-    def paint(self, level):
+    def close(self, level):
+        """How far from where level 1 shows it a glow may be on `level`."""
+        return min(level.tol, TOLERANCES[-1] / 100 * self.L) + 2 * self.pix
+
+    def relight(self, level, room):
+        """A lamp the rebuild left under the surface (too small for the tolerance) and the paint could not put back, the
+        level's faces round it being too large: its own solid returns, collapsed (finer if still short), the largest first, until its material has
+        UNDER of its share. Only a lamp level 1 shows, at least 4 pixels of the GRID across, that sits on the level (never
+        one that would hang in the air), and only up to `room` triangles."""
+        close = self.close(level)
+
+        def whole_level():
+            n = np.cumsum([0] + [len(m.V) for _, m in level.pieces])
+            V = np.concatenate([m.V for _, m in level.pieces])
+            return V, np.concatenate([m.F + k for (_, m), k in zip(level.pieces, n)])
+
+        for k in sorted(self.glowing & set(self.share)):
+            shows = self.seen[self.seen_kind == k]
+            if not len(shows):
+                continue
+            V, F = whole_level()
+            under = cs.Tree(V, F)
+            lamps = []
+            for label, members in sorted(level.groups.items()):
+                mine = [self.pieces[i] for i in members if self.pieces[i].kind == k]
+                for solid in solids_of(mine) if mine else []:
+                    on = spread(solid.V[solid.F], self.pix, np.random.default_rng(0))[0]
+                    on = on[nearest_point(on, shows) <= 2 * self.pix]
+                    if len(on) and np.linalg.norm(np.ptp(solid.V, axis=0)) >= 4 * self.pix and under.distance(on).min() <= close:
+                        lamps.append((-cs.area(solid.V, solid.F), len(lamps), label, solid))
+            def short():
+                V, F = whole_level()
+                kind = np.concatenate([m.kind for _, m in level.pieces])
+                vis = visible(V, F, self.origin, self.pix, np.random.default_rng(1))[4]
+                return vis[kind == k].sum() < UNDER * self.share[k] * vis.sum()
+
+            for *_, label, solid in sorted(lamps, key=lambda l: l[:2]):
+                if not short():
+                    break
+                put = 0  # triangles of this lamp in the level
+                for aim in (close, close / 4):  # finer when the face round it still hides too much of the coarse one
+                    lamp = fewer(solid, aim)
+                    if len(lamp.F) - put > room or put and not short():
+                        break
+                    if put:
+                        level.pieces.pop()
+                    room -= len(lamp.F) - put
+                    put = len(lamp.F)
+                    level.pieces.append((label, Mesh(lamp.V.copy(), lamp.F.copy(), np.full(len(lamp.F), k))))
+
+    def paint(self, level, room=np.inf):
         """Every material that matters keeps about its share of the visible surface (module header); the one with the
         largest share takes what is left. A triangle too large for what is wanted is cut: an inner copy of it of the
-        area asked and a ring of six round it, so no edge of a neighbour is split."""
+        area asked and a ring of six round it, so no edge of a neighbour is split. A glow the paint cannot place
+        gets its lamp back (`relight`), up to `room` triangles for the whole level."""
         meshes = [m for _, m in level.pieces]
         V = [list(m.V) for m in meshes]
         F = [(n, list(f)) for n, m in enumerate(meshes) for f in m.F]
@@ -423,7 +475,7 @@ class Model:
 
         # a glow goes no farther than this from where level 1 shows it, on the coarse levels too: all of a material's share
         # would else pile up on the few glows left there, several times their size
-        close = min(level.tol, TOLERANCES[-1] / 100 * self.L) + 2 * self.pix
+        close = self.close(level)
         shows = {k: self.seen[self.seen_kind == k] for k in self.glowing}
         # what of the level is seen there: a patch is centred on it, not on a face under the lamp's own
         open_ = {k: S[nearest_point(S, shows[k]) <= close] if len(shows[k]) else shows[k] for k in self.glowing}
@@ -570,6 +622,7 @@ class Model:
         for n, m in enumerate(meshes):
             at = np.flatnonzero(of == n)
             m.V, m.F, m.kind = np.array(V[n]), np.array([F[i][1] for i in at], np.int64), np.array([kinds[i] for i in at], np.int64)
+        self.relight(level, room - sum(len(m.F) for m in meshes))
 
     def mesh_of(self, kind):
         ps = [p for p in self.pieces if p.kind == kind]
@@ -638,7 +691,7 @@ class Model:
             tol = max(tol, level.tol)
             if level.triangles > FEWER * before:
                 continue
-            self.paint(level)
+            self.paint(level, FEWER * before)
             level.triangles = sum(len(m.F) for _, m in level.pieces)
             if level.triangles > FEWER * before:
                 continue
