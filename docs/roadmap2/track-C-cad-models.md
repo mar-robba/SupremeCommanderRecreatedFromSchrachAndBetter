@@ -83,7 +83,7 @@ classic game bones translated from the CAD joints. Plan, measurements and what g
 [track-C-simplify.md](track-C-simplify.md). In the pipeline it comes after G2 (roles are read on the original); S1 can be built before
 or beside it. Contracts of G1-G5 hold: joint names, pivots, limits, clips, materials and markers do not change.
 
-## 0c. Textures (asked by the owner on 2026-12-29): modules T1-T5, to do
+## 0c. Textures (asked by the owner on 2026-12-29): modules T1-T5, on hold and under discussion (owner, 2026-12-29)
 The library's textures are Blender recipes, not images, and nothing in the game makes textured models: T1 gives the light models UV, T2 bakes geometry maps from
 the original, T3 paints them by recipe, T4 draws them, T5 proves it on the 17 models. Plan, measurements, decisions and questions:
 [track-C-textures.md](track-C-textures.md). They come after S1 and S3 and replace decision D5 (plain colours) for models that have maps.
