@@ -222,7 +222,8 @@ public sealed class Hud : IDisposable
         if (_sel.Placement.Active)
         {
             var bp = _sel.Placement.Blueprint!;
-            banner = $"PLACE {bp.Name.ToUpperInvariant()}  ·  LMB place  ·  Shift+LMB queue  ·  Shift+drag line  ·  R rotate  ·  RMB / Esc cancel";
+            string drag = Input.BuildPlacement.IsWall(bp) ? "Drag lays a wall (Shift: queue)" : "Shift+LMB queue  ·  Shift+drag line, +Alt rectangle";
+            banner = $"PLACE {bp.Name.ToUpperInvariant()}  ·  LMB place  ·  {drag}  ·  {Hotkeys.Rotate90.Label} rotate  ·  RMB / Esc cancel";
             col = new Colour(140, 230, 150, 255);
             if (_sel.Placement.LineHint() is { } lineHint) cursor = lineHint;
             else if (_sel.Placement.HasPos && _sel.Placement.Error != PlacementError.None)
@@ -245,6 +246,9 @@ public sealed class Hud : IDisposable
         {
             int fs = Ui.F(13);
             float w = Ui.Measure(banner, fs, true) + Ui.P(20);
+            // Centred, so it must leave the avatar column free on both sides: a smaller font when it would not.
+            float free = Ui.Sw - 2 * (_rects.Avatars.X + _rects.Avatars.Width + Ui.P(4));
+            while (w > free && fs > 9) w = Ui.Measure(banner, --fs, true) + Ui.P(20);
             var br = new RectF(MathF.Round((Ui.Sw - w) * 0.5f), MathF.Max(_top.Height, _groups.Bottom) + Ui.P(8), MathF.Round(w), fs + Ui.P(10));
             Draw2D.RectangleRec(br, new Colour(10, 14, 20, 200));
             Draw2D.RectangleLinesEx(br, 1, ColorUtil.WithAlpha(col, 160));
@@ -255,9 +259,18 @@ public sealed class Hud : IDisposable
             int fs = Ui.F(12);
             var m = Ui.Mouse;
             var tc = _sel.Placement.Active && !_sel.Placement.LineActive ? Ui.Bad : col;
-            Ui.TextShadow(cursor, m.X + Ui.P(18), m.Y + Ui.P(14), fs, tc, true);
+            float w = Ui.Measure(cursor, fs, true) + Ui.P(12), h = fs + Ui.P(8);
+            // Below the cursor to the right, on a dark plate (it lies over the ghosts); above it when a panel or the edge is there.
+            float x = MathF.Min(m.X + Ui.P(14), Ui.Sw - w), y = m.Y + Ui.P(12);
+            if (y + h > Ui.Sh || OverBottomPanels(new Vector2(x, y + h)) || OverBottomPanels(new Vector2(x + w, y + h))) y = m.Y - h - Ui.P(8);
+            Draw2D.RectangleRec(new RectF(x, y, w, h), new Colour(10, 14, 20, 200));
+            Ui.TextShadow(cursor, x + Ui.P(6), y + Ui.P(4), fs, tc, true);
         }
     }
+
+    private bool OverBottomPanels(Vector2 p) =>
+        (_showSelectionPanels && (RectF.Contains(p, _infoR) || RectF.Contains(p, _ordersR)))
+        || (_buildKind != BuildKind.None && RectF.Contains(p, _buildR)) || _enh.Hit(p) || RectF.Contains(p, _mini);
 
     private bool MouseOverPanels()
     {

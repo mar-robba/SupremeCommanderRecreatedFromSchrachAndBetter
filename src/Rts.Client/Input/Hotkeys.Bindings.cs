@@ -13,12 +13,13 @@ public enum BindResult : byte { Ok, Clash, Fixed, Invalid }
 /// ONE key + modifiers; a row of slots (arrows, 0-9, 1-5, Z X C V B N, Ctrl+Shift+L A N E) rebinds as a whole row (the
 /// same number of distinct keys, one modifier set); entries on Esc stay fixed. The table is kept clash-free
 /// (<see cref="Clashes"/>: same key + mods in overlapping scopes without a common Share tag). Persisted as one string in
-/// <c>AppSettings.KeyBindings</c>: <c>"v1;Stop=Ctrl+X;BuildSlots=Q W E R T Y"</c> (only non-default entries; names of
+/// <c>AppSettings.KeyBindings</c>: <c>"v2;Stop=Ctrl+X;BuildSlots=Q W E R T Y"</c> (only non-default entries; names of
 /// <see cref="Key"/>, digits also "1"); unknown ids, bad keys and clashing entries are ignored, never a crash.
 /// </summary>
 public static partial class Hotkeys
 {
-    public const int BindingsVersion = 1;
+    public const int BindingsVersion = 2;
+    private const string NoKey = "None";
 
     /// <summary>Keyboard source of <see cref="Hotkey.Pressed"/> (tests inject a fake).</summary>
     public static IKeyState Input = RaylibKeyState.Instance;
@@ -104,6 +105,7 @@ public static partial class Hotkeys
         if (r != BindResult.Clash) { why = r == BindResult.Fixed ? "this key is fixed" : "not a valid key"; return false; }
         var oldKeys = h.Keys;
         var oldMods = h.Mods;
+        if (oldKeys.Length == 0) { why = $"'{clashes[0].Action}' already uses that key"; return false; }
         foreach (var c in clashes)
             if (!c.Rebindable || !ValidBinding(c, oldKeys)) { why = $"'{c.Action}' cannot take {h.Label}"; return false; }
         var undo = clashes.Select(c => (c, c.Keys, c.Mods)).ToList();
@@ -179,7 +181,7 @@ public static partial class Hotkeys
     /// <summary>The non-default bindings as the settings string (empty = all defaults).</summary>
     public static string ExportBindings()
     {
-        var parts = All.Where(h => !h.IsDefault).Select(h => h.Id + "=" + Spec(h.Keys, h.Mods)).ToList();
+        var parts = All.Where(h => !h.IsDefault).Select(h => h.Id + "=" + (h.Keys.Length == 0 ? NoKey : Spec(h.Keys, h.Mods))).ToList();
         return parts.Count == 0 ? "" : "v" + BindingsVersion + ";" + string.Join(";", parts);
     }
 
@@ -200,16 +202,22 @@ public static partial class Hotkeys
         skipped = [];
         if (string.IsNullOrWhiteSpace(text)) return 0;
         var applied = new List<Hotkey>();
+        int version = 1; // the version of the saved string (none = 1)
         foreach (var raw in text.Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             int eq = raw.IndexOf('=');
             if (eq < 0)
             {
-                if (!(raw.Length > 1 && raw[0] == 'v' && int.TryParse(raw.AsSpan(1), out _))) skipped.Add(raw);
+                if (raw.Length > 1 && raw[0] == 'v' && int.TryParse(raw.AsSpan(1), out int v)) version = v;
+                else skipped.Add(raw);
                 continue; // versions > 1 are read best-effort (same item format)
             }
             var h = ById(raw[..eq].Trim());
-            if (h == null || !h.Rebindable || !TryParseSpec(raw[(eq + 1)..], out var keys, out var mods) || !ValidBinding(h, keys))
+            Key[] keys = [];
+            var mods = KeyMods.None;
+            // "None" = an entry newer than some binding of the player's, left without a key (see below).
+            bool none = h is { Since: > 1 } && raw.AsSpan(eq + 1).Trim().Equals(NoKey, StringComparison.OrdinalIgnoreCase);
+            if (h == null || !h.Rebindable || (!none && (!TryParseSpec(raw[(eq + 1)..], out keys, out mods) || !ValidBinding(h, keys))))
             {
                 skipped.Add(raw);
                 continue;
@@ -223,6 +231,13 @@ public static partial class Hotkeys
             var (a, b, _) = cl[0];
             int ia = applied.IndexOf(a), ib = applied.IndexOf(b);
             // The one applied later; an entry still on its default is never the one to undo (defaults never clash).
+            // An older string cannot know an entry added after it: that entry gives up its key, never the player's one.
+            var newer = a.IsDefault && a.Since > version ? a : b.IsDefault && b.Since > version ? b : null;
+            if (newer != null)
+            {
+                newer.SetBinding([], newer.DefaultMods);
+                continue;
+            }
             var undo = a.IsDefault ? b : b.IsDefault ? a : ia > ib ? a : b;
             skipped.Add(undo.Id + "=" + Spec(undo.Keys, undo.Mods));
             undo.SetBinding(undo.DefaultKeys, undo.DefaultMods);

@@ -23,6 +23,8 @@ public sealed class UiStartup
     private readonly string? _place;
     private readonly Vector2? _mouse;
     private readonly Vector2? _lineFrom;
+    private readonly DragShape _lineShape;
+    private readonly int _lineGap;
     private int _frames;
     private bool _selectDone, _queued, _placeDone;
 
@@ -36,8 +38,9 @@ public sealed class UiStartup
         if (_place != null && _place.IndexOf('@') is int at and >= 0)
         {
             var xz = _place[(at + 1)..].Split(',');
-            if (xz.Length == 2 && float.TryParse(xz[0], System.Globalization.CultureInfo.InvariantCulture, out float lx)
+            if (xz.Length is 2 or 3 && float.TryParse(xz[0], System.Globalization.CultureInfo.InvariantCulture, out float lx)
                 && float.TryParse(xz[1], System.Globalization.CultureInfo.InvariantCulture, out float lz)) _lineFrom = new Vector2(lx, lz);
+            if (xz.Length == 3) (_lineShape, _lineGap) = xz[2] switch { "rect" => (DragShape.Rectangle, 0), "gap" => (DragShape.Rectangle, 1), "wall" => (DragShape.Wall, 0), _ => (DragShape.Line, 0) }; // (I6a)
             _place = _place[..at];
         }
         _mouse = o.MousePos;
@@ -142,7 +145,7 @@ public sealed class UiStartup
         {
             int bp = _ctx.Db.IndexOf(_place!);
             if (bp >= 0) _sel.Placement.Begin(bp);
-            if (bp >= 0 && _lineFrom is Vector2 lf) _sel.Placement.DebugHoldLine(lf);
+            if (bp >= 0 && _lineFrom is Vector2 lf) _sel.Placement.DebugHoldLine(lf, _lineShape, _lineGap);
             _placeDone = true;
         }
     }
