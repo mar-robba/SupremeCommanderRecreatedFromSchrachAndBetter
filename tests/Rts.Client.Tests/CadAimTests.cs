@@ -59,6 +59,11 @@ public class CadAimTests(ITestOutputHelper output)
         var shots = new List<Shot>();
         SimSnapshot? prev = null;
 
+        // a weapon only the hull can bring there gets the time of that turn on top: a long body on legs turns a few degrees a second
+        float Turn(WeaponBlueprint g) => !g.HullAimed || (degrees >= g.YawMin && degrees <= g.YawMax) ? 0
+            : MathF.Min(MathF.Abs(DMath.AngleDiff(degrees / Deg, g.YawMin / Deg)), MathF.Abs(DMath.AngleDiff(degrees / Deg, g.YawMax / Deg))) * Deg;
+        ticks += (int)MathF.Ceiling(unit.Weapons.Max(Turn) / unit.Movement.TurnRate / UnitRig.TickSeconds);
+
         for (int tick = 0; tick < idle + ticks; tick++)
         {
             if (tick == idle) them = world.SpawnUnit(db.IndexOf(foe.Id), 1, at, 0);
@@ -83,10 +88,7 @@ public class CadAimTests(ITestOutputHelper output)
                 int w = p.WeaponIndex[i];
                 var marks = CadMarkers.OfWeapon(asset, w).SelectMany(m => m.PointsMm.Select(_ => m.Node)).ToArray();
                 int barrel = barrels[w]++ % marks.Length, node = marks[barrel];
-                float rest = 0; // the barrel is modelled at the rest of its pitch joints
-                for (int a = node; a > 0; a = asset.Nodes[a].Parent)
-                    if (pose.Drivers.Rules[a]?.Primary.Kind == CadDriverKind.WeaponPitch) rest += asset.Nodes[a].Rest / Deg;
-                var drawn = Vector3.Normalize(Vector3.TransformNormal(Vector3.TransformNormal(new Vector3(0, MathF.Sin(rest), MathF.Cos(rest)), matrices[node]), place));
+                var drawn = Vector3.Normalize(Vector3.TransformNormal(Vector3.TransformNormal(pose.Drivers.ModelledBarrel(node), matrices[node]), place));
                 int first = 0;
                 for (int b = 0; b < w; b++) first += muzzles.Barrels(b);
                 var mouth = tips[first + barrel].Pos;
@@ -201,6 +203,48 @@ public class CadAimTests(ITestOutputHelper output)
             Assert.Equal(elevation > min && elevation < max, value > -10 && value < 40);
         }
         Assert.Null(CadTestUnits.PitchArc(asset, 1, [1]));
+    }
+
+    /// <summary>A mount on a part that is modelled turned (a spine curved at rest): its barrel is modelled along both rests,
+    /// its value counts from that part's ahead, and the arc of the simulation is turned with it.</summary>
+    [Fact]
+    public void AMountOnACurvedBodyIsAimedFromWhereTheBodyPoints()
+    {
+        var asset = new CadAsset
+        {
+            Nodes =
+            [
+                new CadNode(),
+                new CadNode { Name = "spine", Parent = 0, Axis = new Vector3(0, 0, 1), Rest = 20, Min = -40, Max = 40 },
+                new CadNode { Name = "mount", Parent = 1, Axis = new Vector3(0, 0, 1), Rest = -35, Min = -150, Max = 150 },
+            ],
+            Manifest = new CadManifest(),
+        };
+        asset.Manifest.Drivers.Add(("mount", new CadDriverRule(new CadDriver(CadDriverKind.WeaponYaw, 0), null)));
+        var drivers = new CadDrivers(asset, [Vector3.UnitY, Vector3.UnitY, Vector3.UnitY]);
+        var barrel = drivers.ModelledBarrel(2);
+        Assert.Equal(-15, MathF.Atan2(barrel.X, barrel.Z) * Deg, 3);
+        // the unit heads +z, the target 50° to the model's left of it (+x): 30° past where the body points
+        var aim = new AimChannel(MathF.PI / 2 - 50 / Deg, 0, true);
+        var signals = MotionSignals.Still(Matrix4x4.Identity).With([aim]);
+        Assert.Equal(30, drivers.Target(2, 0, signals, Matrix4x4.Identity, 0, 0, 0.1f).Value, 3);
+        // the simulation's degrees go to the right: the spine holds the arc 20° to the left
+        Assert.Equal((-170f, 130f), CadTestUnits.YawArc(asset, 0, [2]));
+    }
+
+    /// <summary>A barrel that spins is modelled along the axis it spins about, whichever way the sheet points that axis.</summary>
+    [Fact]
+    public void ASpinningBarrelIsModelledAlongItsAxis()
+    {
+        var axis = Vector3.Normalize(new Vector3(0, -0.07f, -1));
+        var asset = new CadAsset
+        {
+            Nodes = [new CadNode(), new CadNode { Name = "canne", Parent = 0, Min = -1440, Max = 1440 }],
+            Manifest = new CadManifest(),
+        };
+        asset.Manifest.Drivers.Add(("canne", new CadDriverRule(new CadDriver(CadDriverKind.Spin, -1, A: 720), null)));
+        var barrel = new CadDrivers(asset, [Vector3.UnitY, axis]).ModelledBarrel(1);
+        Assert.Equal(-axis, barrel);
     }
 
     /// <summary>A target up or down a slope: every shot of the cannons leaves a barrel raised or lowered to it, and the first comes.</summary>

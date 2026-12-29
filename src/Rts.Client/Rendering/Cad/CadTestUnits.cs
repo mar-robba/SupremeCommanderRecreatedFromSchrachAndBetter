@@ -92,7 +92,9 @@ public static class CadTestUnits
     {
         var (min, max) = asset.Glb.BoundsCad();
         var (fmin, fmax) = asset.FitBoundsCad();
-        var keys = asset.Manifest.Markers.Keys.Where(k => k < UnitStore.MaxWeapons).ToArray();
+        // a weapon of the simulation is a slot of the drivers: a slot with no marker below one with a marker is a weapon too
+        var marked = asset.Manifest.Markers.Keys.Where(k => k < UnitStore.MaxWeapons).ToArray();
+        var keys = Enumerable.Range(0, marked.Length == 0 ? 0 : marked.Max() + 1).ToArray();
         var weapons = keys.Select(k => CadMarkers.OfWeapon(asset, k)).ToArray();
         IEnumerable<int> Barrels(int i) => i < weapons.Length ? weapons[i].Select(m => m.Node) : [];
         var arcs = (keys.Length > 0 ? keys : [0]).Select((k, i) => YawArc(asset, k, Barrels(i))).ToArray();
@@ -178,16 +180,24 @@ public static class CadTestUnits
         {
             float lo = 0, hi = 0;
             bool turns = false;
+            float modelled = 0; // the heading the joints that do not aim hold the chain at (a spine curved at rest)
             for (int n = end; n >= 0; n = a.Nodes[n].Parent)
             {
-                if (!Drives(n, aim)) continue;
                 var node = a.Nodes[n];
+                if (!Drives(n, aim))
+                {
+                    if (aim == CadDriverKind.WeaponYaw && node.Kind == CadJointKind.Rotation && MathF.Abs(node.Axis.Z) > 0.9f)
+                        modelled += flipped(node) ? -node.Rest : node.Rest;
+                    continue;
+                }
                 bool other = flipped(node);
                 lo += other ? -node.Max : node.Min;
                 hi += other ? -node.Min : node.Max;
                 turns = true;
             }
             any &= turns;
+            lo += modelled;
+            hi += modelled;
             if (hi - lo >= 360) continue;
             min = MathF.Max(min, lo);
             max = MathF.Min(max, hi);

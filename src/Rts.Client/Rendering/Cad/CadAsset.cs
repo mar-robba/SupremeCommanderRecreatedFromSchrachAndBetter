@@ -295,11 +295,21 @@ public sealed class CadAsset
     /// </summary>
     public float VisibleShare(Func<int, bool> filter, int res = 192)
     {
+        var (seen, all) = VisiblePixels(Glb, res);
+        long hit = 0;
+        for (int i = 0; i < seen.Length; i++) if (filter(i)) hit += seen[i];
+        return all == 0 ? 0 : (float)hit / all;
+    }
+
+    /// <summary>The same rasterisation, counted per piece: the pixels each one covers, and all covered pixels.</summary>
+    public static (long[] PerPiece, long All) VisiblePixels(GlbModel Glb, int res = 192)
+    {
         var (min, max) = Glb.BoundsCad();
         var ext = max - min;
         float px = MathF.Max(ext.X, MathF.Max(ext.Y, ext.Z)) / res;
         var world = Glb.Pieces.Select(p => p.Positions.Select(v => Vector3.Transform(v, p.Local)).ToArray()).ToArray();
-        long hit = 0, all = 0;
+        var perPiece = new long[Glb.Pieces.Length];
+        long all = 0;
         // (u axis, v axis, depth axis, depth sign): top (+Z down), left (+Y), right (−Y), front (+X), back (−X)
         foreach (var (u, v, d, sign) in new[] { (0, 1, 2, 1f), (0, 2, 1, 1f), (0, 2, 1, -1f), (1, 2, 0, 1f), (1, 2, 0, -1f) })
         {
@@ -316,7 +326,7 @@ public sealed class CadAsset
                     Raster(pos[idx[t]], pos[idx[t + 1]], pos[idx[t + 2]], pi);
             }
             for (int k = 0; k < owner.Length; k++)
-                if (owner[k] >= 0) { all++; if (filter(owner[k])) hit++; }
+                if (owner[k] >= 0) { all++; perPiece[owner[k]]++; }
 
             void Raster(Vector3 a, Vector3 b, Vector3 c, int piece)
             {
@@ -349,6 +359,6 @@ public sealed class CadAsset
                 if (z > depth[k]) { depth[k] = z; owner[k] = piece; }
             }
         }
-        return all == 0 ? 0 : (float)hit / all;
+        return (perPiece, all);
     }
 }
