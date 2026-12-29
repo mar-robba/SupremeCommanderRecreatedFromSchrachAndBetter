@@ -189,6 +189,13 @@ public static partial class CadCheck
                 string unit = a.Nodes[n].Kind == CadJointKind.Translation ? "mm/s" : "deg/s";
                 faults.Add((fastest[n], F($"{a.Nodes[n].Name}: {degMm[n]:0} {unit} ({fastest[n]:0.0} times the cap of {capOf[n]:0}) {where[n]}")));
             }
+        // the samples are wrapped to half a turn, so a spin driver fast enough would read slow: its own rate is asked too
+        for (int n = 1; n < count; n++)
+            if (pose.Drivers.Rules[n] is { } rule)
+                foreach (var d in new[] { rule.Primary, rule.Fallback })
+                    if (d is { Kind: CadDriverKind.Spin } && MathF.Abs(d.A) > MaxSpinDegPerSec)
+                        faults.Add((MathF.Abs(d.A) / MaxSpinDegPerSec,
+                            F($"{a.Nodes[n].Name}: the spin driver turns {MathF.Abs(d.A):0} deg/s, the cap of a rotor is {MaxSpinDegPerSec:0}")));
         return pictures == 0 && a.Sheet.Clips.Length == 0
             ? new CadCheckResult("jumps", CadVerdict.NotApplicable, "nothing moves it: no driver, no leg, no clip", [])
             : Result("jumps", $"{pictures} pictures of the scripted life, {a.Sheet.Clips.Length} clips", faults);

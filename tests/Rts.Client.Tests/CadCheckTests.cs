@@ -89,6 +89,19 @@ public class CadCheckTests
         Assert.True(r.Verdict == expected, string.Join("; ", r.Faults.Prepend(r.Detail)));
     }
 
+    /// <summary>300 degrees a picture reads as -60: the driver's own rate is what is asked.</summary>
+    [Theory]
+    [InlineData(2700f, CadVerdict.Pass)]
+    [InlineData(9000f, CadVerdict.Fail)]
+    [InlineData(-9000f, CadVerdict.Fail)]
+    public void ASpinDriverFasterThanARotorIsCaught(float rate, CadVerdict expected)
+    {
+        var a = Model("giunto\tturret\t-\trotazione\t0 0 1000\t0 0 1\t0\t-7200\t7200");
+        a.Manifest.Drivers.Add(("turret", new CadDriverRule(new CadDriver(CadDriverKind.Spin, A: rate), null)));
+        var r = Of(a, "jumps");
+        Assert.True(r.Verdict == expected, string.Join("; ", r.Faults.Prepend(r.Detail)));
+    }
+
     /// <summary>A slide drawn forwards has its travel below rest, one drawn backwards above it: both kick.</summary>
     [Theory]
     [InlineData(-300f, 0f, -300f)]
