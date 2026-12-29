@@ -52,7 +52,7 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
   that would give/receive a bonus while placing a structure; Structure drags
   (`Input/BuildPlacement` = input and ghosts, `Input/PlacementShapes` = pure layout): Shift+drag a line, Shift+Alt+drag a
   rectangle (`BuildGap` = 0 / 1 free cells), a drag with a wall section (with or without Shift) every cell to the cursor,
-  4-connected. A drag never lays more than the builders' free order places; a line goes to all builders together, a
+  4-connected. A drag never lays more than the builders' free order places (true queue length, `UnitView.OrdersQueued`; with none it sends nothing); a line goes to all builders with room, a
   rectangle or a wall is split among them, nearest first. Extractors are never dragged.
 - Commander toggles and their buttons: `Input/UnitToggles.Overcharge.cs` (O, `OverchargeSelection` of the selected
   commanders: count, armed, ready = army stores ≥ MinEnergy; sends `SetOverchargeCommand`, armed =

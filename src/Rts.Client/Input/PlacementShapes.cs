@@ -50,6 +50,14 @@ public static class PlacementShapes
     /// <summary>The shape of a drag already open: Alt pressed with Shift turns it into a rectangle, and it stays one.</summary>
     public static DragShape WhileDragging(DragShape current, bool shift, bool alt) => shift && alt ? DragShape.Rectangle : current;
 
+    /// <summary>Cursor text when no selected builder has a free place in its order queue.</summary>
+    public const string QueueFull = "order queue full";
+
+    /// <summary>The builders that get copy <paramref name="copy"/> of a line (all of them get the line, in order):
+    /// those with more than <paramref name="copy"/> free places.</summary>
+    public static int[] LineBuilders(IReadOnlyList<int> room, int copy) =>
+        Enumerable.Range(0, room.Count).Where(e => room[e] > copy).ToArray();
+
     /// <summary>Fills <paramref name="into"/> with the ghost centers, anchor first; returns the count (at least 1).</summary>
     public static int Line(Vector2 anchor, Vector2 cursor, int footX, int footZ, List<Vector2> into, int max = MaxCount)
     {

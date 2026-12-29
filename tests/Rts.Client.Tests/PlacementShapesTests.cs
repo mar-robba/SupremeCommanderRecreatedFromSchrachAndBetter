@@ -1,5 +1,11 @@
 using System.Numerics;
 using Rts.Client.Input;
+using Rts.Client.Menus;
+using Rts.Sim.Core;
+using Rts.Sim.Data;
+using Rts.Sim.Orders;
+using Rts.Sim.Snapshot;
+using Rts.Sim.World;
 
 namespace Rts.Client.Tests;
 
@@ -202,6 +208,34 @@ public class PlacementShapesTests
         Assert.Equal(3, res.Count(r => r.Engineers.Contains(1)));
         Assert.Equal(4, res.Count); // the fifth has no room anywhere
         Assert.DoesNotContain(res, r => r.Engineers.Contains(2));
+    }
+
+    /// <summary>The snapshot copies at most 32 orders of a unit: the free places come from the true length.</summary>
+    [Theory]
+    [InlineData(40, 24)]
+    [InlineData(64, 0)]
+    public void RoomCountsTheWholeQueueNotTheCopiedPart(int orders, int free)
+    {
+        var db = BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir);
+        var sim = GameSession.CreateSimulation(db, GameConfig.FromOptions(ClientOptions.Parse(["--demo"])), out _);
+        sim.Step([]);
+        var u = sim.World.Units;
+        int slot = u.AliveList[0];
+        u.Orders[slot].Clear();
+        for (int i = 0; i < orders; i++) u.Orders[slot].Enqueue(Order.BuildAt(0, new(i, 0)));
+        var snap = new SimSnapshot();
+        SnapshotWriter.Write(sim.World, snap);
+        Assert.True(snap.TryGetUnit(slot, snap.Units[snap.SlotToView[slot]].Gen, out var v));
+        Assert.Equal([free], BuildPlacement.Room([new UnitHandle(slot, v.Gen)], snap, true));
+        Assert.Equal([64], BuildPlacement.Room([new UnitHandle(slot, v.Gen)], snap, false));
+    }
+
+    [Fact]
+    public void ALineSkipsBuildersWithoutRoom()
+    {
+        Assert.Equal([0, 2], PlacementShapes.LineBuilders([2, 0, 5], 0));
+        Assert.Equal([2], PlacementShapes.LineBuilders([2, 0, 5], 2));
+        Assert.Empty(PlacementShapes.LineBuilders([0, 0], 0));
     }
 
     [Fact]

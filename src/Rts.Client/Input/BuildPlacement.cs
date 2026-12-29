@@ -181,7 +181,9 @@ public sealed class BuildPlacement
                 return;
             }
             if (Error != PlacementError.None) { _rejectFlashUntil = FrameClock.Time + 0.35; UiSounds.Error(); return; }
-            SendBuild(builders, BpIndex, Pos, Heading, shift);
+            var to = PlacementShapes.LineBuilders(Room(builders, snap, shift), 0);
+            if (to.Length == 0) { _rejectFlashUntil = FrameClock.Time + 0.35; UiSounds.Error(); return; }
+            SendBuild(to.Select(e => builders[e]).ToArray(), BpIndex, Pos, Heading, shift);
             UiSounds.Confirm();
             if (shift) _placedWithShift = true;
             else Cancel();
@@ -189,12 +191,12 @@ public sealed class BuildPlacement
     }
 
     /// <summary>Free places per builder (<see cref="OrderQueue.MaxOrders"/>); all of them when the orders replace the queue.</summary>
-    private static int[] Room(UnitHandle[] builders, SimSnapshot snap, bool queue)
+    public static int[] Room(UnitHandle[] builders, SimSnapshot snap, bool queue)
     {
         var room = new int[builders.Length];
         for (int e = 0; e < room.Length; e++)
             room[e] = queue && snap.TryGetUnit(builders[e].Index, builders[e].Generation, out var v)
-                ? Math.Max(0, OrderQueue.MaxOrders - v.OrderCount) : OrderQueue.MaxOrders;
+                ? Math.Max(0, OrderQueue.MaxOrders - v.OrdersQueued) : OrderQueue.MaxOrders;
         return room;
     }
 
@@ -205,7 +207,8 @@ public sealed class BuildPlacement
         {
             DragShape.Rectangle => PlacementShapes.Rectangle(anchor, Pos, bp.FootprintX, bp.FootprintZ, Gap, LinePos, Math.Min(PlacementShapes.MaxRectangle, room)),
             DragShape.Wall => PlacementShapes.Wall(anchor, Pos, bp.FootprintX, bp.FootprintZ, LinePos, Math.Min(PlacementShapes.MaxWall, room)),
-            _ => new ShapeSize(PlacementShapes.Line(anchor, Pos, bp.FootprintX, bp.FootprintZ, LinePos), 1, false),
+            _ => new ShapeSize(PlacementShapes.Line(anchor, Pos, bp.FootprintX, bp.FootprintZ, LinePos,
+                Math.Clamp(_room.Max(), 1, PlacementShapes.MaxCount)), 1, false),
         };
         LineErr.Clear();
         foreach (var p in LinePos) LineErr.Add(Grid.Check(bp, p));
@@ -221,9 +224,10 @@ public sealed class BuildPlacement
             if (LineErr[i] == PlacementError.None) valid.Add(LinePos[i]);
         LinePos.Clear();
         LineErr.Clear();
-        if (valid.Count == 0) { _rejectFlashUntil = FrameClock.Time + 0.35; UiSounds.Error(); return; }
+        if (valid.Count == 0 || _room.Sum() == 0) { _rejectFlashUntil = FrameClock.Time + 0.35; UiSounds.Error(); return; }
         if (_shape == DragShape.Line)
-            foreach (var p in valid) SendBuild(builders, BpIndex, p, Heading, true);
+            for (int i = 0; i < valid.Count; i++)
+                SendBuild(PlacementShapes.LineBuilders(_room, i).Select(e => builders[e]).ToArray(), BpIndex, valid[i], Heading, true);
         else
         {
             var at = new Vector2[builders.Length];
@@ -515,6 +519,7 @@ public sealed class BuildPlacement
     public string? LineHint()
     {
         if (!LineActive || LinePos.Count == 0) return null;
+        if (_room.Sum() == 0) return PlacementShapes.QueueFull;
         int bad = 0;
         foreach (var e in LineErr) if (e != PlacementError.None) bad++;
         var ec = _ctx.Db[BpIndex].Economy;
