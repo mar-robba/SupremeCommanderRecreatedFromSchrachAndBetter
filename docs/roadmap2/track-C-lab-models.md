@@ -29,8 +29,8 @@ Branch `owner/cad-textured`. One agent after the other, Sonnet, medium effort.
 | 1 | Reader: any standard glb with free, unique object names; the sheet binds them with `oggetto`; sheet and `model.json` optional | done (facd7329) |
 | 2 | Images inside the glb: colour, relief, finish, own light; PNG, square, at most 2048 | done (cb11767a) |
 | 3 | Drawing on Vulkan, near and small path; nothing new on OpenGL | done on the stage (248bfc24) |
-| 4 | Looked at in the sandbox: near, far, army colour, shadow, wreck, building, cloak, levels with their own images | in progress |
-| 5 | Speed, memory, docs, merge gate | in progress |
+| 4 | Looked at in the sandbox: near, far, army colour, shadow, wreck, building, cloak, levels with their own images | done: images and levels right near and far; half built, cloaked and wreck show the material's factor colour, no images |
+| 5 | Speed, memory, docs, merge gate | done: no loss measured (paired runs, 50 `carro_hover`: -1 % fps, inside the scatter); plain-model shots identical; a model with three 1024 images takes 16 MiB of card memory |
 | 6 | One review, merge into main, contract text aligned to what the game reads | to do |
 
 **Finished when**
@@ -49,4 +49,5 @@ Branch `owner/cad-textured`. One agent after the other, Sonnet, medium effort.
 
 ## 4. Found on the way
 - This raylib build decodes no JPEG: the contract says PNG.
+- `--model-swap` lowercases the blueprint id and looks it up exactly, so an id with capitals (`cybran_commander+CloakingGenerator`) cannot be swapped (older than TX1).
 - `flangia_pbr.glb` and `pistone_pbr.glb` of the laboratory have an all-black colour image, and hold the bake mesh over the detailed one: to be repaired there.
