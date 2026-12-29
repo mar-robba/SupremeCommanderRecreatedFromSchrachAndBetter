@@ -39,7 +39,10 @@ G4 = tracks / wheels / torso stand still (paused module, "does not move here", n
    an axis horizontal (`CadRecognize.Rules.cs`, `ClassifyLegChains`); vespro's cause was not looked for.
 5. **Weapon not or wrongly recognized: 3** (antiaerea_mk3 none, flapjack none, castoro a crane). antiaerea_mk3 has no `canna` material,
    which the gun rule needs (G2).
-6. centipiede_eroe strikes nothing in the stage fight: 1.
+6. centipiede_eroe strikes nothing in the stage fight: 1. **Repaired:** its test unit turns 0.83 deg/s and its gun needs the hull,
+   which with the cube behind could not come round within a phase of fire (15 s); the stage now puts the cube only as far round as the
+   hull comes in 8 s (`StageFight.Bearing`). The sim rules are unchanged. Left: that turn rate is the gait's at walking speed
+   (`CadTurnPace`, leg module), also while standing.
 
 ## Not covered
 

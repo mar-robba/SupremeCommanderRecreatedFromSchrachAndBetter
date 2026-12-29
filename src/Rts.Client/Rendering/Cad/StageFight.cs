@@ -20,7 +20,8 @@ namespace Rts.Client.Rendering.Cad;
 /// <para>The way, about <see cref="DriveSeconds"/> at top speed, is 0.5 to 1 of the model's longest side L. The distance between the
 /// centres is <see cref="Lengths"/> · L, but at most 0.8 of the shorter of the two ranges, and never so near that the two touch (the way is
 /// shortened so the model does not drive over the target). The
-/// target stands behind the model (G6: the fight shows the joints, then the hull, coming round before the first shot). It has no
+/// target stands behind the model (G6: the fight shows the joints, then the hull, coming round before the first shot); a model
+/// whose hull would need more than <see cref="ComeSeconds"/> for that has it less far round (<see cref="Bearing"/>). It has no
 /// order, so it never walks: it shoots what is in its range.</para>
 /// </summary>
 public sealed class StageFight
@@ -29,6 +30,8 @@ public sealed class StageFight
     /// <summary>A phase of fire ends when the one shot at has lost this share of its health, or after <see cref="MostSeconds"/>.</summary>
     public const float Loss = 1 / 3f;
     public const int MostSeconds = 15;
+    /// <summary>The most of a phase of fire the hull is given to come round to the target.</summary>
+    public const float ComeSeconds = 8;
     private const float Ground = 10; // the map's height: above the water
     private const int Seed = 7, HitTicks = 3, MostGround = 1024; // world units: a model of about 400 m
 
@@ -94,8 +97,8 @@ public sealed class StageFight
     };
 
     /// <param name="db">Another database that holds both units; null = one of these two alone.</param>
-    /// <param name="bearing">Where the target stands, from the direction the model faces (radians); default behind.</param>
-    public StageFight(UnitBlueprint unit, float scale, float lift, Matrix4x4 home, UnitBlueprint? target = null, BlueprintDb? db = null, float bearing = MathF.PI)
+    /// <param name="bearing">Where the target stands, from the direction the model faces (radians); default <see cref="Bearing"/>.</param>
+    public StageFight(UnitBlueprint unit, float scale, float lift, Matrix4x4 home, UnitBlueprint? target = null, BlueprintDb? db = null, float? bearing = null)
     {
         (Unit, Target, Scale, Lift) = (unit, target ?? CadTestUnits.TargetOf(unit), scale, lift);
         Home = new Vector3(home.M41, 0, home.M43);
@@ -118,7 +121,8 @@ public sealed class StageFight
         float way = speed > 0 ? Math.Min(Math.Clamp(DriveSeconds * speed, 0.5f * length, length), Distance - clear) : 0;
 
         var fwd = new Vector2(MathF.Cos(Heading), MathF.Sin(Heading));
-        var toFoe = new Vector2(MathF.Cos(Heading + bearing), MathF.Sin(Heading + bearing));
+        float round = bearing ?? Bearing(unit);
+        var toFoe = new Vector2(MathF.Cos(Heading + round), MathF.Sin(Heading + round));
         float room = 2 * (way + Distance) + 4 * length + 8;
         if (!(room <= MostGround)) throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"the model is {length / scale:0} m long, too large for the simulation's ground (is it in metres?)"));
         int size = 64 * (int)MathF.Ceiling(room / 64);
@@ -173,6 +177,17 @@ public sealed class StageFight
                 if (_ticks[i].Taken > 0 && _ticks[i].Dealt > 0 && _ticks[i - 1].Snap.Projectiles[p].Army == 0) show = any;
             }
         Show = show >= 0 ? show : any;
+    }
+
+    /// <summary>Where the target stands (radians from the model's heading): behind, unless a weapon the hull aims could not bear on
+    /// it within <see cref="ComeSeconds"/> of turning (a large walker turns a degree a second: nothing would be shot before the phase
+    /// ends). Then as far round as that weapon's arc plus that turn.</summary>
+    private static float Bearing(UnitBlueprint unit)
+    {
+        float turn = float.DegreesToRadians(unit.Movement.TurnRate) * ComeSeconds, most = MathF.PI;
+        foreach (var w in unit.Weapons)
+            if (w.HullAimed) most = MathF.Min(most, float.DegreesToRadians(MathF.Max(0, MathF.Min(w.YawMax, -w.YawMin))) + turn);
+        return most;
     }
 
     /// <summary>The state after a tick. The barrels are counted from the shots new in it, by the game's rule (<see cref="MuzzleMath"/>).</summary>
