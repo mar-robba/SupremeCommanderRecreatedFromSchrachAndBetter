@@ -78,7 +78,7 @@ public static class CadTestUnits
         if (File.Exists(System.IO.Path.Combine(dir, "model.json"))) // markers and virtual joints need the vertices
             return Make(CadAsset.TryGet(name, out var a, out var error, dir) ? a! : throw new CadFormatException(name, "model", error), dir);
         var glb = GlbReader.ReadBoxes(System.IO.Path.Combine(dir, name + ".glb"));
-        var sheet = KinematicSheet.Load(System.IO.Path.Combine(dir, name + ".cinematica.txt"), glb.Pieces.Length);
+        var sheet = KinematicSheet.Of(dir, name, glb);
         bool isStatic = CadManifest.Default(name, glb, sheet, out _).FitBox == "static";
         var (min, max) = glb.BoundsCad();
         var (fmin, fmax) = glb.BoundsCad(p => !isStatic || !sheet.PieceJoint.ContainsKey(p.Index));

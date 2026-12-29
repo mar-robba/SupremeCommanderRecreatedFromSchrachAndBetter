@@ -149,7 +149,7 @@ public sealed class CadAsset
         var sw = Stopwatch.StartNew();
         dir ??= Dir(name);
         var glb = GlbReader.Read(System.IO.Path.Combine(dir, name + ".glb"));
-        var sheet = KinematicSheet.Load(System.IO.Path.Combine(dir, name + ".cinematica.txt"), glb.Pieces.Length);
+        var sheet = KinematicSheet.Of(dir, name, glb);
         string json = System.IO.Path.Combine(dir, "model.json");
         string[] unknown = [];
         var manifest = System.IO.File.Exists(json) ? CadManifest.Load(json) : CadManifest.Default(name, glb, sheet, out unknown); // (G1)
@@ -270,7 +270,7 @@ public sealed class CadAsset
     /// <summary>The model folders of <see cref="Root"/> (those with a <c>model.json</c>) and of <see cref="ExtraRoot"/>, by name.</summary>
     public static string[] Names() => Names(Root, ExtraRoot);
 
-    /// <summary>The model folders of <paramref name="root"/> with a <c>model.json</c> and those of <paramref name="extra"/> with a glb and a sheet.</summary>
+    /// <summary>The model folders of <paramref name="root"/> with a <c>model.json</c> and those of <paramref name="extra"/> with a glb.</summary>
     public static string[] Names(string root, string? extra)
     {
         var names = Directory.Exists(root) ? Directory.GetDirectories(root).Where(d => File.Exists(System.IO.Path.Combine(d, "model.json"))) : [];
@@ -278,11 +278,11 @@ public sealed class CadAsset
         return names.Select(d => System.IO.Path.GetFileName(d)).Distinct().Order(StringComparer.Ordinal).ToArray();
     }
 
-    /// <summary>(G1) <c>NAME/</c> holds <c>NAME.glb</c> and <c>NAME.cinematica.txt</c>.</summary>
+    /// <summary>(G1) <c>NAME/</c> holds <c>NAME.glb</c> (the only file a model must have).</summary>
     public static bool IsModelFolder(string dir)
     {
         string name = System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(dir));
-        return File.Exists(System.IO.Path.Combine(dir, name + ".glb")) && File.Exists(System.IO.Path.Combine(dir, name + ".cinematica.txt"));
+        return File.Exists(System.IO.Path.Combine(dir, name + ".glb"));
     }
 
     // ------------------------------------------------------------------ the visible surface

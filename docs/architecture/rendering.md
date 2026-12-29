@@ -366,6 +366,13 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   (pieces, vertices, triangles, per joint, bounds, materials), copies, re-hashes the copy, writes `source.txt`;
   `--check` = the copies still match `source.txt` and the source (a re-export shows). It refuses a destination
   inside the library's `uscite` folder; it never runs the library's own CLI.
+- (TX1) Two forms of glb (`GlbReader`). The exporter's: generator "Open CASCADE", or one mesh-less root with the −90° X and
+  meshes `material__NNNN__path` numbered 0..N−1; only the first is then held to that naming when a name is wrong. Every other
+  file is **general**: unique free object names, any hierarchy, glTF material names, node transforms baked into the
+  vertices (mirrored ones turn the winding), glTF Y-up → CAD Z-up, so the model faces Blender +X; pieces are numbered in file
+  order and `Path` = the object's name. Its materials need no palette entry. The sheet's line `oggetto<TAB>NAME<TAB>JOINT`
+  binds an object and those below it (an object's own `oggetto` wins over its parent's; with a `pezzo` line for it = refused).
+  Only the glb is obligatory: no sheet = a still model, no `model.json` = the default manifest.
 - (G1) Any library folder loads: without `model.json` the manifest is `CadManifest.Default` (a palette by material name, unknown
   materials = `hull`, no drivers, no team pieces; a material that is not a library slot takes its shade from its name
   family, `CadManifest.FamilyPalette`: `corazza_uef` is armour, `carica_emp` energy). `CadAsset.ExtraRoot` is a second folder of models, after `data/models/cad/`: null in

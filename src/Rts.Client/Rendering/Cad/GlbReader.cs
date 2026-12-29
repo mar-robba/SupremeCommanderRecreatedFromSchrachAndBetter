@@ -31,6 +31,11 @@ public sealed class GlbPiece
     public string Path = "";
     public string NodeName = "";
     public int Node;
+    /// <summary>The names of the piece's node and of the nodes above it, the piece's own first (unnamed nodes left out):
+    /// what an <c>oggetto</c> line of the sheet binds.</summary>
+    public string[] Chain = [];
+    /// <summary>The glTF material of each face, into <see cref="GlbModel.Materials"/>; −1 = none.</summary>
+    public int[] FaceMaterial = [];
     /// <summary>Piece frame → CAD frame of the model (metres, row vectors: <c>v' = v · Local</c>).</summary>
     public Matrix4x4 Local = Matrix4x4.Identity;
     public Vector3[] Positions = [];
@@ -67,6 +72,12 @@ public sealed class GlbModel
     public string File = "";
     public string Generator = "";
     public Matrix4x4 Root = Matrix4x4.Identity;
+    /// <summary>Read in the general form: free object names and material names, not the CAD exporter's.</summary>
+    public bool General;
+    /// <summary>The names of every node: what the sheet's <c>oggetto</c> may name.</summary>
+    public HashSet<string> ObjectNames = new(StringComparer.Ordinal);
+    /// <summary>The glTF material names, by material index.</summary>
+    public string[] Materials = [];
     public GlbPiece[] Pieces = [];
     public int Vertices;
     public int Triangles;
@@ -92,11 +103,13 @@ public sealed class GlbModel
 }
 
 /// <summary>
-/// (Track C, C1) Reads the glTF 2.0 binary subset the owner's CAD exporter (OCCT) writes, rendering.md "CAD models":
-/// one JSON chunk and one BIN chunk; one root node with the −90° X rotation (CAD Z-up → glTF Y-up, checked then
-/// ignored) and below it nodes with TRS or <c>matrix</c>; a mesh node per piece; triangle primitives with POSITION +
-/// NORMAL (float VEC3, TEXCOORD_0 ignored), indices UNSIGNED_BYTE / SHORT / INT or none, any byteStride. Everything
-/// else is refused with a <see cref="CadFormatException"/>. Pure C#, no raylib, headless.
+/// (Track C) Reads a glTF 2.0 binary model, rendering.md "CAD models": one JSON chunk and one BIN chunk; triangle
+/// primitives with POSITION + NORMAL (float VEC3), indices UNSIGNED_BYTE / SHORT / INT or none, any byteStride; nodes with
+/// TRS or <c>matrix</c>. Two forms. The <b>exporter's</b> (the owner's CAD library, OCCT): one root with the −90° X
+/// rotation (checked then ignored), a mesh node per piece named <c>material__NNNN__path</c>. The <b>general</b> one (every
+/// other file, e.g. Blender's): any hierarchy, unique free names, pieces numbered in file order, node transforms baked into
+/// the vertices and glTF's Y-up brought to the CAD's Z-up, so the model faces Blender +X. Everything else is refused with a
+/// <see cref="CadFormatException"/>. Pure C#, no raylib, headless.
 /// </summary>
 public static class GlbReader
 {
@@ -179,7 +192,10 @@ public static class GlbReader
         private readonly byte[] _data;
         private readonly int _binStart, _binLen;
         private readonly JsonElement _root;
-        private JsonElement[] _nodes = [], _meshes = [], _accessors = [], _views = [];
+        private JsonElement[] _nodes = [], _meshes = [], _accessors = [], _views = [], _materials = [];
+        private string[] _materialNames = [];
+        /// <summary>glTF Y-up → CAD Z-up (Blender's axes): (x, y, z) → (x, −z, y), exact.</summary>
+        private static readonly Matrix4x4 ZUp = new(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1);
         private readonly Dictionary<int, MeshData> _meshCache = new();
         public FileStream? BoxesFrom; // (G1b) ReadBoxes
 
@@ -214,28 +230,54 @@ public static class GlbReader
                 if (bl > _binLen) throw Fail(_file, "buffers[0]", $"byteLength {bl} is larger than the BIN chunk ({_binLen})");
             }
 
-            int rootNode = RootNode();
-            var rootEl = _nodes[rootNode];
-            if (rootEl.TryGetProperty("mesh", out _)) throw Fail(_file, $"node {rootNode}", "the root node carries a mesh (pieces are its children)");
-            var rootM = NodeMatrix(rootEl, $"node {rootNode}");
-            if (!CadFrame.IsExpectedRoot(rootM))
-                throw Fail(_file, $"node {rootNode} '{NameOf(rootEl)}'", "the root transform is not the exporter's −90° rotation about X (CAD Z-up → glTF Y-up)");
+            _materials = Array(_root, "materials");
+            _materialNames = _materials.Select((m, i) => NameOf(m) is { Length: > 0 } nm ? nm : $"material_{i}").ToArray();
 
+            var roots = Roots();
+            bool general = !IsExporterForm(roots, generator);
+            var rootM = Matrix4x4.Identity;
             var pieces = new List<GlbPiece>();
             var visited = new bool[_nodes.Length];
-            visited[rootNode] = true;
-            var stack = new Stack<(int Node, Matrix4x4 Parent)>();
-            foreach (int c in Children(rootEl, rootNode).Reverse()) stack.Push((c, Matrix4x4.Identity));
+            var names = new Dictionary<string, int>(StringComparer.Ordinal);
+            var stack = new Stack<(int Node, Matrix4x4 Parent, string[] Above)>();
+            if (general)
+                foreach (int r in roots.Reverse()) stack.Push((r, Matrix4x4.Identity, []));
+            else
+            {
+                if (roots.Length != 1) throw Fail(_file, "scene", $"{roots.Length} root nodes, one expected (the model's root, its pieces below it)");
+                int rootNode = roots[0];
+                var rootEl = _nodes[rootNode];
+                if (rootEl.TryGetProperty("mesh", out _)) throw Fail(_file, $"node {rootNode}", "the root node carries a mesh (pieces are its children)");
+                rootM = NodeMatrix(rootEl, $"node {rootNode}");
+                if (!CadFrame.IsExpectedRoot(rootM))
+                    throw Fail(_file, $"node {rootNode} '{NameOf(rootEl)}'", "the root transform is not the exporter's −90° rotation about X (CAD Z-up → glTF Y-up)");
+                visited[rootNode] = true;
+                string rootName = NameOf(rootEl);
+                if (rootName.Length > 0) names[rootName] = rootNode;
+                string[] above = rootName.Length > 0 ? [rootName] : [];
+                foreach (int c in Children(rootEl, rootNode).Reverse()) stack.Push((c, Matrix4x4.Identity, above));
+            }
             while (stack.Count > 0)
             {
-                var (n, parent) = stack.Pop();
+                var (n, parent, above) = stack.Pop();
                 if (visited[n]) throw Fail(_file, $"node {n}", "the node tree has a cycle or a node with two parents");
                 visited[n] = true;
                 var el = _nodes[n];
                 var local = NodeMatrix(el, $"node {n}") * parent;
-                if (el.TryGetProperty("mesh", out var meshIdx)) pieces.Add(Piece(n, el, local, IndexOf(meshIdx, _meshes.Length, $"node {n} mesh")));
-                foreach (int c in Children(el, n).Reverse()) stack.Push((c, local));
+                string name = NameOf(el);
+                if (name.Length > 0 && !names.TryAdd(name, n) && general)
+                    throw Fail(_file, $"object '{name}'", $"two objects have this name (nodes {names[name]} and {n}): names must be unique");
+                string[] chain = name.Length > 0 ? [name, .. above] : above;
+                if (el.TryGetProperty("mesh", out var meshIdx))
+                {
+                    int mesh = IndexOf(meshIdx, _meshes.Length, $"node {n} mesh");
+                    var p = general ? FreePiece(n, el, local * ZUp, mesh, pieces.Count) : Piece(n, el, local, mesh);
+                    p.Chain = chain;
+                    pieces.Add(p);
+                }
+                foreach (int c in Children(el, n).Reverse()) stack.Push((c, local, chain));
             }
+            if (general && pieces.Count == 0) throw Fail(_file, "scene", "no object with a mesh");
 
             var byIndex = new GlbPiece?[pieces.Count];
             foreach (var p in pieces)
@@ -248,9 +290,10 @@ public static class GlbReader
             }
             var m = new GlbModel
             {
-                File = _file, Generator = generator, Root = rootM, Pieces = byIndex.Select(p => p!).ToArray(),
-                Bytes = _data.LongLength,
+                File = _file, Generator = generator, Root = rootM, General = general, Pieces = byIndex.Select(p => p!).ToArray(),
+                Materials = _materialNames, Bytes = _data.LongLength,
             };
+            m.ObjectNames.UnionWith(names.Keys);
             foreach (var p in m.Pieces)
             {
                 m.Vertices += p.VertexCount;
@@ -260,25 +303,43 @@ public static class GlbReader
             return m;
         }
 
-        private int RootNode()
+        private int[] Roots()
         {
-            int[] roots;
             var scenes = Array(_root, "scenes");
             if (scenes.Length > 0)
             {
                 int s = _root.TryGetProperty("scene", out var si) ? IndexOf(si, scenes.Length, "scene") : 0;
-                roots = scenes[s].TryGetProperty("nodes", out var sn) && sn.ValueKind == JsonValueKind.Array
+                return scenes[s].TryGetProperty("nodes", out var sn) && sn.ValueKind == JsonValueKind.Array
                     ? sn.EnumerateArray().Select(e => IndexOf(e, _nodes.Length, $"scenes[{s}].nodes")).ToArray()
                     : [];
             }
-            else
-            {
-                var child = new bool[_nodes.Length];
-                for (int i = 0; i < _nodes.Length; i++) foreach (int c in Children(_nodes[i], i)) child[c] = true;
-                roots = Enumerable.Range(0, _nodes.Length).Where(i => !child[i]).ToArray();
-            }
-            if (roots.Length != 1) throw Fail(_file, "scene", $"{roots.Length} root nodes, one expected (the model's root, its pieces below it)");
-            return roots[0];
+            var child = new bool[_nodes.Length];
+            for (int i = 0; i < _nodes.Length; i++) foreach (int c in Children(_nodes[i], i)) child[c] = true;
+            return Enumerable.Range(0, _nodes.Length).Where(i => !child[i]).ToArray();
+        }
+
+        /// <summary>A file of the CAD exporter (it says so: then a broken name is refused, not read as a free one), or one of
+        /// its shape: one mesh-less root with the −90° X, the meshes named <c>material__NNNN__path</c> numbered 0..N−1.</summary>
+        private bool IsExporterForm(int[] roots, string generator)
+        {
+            if (generator.StartsWith("Open CASCADE", StringComparison.Ordinal)) return true;
+            if (roots.Length != 1 || _nodes[roots[0]].TryGetProperty("mesh", out _)) return false;
+            if (!CadFrame.IsExpectedRoot(NodeMatrix(_nodes[roots[0]], $"node {roots[0]}"))) return false;
+            var numbers = _nodes.Where(n => n.TryGetProperty("mesh", out _))
+                .Select(n => ExporterName(NameOf(n), out _, out int i, out _) ? i : -1).Order().ToArray();
+            return numbers.Length > 0 && numbers.Select((n, i) => n == i).All(same => same);
+        }
+
+        private static bool ExporterName(string name, out string material, out int index, out string path)
+        {
+            (material, index, path) = ("", -1, "");
+            int a = name.IndexOf("__", StringComparison.Ordinal);
+            int b = a < 0 ? -1 : name.IndexOf("__", a + 2, StringComparison.Ordinal);
+            if (a <= 0 || b < 0 || b == a + 2 || b + 2 >= name.Length) return false;
+            string digits = name.Substring(a + 2, b - a - 2);
+            if (!digits.All(char.IsAsciiDigit) || !int.TryParse(digits, out index)) { index = -1; return false; }
+            (material, path) = (name[..a], name[(b + 2)..]);
+            return true;
         }
 
         private IEnumerable<int> Children(JsonElement node, int n)
@@ -295,25 +356,72 @@ public static class GlbReader
         {
             string name = NameOf(el);
             string where = $"node {n} '{name}'";
-            int a = name.IndexOf("__", StringComparison.Ordinal);
-            int b = a < 0 ? -1 : name.IndexOf("__", a + 2, StringComparison.Ordinal);
-            if (a <= 0 || b < 0 || b == a + 2 || b + 2 >= name.Length)
-                throw Fail(_file, where, "a piece node name must read <material>__<NNNN>__<path>");
-            string digits = name.Substring(a + 2, b - a - 2);
-            if (!digits.All(char.IsAsciiDigit) || !int.TryParse(digits, out int index))
-                throw Fail(_file, where, $"'{digits}' is not a piece number (<material>__<NNNN>__<path>)");
+            if (!ExporterName(name, out string material, out int index, out string path))
+            {
+                int a = name.IndexOf("__", StringComparison.Ordinal);
+                int b = a < 0 ? -1 : name.IndexOf("__", a + 2, StringComparison.Ordinal);
+                if (a <= 0 || b < 0 || b == a + 2 || b + 2 >= name.Length)
+                    throw Fail(_file, where, "a piece node name must read <material>__<NNNN>__<path>");
+                throw Fail(_file, where, $"'{name.Substring(a + 2, b - a - 2)}' is not a piece number (<material>__<NNNN>__<path>)");
+            }
             var md = BoxesFrom == null ? MeshOf(mesh, where) : new MeshData { Pos = BoxPoints(mesh, local, $"{where} mesh {mesh}") };
             return new GlbPiece
             {
-                Index = index, Material = name[..a], Path = name[(b + 2)..], NodeName = name, Node = n, Local = local,
+                Index = index, Material = material, Path = path, NodeName = name, Node = n, Local = local,
                 Positions = md.Pos, Normals = md.Nrm, Indices = md.Idx, FaceVertexStart = md.FaceV, FaceIndexStart = md.FaceI,
+                FaceMaterial = md.FaceMat,
             };
+        }
+
+        /// <summary>A piece of the general form. <paramref name="world"/> (node transforms, then <see cref="ZUp"/>) is baked into
+        /// the vertices; a mirroring one (negative determinant) turns the triangles' winding back. The box reading keeps the
+        /// matrix on the piece instead, so both give the same boxes.</summary>
+        private GlbPiece FreePiece(int n, JsonElement el, Matrix4x4 world, int mesh, int index)
+        {
+            string name = NameOf(el);
+            string where = $"object '{name}' (node {n})";
+            if (name.Length == 0) throw Fail(_file, $"node {n}", "an object with a mesh has no name: the sheet and model.json find it by name");
+            if (el.TryGetProperty("skin", out _)) throw Fail(_file, where, "a skinned mesh: every object must be a rigid piece");
+            if (!(MathF.Abs(world.GetDeterminant()) > 1e-18f) || !Matrix4x4.Invert(world, out var inverse))
+                throw Fail(_file, where, "its scale is zero");
+            var p = new GlbPiece { Index = index, Path = name, NodeName = name, Node = n };
+            if (BoxesFrom != null)
+            {
+                p.Local = world;
+                p.Positions = BoxPoints(mesh, world, $"{where} mesh {mesh}");
+                p.Material = FirstMaterial(mesh, where);
+                return p;
+            }
+            var md = MeshOf(mesh, where);
+            var normalM = Matrix4x4.Transpose(inverse);
+            p.Positions = md.Pos.Select(v => Vector3.Transform(v, world)).ToArray();
+            p.Normals = md.Nrm.Select(v =>
+            {
+                var w = Vector3.TransformNormal(v, normalM);
+                return w.LengthSquared() > 0 ? Vector3.Normalize(w) : w;
+            }).ToArray();
+            p.Indices = (int[])md.Idx.Clone();
+            if (world.GetDeterminant() < 0)
+                for (int k = 0; k < p.Indices.Length; k += 3) (p.Indices[k + 1], p.Indices[k + 2]) = (p.Indices[k + 2], p.Indices[k + 1]);
+            (p.FaceVertexStart, p.FaceIndexStart, p.FaceMaterial) = (md.FaceV, md.FaceI, md.FaceMat);
+            p.Material = md.FaceMat.Length > 0 && md.FaceMat[0] >= 0 ? _materialNames[md.FaceMat[0]] : "";
+            return p;
+        }
+
+        private int MaterialOf(JsonElement primitive, string where) =>
+            primitive.TryGetProperty("material", out var mi) ? IndexOf(mi, _materials.Length, where + " material") : -1;
+
+        private string FirstMaterial(int mesh, string where)
+        {
+            var prims = Array(_meshes[mesh], "primitives");
+            int m = prims.Length > 0 ? MaterialOf(prims[0], where) : -1;
+            return m >= 0 ? _materialNames[m] : "";
         }
 
         private sealed class MeshData
         {
             public Vector3[] Pos = [], Nrm = [];
-            public int[] Idx = [], FaceV = [0], FaceI = [0];
+            public int[] Idx = [], FaceV = [0], FaceI = [0], FaceMat = [];
         }
 
         /// <summary>(G1b) Points of a mesh whose box, once turned by <paramref name="local"/>, is the box of the whole mesh: per
@@ -407,6 +515,7 @@ public static class GlbReader
             {
                 Pos = new Vector3[verts], Nrm = new Vector3[verts], Idx = new int[indices],
                 FaceV = new int[prims.Length + 1], FaceI = new int[prims.Length + 1],
+                FaceMat = prims.Select((p, i) => MaterialOf(p, $"{where} primitive {i}")).ToArray(),
             };
             int v0 = 0, i0 = 0;
             for (int i = 0; i < prims.Length; i++)

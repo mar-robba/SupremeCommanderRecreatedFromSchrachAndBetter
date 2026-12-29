@@ -124,7 +124,7 @@ public sealed class CadManifest
     public static CadManifest Default(string name, GlbModel glb, KinematicSheet sheet, out string[] unknown)
     {
         var extra = glb.Pieces.Select(p => p.Material).Distinct().Where(s => !LibrarySlots.Contains(s)).Order(StringComparer.Ordinal).ToArray();
-        unknown = extra.Where(s => FamilyPalette(s) == null).ToArray();
+        unknown = glb.General ? [] : extra.Where(s => FamilyPalette(s) == null).ToArray(); // free names: nothing to know
         return new CadManifest
         {
             File = name + " (default manifest)", Format = FormatVersion, Name = name,
@@ -280,7 +280,7 @@ public sealed class CadManifest
     {
         var used = glb.Pieces.Select(p => p.Material).Distinct().ToArray();
         foreach (var slot in used)
-            if (PaletteOf(slot) == null) throw new CadFormatException(File, "materials", $"no palette entry for the material '{slot}' the pieces use");
+            if (PaletteOf(slot) == null && !glb.General) throw new CadFormatException(File, "materials", $"no palette entry for the material '{slot}' the pieces use");
         foreach (var (slot, _) in Materials)
             if (!used.Contains(slot) && !LibrarySlots.Contains(slot)) throw new CadFormatException(File, "materials." + slot, "neither a material of the pieces nor a slot of the CAD library");
         var paths = glb.Pieces.Select(p => p.Path).ToArray();
