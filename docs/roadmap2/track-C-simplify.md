@@ -165,7 +165,8 @@ level 1 = S1's light model, its exact largest deviation):
 | centipiede_eroe | not made: the run is ended by a signal (exit 143, twice; probably the memory watchdog of the machine) | | | | |
 
 Open: memory (propulsione_lanciatore peaks at 7.9 GB, earlier 6.7); centipiede's last level is far coarser than the one before
-(624 mm, then 16 m); the switch by pixel size, the drawing and the 60 fps acceptance are the second half.
+(624 mm, then 16 m).
+**Second half (2026-12-29): the levels are drawn** on Vulkan and on the stage (rendering.md "CAD models"); FPS below.
 
 ### S4 Checks and protocol (RTS, S, ~500 lines, feeds G5)
 **PAUSED by the owner (2026-12-28): do not build it now; kept for a future implementation.**

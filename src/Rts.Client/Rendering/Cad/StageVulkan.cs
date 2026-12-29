@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Rts.Client.ShaderData;
 using Rts.Gpu;
 using Rts.Platform;
 using Rts.Platform.Media;
@@ -13,29 +14,41 @@ public sealed class StageOnCard : IDisposable
 {
     private readonly GpuDevice _device;
     public readonly BufferHandle Corners, Indices, Places;
-    public readonly int IndexCount, Nodes;
+    public readonly int Nodes;
+    /// <summary>(S3) The levels of the model, each a run of <see cref="Indices"/>; one when it has no table. The rows are the game's, so that the
+    /// stage chooses by the game's rule (<see cref="UnitSelection.LevelAt"/>).</summary>
+    public readonly ModelRow Levels;
 
     public StageOnCard(GpuDevice device, StageModel m)
     {
         _device = device;
-        var corners = new StageVulkan.StageCorner[m.Mesh.Vertices];
-        var indices = new uint[m.Mesh.Triangles * 3];
-        int first = 0;
-        foreach (var chunk in m.Mesh.Kept)
+        var coarse = m.Mesh.Coarse.Take(ModelRow.MaxLevels - 1).ToArray();
+        var corners = new List<StageVulkan.StageCorner>(m.Mesh.Vertices);
+        var indices = new List<uint>(m.Mesh.Triangles * 3);
+        var levels = new ModelRow();
+        void Level(List<CadChunkData> chunks, float error)
         {
-            var d = chunk.Builder.Build();
-            for (int i = 0; i < d.Positions.Length; i++)
-                corners[first + i] = new StageVulkan.StageCorner { Place = d.Positions[i], Colour = d.Colours![i], Normal = d.Normals![i], Node = (uint)chunk.Node };
-            foreach (ushort i in d.Indices!) indices[IndexCount++] = (uint)(first + i);
-            first += d.Positions.Length;
+            int start = indices.Count;
+            foreach (var chunk in chunks)
+            {
+                var d = chunk.Builder.Build();
+                int first = corners.Count;
+                for (int i = 0; i < d.Positions.Length; i++)
+                    corners.Add(new StageVulkan.StageCorner { Place = d.Positions[i], Colour = d.Colours![i], Normal = d.Normals![i], Node = (uint)chunk.Node });
+                foreach (ushort i in d.Indices!) indices.Add((uint)(first + i));
+            }
+            levels.Levels[(int)levels.LevelCount++] = new LevelRow { FirstIndex = (uint)start, IndexCount = (uint)(indices.Count - start), Error = error };
         }
-        m.Mesh.Kept = []; // a heavy model has them by the hundred megabytes
+        Level(m.Mesh.Kept, 0);
+        foreach (var l in coarse) Level(l.Chunks, l.Error);
+        Levels = levels;
+        (m.Mesh.Kept, m.Mesh.Coarse) = ([], []); // a heavy model has them by the hundred megabytes
         Nodes = m.Mesh.Asset.Nodes.Length;
-        Corners = device.CreateBuffer("stage", "corners", Math.Max(1, (long)corners.Length) * Unsafe.SizeOf<StageVulkan.StageCorner>());
-        Indices = device.CreateBuffer("stage", "indices", Math.Max(1, (long)indices.Length) * sizeof(uint));
+        Corners = device.CreateBuffer("stage", "corners", Math.Max(1, (long)corners.Count) * Unsafe.SizeOf<StageVulkan.StageCorner>());
+        Indices = device.CreateBuffer("stage", "indices", Math.Max(1, (long)indices.Count) * sizeof(uint));
         Places = device.CreateBuffer("stage", "places", Math.Max(1, Nodes) * (long)Unsafe.SizeOf<Matrix4x4>());
-        device.Upload<StageVulkan.StageCorner>(Corners, 0, corners);
-        device.Upload<uint>(Indices, 0, indices);
+        device.Upload<StageVulkan.StageCorner>(Corners, 0, CollectionsMarshal.AsSpan(corners));
+        device.Upload<uint>(Indices, 0, CollectionsMarshal.AsSpan(indices));
     }
 
     public void Dispose()
@@ -137,6 +150,10 @@ public sealed class StageVulkan : IStagePicture
             BoxHealth = box?.Health ?? 1f, Box = box?.Place ?? Matrix4x4.Identity, BoxTint = box?.Tint ?? Vector4.Zero,
         }]);
 
+        // (S3) The level by the size of the model in the picture. No memory of the last one: a picture depends on its time alone.
+        float pixels = UnitLod.PixelsAtUnitDistance(view.Height, 1 / MathF.Tan(view.Camera.Fov / 2));
+        LevelRow level = card.Levels.Levels[UnitSelection.LevelAt(card.Levels, 0, Vector3.Distance(view.Camera.Eye, view.Camera.Target), pixels)];
+
         var commands = _frame.Commands;
         var pass = commands.Pass("stage").Color(_samples, background, resolve: _frame.Target).Depth(_depth).Reads(_scene).Reads(card.Corners).Reads(card.Places).Indices(card.Indices);
         if (marks.Count > 0) pass.Reads(_marks);
@@ -156,14 +173,14 @@ public sealed class StageVulkan : IStagePicture
         Part(Ground);
         commands.Draw(6);
         Part(Shadow);
-        commands.DrawIndexed(card.IndexCount);
+        commands.DrawIndexed((int)level.IndexCount, firstIndex: (int)level.FirstIndex);
         if (box != null)
         {
             Part(BoxShadow);
             commands.Draw(36);
         }
         Part(Model);
-        commands.DrawIndexed(card.IndexCount);
+        commands.DrawIndexed((int)level.IndexCount, firstIndex: (int)level.FirstIndex);
         if (box != null)
         {
             Part(Box);

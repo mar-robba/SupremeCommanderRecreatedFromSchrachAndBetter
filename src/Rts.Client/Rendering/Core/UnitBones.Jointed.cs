@@ -76,7 +76,7 @@ public sealed partial class UnitBones
         mesh.Muzzles.Record(mesh.World, stands, _tips);
         mesh.Jets.Record(mesh.World, signals, _jets);
         if (CadDebug.Joints) CadDebug.Record(mesh.Pose, state.Values, mesh.World, stands);
-        int[] bones = mesh.Asset.Skeleton.NodeOfBone;
+        int[] bones = mesh.NodeOfBone;
         while (_nodes.Length < _nodeCount + bones.Length) Array.Resize(ref _nodes, _nodes.Length * 2);
         foreach (int node in bones) _nodes[_nodeCount++] = Bone(mesh.World[node]);
         return posed;
@@ -85,7 +85,7 @@ public sealed partial class UnitBones
     uint TakeJointed(int slot, JointedModel model)
     {
         Posed posed = Pose(slot, model);
-        int bones = model.Mesh.Asset.Skeleton.Bones;
+        int bones = model.Mesh.NodeOfBone.Length;
         while (_rows.Length < Count + bones) Array.Resize(ref _rows, _rows.Length * 2);
         _nodes.AsSpan(posed.FirstBone, bones).CopyTo(_rows.AsSpan(Count));
         ref readonly UnitView unit = ref _now!.At(slot);
@@ -94,7 +94,6 @@ public sealed partial class UnitBones
         (drawn.Damage, drawn.Tint, drawn.Bones) = (row.Damage, row.Tint, (uint)Count | (uint)bones << 22);
         Count += bones;
         UnitRenderer.CadUnits++;
-        UnitRenderer.CadTriangles += model.Mesh.Triangles;
         return UnitEntry.FrameRow | (uint)(frame.Count - 1);
     }
 
