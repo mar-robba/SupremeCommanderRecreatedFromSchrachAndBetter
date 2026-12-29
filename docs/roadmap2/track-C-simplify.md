@@ -166,7 +166,10 @@ level 1 = S1's light model, its exact largest deviation):
 
 Open: memory (propulsione_lanciatore peaks at 7.9 GB, earlier 6.7); centipiede's last level is far coarser than the one before
 (624 mm, then 16 m).
-**Second half (2026-12-29): the levels are drawn** on Vulkan and on the stage (rendering.md "CAD models"); FPS below.
+**Second half (2026-12-29): the levels are drawn** on Vulkan and on the stage (rendering.md "CAD models").
+FPS (Debug build, 1920x1080, 50 `carro_hover`, no vsync; load < 2, profile performance, mains): original heavy model 14 fps
+(37.0 M triangles, GPU 71 ms); light model with `--unit-lod off` 111 fps at camera 40, 104 at 90; with levels 116 at 40 (still level 1, shadows
+coarser: GPU sun shadow 0.67 -> 0.13 ms), about 150 at 90 (level 2, 241k triangles instead of 1625k, GPU 9.3 -> 6.2 ms).
 
 ### S4 Checks and protocol (RTS, S, ~500 lines, feeds G5)
 **PAUSED by the owner (2026-12-28): do not build it now; kept for a future implementation.**
