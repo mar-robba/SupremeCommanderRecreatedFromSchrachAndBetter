@@ -77,4 +77,15 @@ public class CadLookAndWeaponsTests
         Assert.Equal(CadJointRole.Unknown, res.Joint("missile_sx")!.Role);
         Assert.Single(res.Manifest.Markers[0]);
     }
+
+    [Fact]
+    public void AWheelHubPaintedAsBarrelIsNoGun()
+    {
+        var res = Analyze("giunto\tsteer\t-\trotazione\t0 0 0\t0 0 1\t0\t-30\t30\ngiunto\troll\tsteer\trotazione\t0 0 0\t0 1 0\t0\t-10800\t10800\n"
+            + "pezzo\t0\tsteer\npezzo\t1\troll\n",
+            Box(0, "corazza", "fork", new(-0.2f, -0.2f, 0), new(0.2f, 0.2f, 0.5f)),
+            Box(1, "canna", "wheel/hub", new(-0.3f, -0.1f, -0.3f), new(0.3f, 0.1f, 0.3f)));
+        Assert.Equal(CadJointRole.Wheel, res.Joint("roll")!.Role);
+        Assert.Empty(res.Manifest.Markers);
+    }
 }

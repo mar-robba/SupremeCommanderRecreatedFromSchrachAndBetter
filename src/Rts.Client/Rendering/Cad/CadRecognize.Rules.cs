@@ -96,6 +96,12 @@ public static partial class CadRecognize
             if (Extends(f, facts) && !HasAny(f.NameTokens, RecoilTokens))
                 foreach (var p in f.OwnPieces) p.IsBarrel = false;
 
+        // What turns round and round about an axis across the model is a wheel: a hub painted or named as a barrel is
+        // no gun. A spinning gun turns about the forward axis, along its barrels.
+        foreach (var f in facts)
+            if (f.Joint.Kind == CadJointKind.Rotation && f.ContinuousSpin && f.IsHorizontal && MathF.Abs(f.Joint.Axis.X) < 0.5f)
+                foreach (var p in f.OwnPieces) p.IsBarrel = false;
+
         // Topological order ensures parents come before children; walk backward for subtrees.
         for (int i = facts.Length - 1; i >= 0; i--)
         {
