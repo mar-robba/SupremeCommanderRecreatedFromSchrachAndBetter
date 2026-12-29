@@ -185,6 +185,13 @@ public class UnitSelectionTests
         for (int k = 0; k < units.Length; k++) s.Units[k] = new UnitView { Index = k, Gen = 1, Bp = units[k].Bp, Pos = units[k].Place, HealthFrac = 1, BuildFrac = 1, UpgradeBp = -1 };
         return s;
     }
+}
+
+/// <summary>The tests of <see cref="UnitSelectionTests"/> that set what a model is drawn from: they run alone (<see cref="ModelSwitches"/>).</summary>
+[Collection(ModelSwitches.Name)]
+public class UnitSelectionSwapTests
+{
+    static readonly BlueprintDb Db = PoseTableTests.Db;
 
     /// <summary>What is not solid is drawn in a way of its own, and only that is left out.</summary>
     [Fact]

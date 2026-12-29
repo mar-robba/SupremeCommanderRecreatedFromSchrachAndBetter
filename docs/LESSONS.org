@@ -1340,3 +1340,9 @@ taratura dell'IA in [[file:AI_TUNING.md][AI_TUNING.md]]. Per situazione:
   ~Rts.Gpu.Tests/CpuDevice.cs~, che i test del client compilano come file collegato. Nessun test rosso, solo minuti: nel trx non c'erano mai due test lunghi insieme.
 - Soluzione: l'attributo in un file non collegato (~Rts.Gpu.Tests/OneAtATime.cs~). Lezione: gli attributi di assembly stanno in un file proprio, mai collegato; che una suite
   giri in parallelo si vede dai tempi sovrapposti del trx, non dalla configurazione.
+* 2026-12-29
+** Un test che cambia uno stato di tutto il programma mentre altri lo leggono
+- Errore: ~HitboxFitTests~ rosso solo nella suite intera: ~UnitSelectionTests~ metteva un modello CAD al posto dello scout aereo (~UnitModels.ShapeSwaps~, statico) mentre
+  un altro test ne ricavava i riquadri d'impatto. Da solo passava. Il gioco non era coinvolto.
+- Soluzione: i metodi che scrivono quegli interruttori stanno in classi di ~[Collection(ModelSwitches.Name)]~, che girano da sole; ~WhoSetsAModelSwitchRunsAlone~ legge i
+  sorgenti dei test. Lezione: ripristinare in ~finally~ non basta, tra la scrittura e il ripristino gli altri test leggono.
