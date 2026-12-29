@@ -124,14 +124,15 @@ public class CadWalkTests
     {
         var run = new Run(Walking(6));
         run.Walk(60);
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 100; i++)
+        Assert.Equal(0, Allocations.Of(() => // every pass walks on: the same work each time
         {
-            run.Tick += TickStep;
-            run.Z += 0.5f * run.Pose.Locomotion!.MaxWalkSpeed / 30;
-            run.Draw();
-        }
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+            for (int i = 0; i < 100; i++)
+            {
+                run.Tick += TickStep;
+                run.Z += 0.5f * run.Pose.Locomotion!.MaxWalkSpeed / 30;
+                run.Draw();
+            }
+        }));
     }
 
     [Fact]
