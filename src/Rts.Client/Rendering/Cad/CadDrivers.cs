@@ -118,6 +118,32 @@ public sealed class CadDrivers
         return CadMotion.Recoil(ref m, CadMotion.Uses(shot, d.Barrel, _barrels[d.Weapon]), shot.Tick, tick, _nodes[n].Max - _nodes[n].Rest);
     }
 
+    /// <summary>The heading (degrees about model up, from model +Z) node <paramref name="node"/> is modelled at: the rests of
+    /// the vertical joints from it down to the hull. A turret on a spine curved at rest does not have "ahead" along +Z.</summary>
+    public float RestHeading(int node)
+    {
+        float h = 0;
+        for (int n = node; n > 0; n = _nodes[n].Parent)
+            if (_nodes[n].Kind == CadJointKind.Rotation && MathF.Abs(_axes[n].Y) > 0.9f) h += MathF.Sign(_axes[n].Y) * _nodes[n].Rest;
+        return h;
+    }
+
+    /// <summary>The direction (model frame) a barrel on node <paramref name="node"/> is modelled along: the axis its barrels
+    /// spin about, if it has one; else its <see cref="RestHeading"/>, raised by the rests of the pitch joints.</summary>
+    public Vector3 ModelledBarrel(int node)
+    {
+        const float Rad = MathF.PI / 180;
+        float yaw = RestHeading(node) * Rad, pitch = 0;
+        var ahead = new Vector3(MathF.Sin(yaw), 0, MathF.Cos(yaw));
+        for (int n = node; n > 0; n = _nodes[n].Parent)
+        {
+            if (Rules[n]?.Primary.Kind == CadDriverKind.Spin) return Vector3.Dot(_axes[n], ahead) < 0 ? -_axes[n] : _axes[n];
+            if (Rules[n]?.Primary.Kind == CadDriverKind.WeaponPitch)
+                pitch += MathF.Sign(Vector3.Cross(_axes[n], Vector3.UnitZ).Y) * _nodes[n].Rest * Rad;
+        }
+        return new Vector3(ahead.X * MathF.Cos(pitch), MathF.Sin(pitch), ahead.Z * MathF.Cos(pitch));
+    }
+
     private static bool Turns(CadDriver? d, int weapon) => d is { Kind: CadDriverKind.WeaponYaw } && d.Weapon == weapon;
 
     /// <summary>The target of joint <paramref name="n"/> (it has a rule).</summary>
@@ -147,7 +173,8 @@ public sealed class CadDrivers
                 ref readonly var w = ref weapons[d.Weapon];
                 bool yaw = d.Kind == CadDriverKind.WeaponYaw;
                 var dir = CadAim.ToParent(CadAim.Direction(w.Yaw, w.Pitch), parent, s.Unit);
-                v = yaw ? CadAim.Yaw(_axes[n], dir) : CadAim.Pitch(_axes[n], dir);
+                // a yaw value counts from the parent's ahead, which the parent may be modelled turned from +Z
+                v = yaw ? CadAim.Yaw(_axes[n], dir) - MathF.Sign(_axes[n].Y) * RestHeading(node.Parent) : CadAim.Pitch(_axes[n], dir);
                 if (float.IsNaN(v)) v = driven;
                 rate = yaw ? YawRate : PitchRate;
                 break;

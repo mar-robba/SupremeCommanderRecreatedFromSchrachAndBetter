@@ -79,6 +79,20 @@ public class CadLookAndWeaponsTests
     }
 
     [Fact]
+    public void BarrelsThatSpinBelowTheRecoilSlideGiveTheirWeaponItsMuzzle()
+    {
+        var res = Analyze("giunto\tyaw\t-\trotazione\t0 0 0\t0 0 1\t0\t-150\t150\ngiunto\tpitch\tyaw\trotazione\t0 0 0\t0 -1 0\t0\t-10\t30\n"
+            + "giunto\trinculo\tpitch\ttraslazione\t0 0 0\t1 0 0\t0\t-70\t0\ngiunto\trotazione_canne\trinculo\trotazione\t0 0 0\t1 0 0\t0\t-1440\t1440\n"
+            + "pezzo\t0\tyaw\npezzo\t1\tpitch\npezzo\t2\trinculo\npezzo\t3\trotazione_canne\n",
+            Box(0, "corazza", "cap", new(-0.3f, -0.3f, -0.3f), new(0.3f, 0.3f, 0)),
+            Box(1, "corazza", "arm/shell", new(0, -0.2f, -0.2f), new(0.5f, 0.2f, 0.2f)),
+            Box(2, "metallo_scuro", "arm/slide", new(0.4f, -0.15f, -0.15f), new(0.7f, 0.15f, 0.15f)),
+            Box(3, "canna", "arm/canne", new(0.7f, -0.1f, -0.1f), new(2, 0.1f, 0.1f)));
+        Assert.Equal("weapon:0:recoil:0", res.Joint("rinculo")!.Driver);
+        Assert.Equal(["tip:+x:arm/canne"], res.Manifest.Markers[0].Select(p => p.ToString()));
+    }
+
+    [Fact]
     public void AWheelHubPaintedAsBarrelIsNoGun()
     {
         var res = Analyze("giunto\tsteer\t-\trotazione\t0 0 0\t0 0 1\t0\t-30\t30\ngiunto\troll\tsteer\trotazione\t0 0 0\t0 1 0\t0\t-10800\t10800\n"

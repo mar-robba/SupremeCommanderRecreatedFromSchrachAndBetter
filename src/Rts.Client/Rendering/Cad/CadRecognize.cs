@@ -300,7 +300,11 @@ public static partial class CadRecognize
                 foreach (var r in sheetRecoils)
                 {
                     SetDriver(r.Joint.Name, $"weapon:{weapon}:recoil:{b}");
-                    foreach (var bp in r.OwnPieces.Where(p => p.IsBarrel).OrderBy(p => p.Piece.Index))
+                    // barrels that spin are a joint of their own below the slide: then the first of them is the mouth
+                    var barrels = r.OwnPieces.Where(p => p.IsBarrel).OrderBy(p => p.Piece.Index).ToList();
+                    if (barrels.Count == 0)
+                        barrels = r.Subtree.Where(i => i != r.Index).SelectMany(i => facts[i].OwnPieces).Where(p => p.IsBarrel).OrderBy(p => p.Piece.Index).Take(1).ToList();
+                    foreach (var bp in barrels)
                         AddMarker(weapon, $"tip:+x:{bp.Piece.Path}", $"{whyPrefix} barrel on sheet recoil '{r.Joint.Name}'", 0.92f);
                     b++;
                 }

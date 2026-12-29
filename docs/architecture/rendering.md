@@ -382,7 +382,9 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   replaced by the same key of an optional `test.json` beside the glb. That file is apart from `model.json` because it says how to try a
   model, not what the model is. A model without drivers aims with its hull (`HullAimed`), its joints stay at rest.
 - (G6) Aim before fire: a test unit's yaw arc is what the `weapon:k:yaw` joints between the muzzle and the hull allow
-  (`CadTestUnits.YawArc`, limits of the sheet only; an intersection over the barrels). Less than all round = `HullAimed`, no
+  (`CadTestUnits.YawArc`, limits of the sheet, turned by the rests of the vertical joints that do not aim; an intersection over the barrels).
+  A part may be modelled turned (a spine curved at rest): a yaw value counts from the parent's ahead (`CadDrivers.RestHeading`), and a barrel
+  is modelled along the axis it spins about, else along the rests (`CadDrivers.ModelledBarrel`), not along +Z. Less than all round = `HullAimed`, no
   such joint = arc 0/0, only the hull aims (also a model without `model.json`). So no shot leaves a barrel that does not point
   at the enemy in yaw. Elevation limits come the same way from the `weapon:k:pitch` joints (`PitchArc`; no joint = no limit). A weapon with no yaw
   joint of its own whose muzzles sit on another weapon's (`YawMount`) rides that mount (`RidesWeapon`, combat.md) and takes its arc.
@@ -488,7 +490,7 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   (`CadStageWalkTests.SpineStopLimit` 1.25, everywhere else 1).
 - (G3) Spine (`CadSpine`), bent before the legs are solved. Yaw: segments behind the middle one take the heading the body had
   there (history against distance covered: same at any frame rate), those ahead bend as the path turns; a body that stands keeps
-  its bend; the bend moves the tip no faster than the walk. Pitch: each segment's far end is held at its straight height over the
+  its bend, and so does one that turns in place (it turns as it is: the yaw arc of the simulation is the body's as drawn); the bend moves the tip no faster than the walk. Pitch: each segment's far end is held at its straight height over the
   ground. Straight yaw is measured (a model may be modelled curled). Known limit: a long body's joints turn a few degrees a second at most,
   so it looks stiff. Known limit: on 30 % slopes a long body slides or sinks a foot
   up to 2.14 % of the leg (test `StraightSlopesUnderALeaningBody`).
