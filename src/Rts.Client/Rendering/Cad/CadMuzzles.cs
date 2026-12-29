@@ -16,7 +16,7 @@ public readonly record struct CadTip(Vector3 Pos, float Yaw);
 /// </summary>
 public sealed class CadMuzzles
 {
-    private readonly record struct Mouth(Vector3 Rest, int Node, bool Aims);
+    private readonly record struct Mouth(Vector3 Rest, int Node, bool Aims, Vector3 Barrel);
     private readonly Mouth[] _mouths;
     /// <summary>Weapon w's mouths are _start[w].._start[w + 1].</summary>
     private readonly int[] _start = new int[UnitStore.MaxWeapons + 1];
@@ -28,7 +28,7 @@ public sealed class CadMuzzles
         {
             foreach (var m in CadMarkers.OfWeapon(pose.Asset, w))
                 foreach (var p in m.PointsMm)
-                    all.Add(new Mouth(CadFrame.PointMm(p, pose.Scale), m.Node, pose.Drivers.YawNodeOf(m.Node, w) >= 0));
+                    all.Add(new Mouth(CadFrame.PointMm(p, pose.Scale), m.Node, pose.Drivers.YawNodeOf(m.Node, w) >= 0, pose.Drivers.ModelledBarrel(m.Node)));
             _start[w + 1] = all.Count;
         }
         _mouths = all.ToArray();
@@ -45,7 +45,7 @@ public sealed class CadMuzzles
             float yaw = float.NaN;
             if (m.Aims)
             {
-                var d = Vector3.TransformNormal(Vector3.TransformNormal(Vector3.UnitZ, world[m.Node]), unit);
+                var d = Vector3.TransformNormal(Vector3.TransformNormal(m.Barrel, world[m.Node]), unit);
                 yaw = MathF.Atan2(d.Z, d.X);
             }
             tips.Add(new CadTip(Vector3.Transform(Vector3.Transform(m.Rest, world[m.Node]), unit), yaw));

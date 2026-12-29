@@ -31,7 +31,25 @@ public static partial class CadRecognize
                 ExtMm = hi - lo,
             };
         }
+        // A barrel is the library's 'canna' material. A model that has none says it with the piece's name instead:
+        // a metal piece called canne/canna/barrel/cannone, long along the forward axis.
+        bool painted = list.Any(p => p.Piece.Material == "canna");
+        foreach (var p in list)
+            p.IsBarrel = painted ? p.Piece.Material == "canna"
+                : p.Piece.Material.StartsWith("metallo", StringComparison.Ordinal)
+                  && HasAny(Tokenize(p.Piece.Path[(p.Piece.Path.LastIndexOf('/') + 1)..]), NamedBarrelTokens)
+                  && p.ExtMm.X >= 2f * p.ExtMm.Y && p.ExtMm.X >= p.ExtMm.Z; // Z grows when elevated at rest
         return list;
+    }
+
+    /// <summary>A slide that pushes its own pieces further out from its parent's pivot (a telescopic boom, a hydraulic
+    /// stage, a launch rail) is not a gun sliding back: what it carries is no barrel.</summary>
+    private static bool Extends(JointFacts f, JointFacts[] facts)
+    {
+        if (f.Joint.Kind != CadJointKind.Translation || f.Joint.ParentIndex < 0 || f.OwnPieces.Count == 0) return false;
+        float way = MathF.Abs(f.Joint.Max) >= MathF.Abs(f.Joint.Min) ? MathF.Sign(f.Joint.Max) : -1f;
+        var out_ = (f.OwnMinMm + f.OwnMaxMm) * 0.5f - facts[f.Joint.ParentIndex].Joint.PivotMm;
+        return out_.LengthSquared() > 1f && Vector3.Dot(Vector3.Normalize(f.Joint.Axis) * way, Vector3.Normalize(out_)) > 0.7f;
     }
 
     private static JointFacts[] BuildJointFacts(KinematicSheet sheet, PieceFacts[] pieces)
@@ -74,6 +92,16 @@ public static partial class CadRecognize
             if (b.Parent != null && byName.TryGetValue(b.Parent, out int bi))
                 facts[bi].HasBeltAttached = true;
 
+        foreach (var f in facts)
+            if (Extends(f, facts) && !HasAny(f.NameTokens, RecoilTokens))
+                foreach (var p in f.OwnPieces) p.IsBarrel = false;
+
+        // What turns round and round about an axis across the model is a wheel: a hub painted or named as a barrel is
+        // no gun. A spinning gun turns about the forward axis, along its barrels.
+        foreach (var f in facts)
+            if (f.Joint.Kind == CadJointKind.Rotation && f.ContinuousSpin && f.IsHorizontal && MathF.Abs(f.Joint.Axis.X) < 0.5f)
+                foreach (var p in f.OwnPieces) p.IsBarrel = false;
+
         // Topological order ensures parents come before children; walk backward for subtrees.
         for (int i = facts.Length - 1; i >= 0; i--)
         {
@@ -87,15 +115,15 @@ public static partial class CadRecognize
             }
             f.OwnPieceTokens = f.OwnPieces.SelectMany(p => p.Tokens).Distinct(StringComparer.Ordinal).ToArray();
             f.SubtreePieceTokens = f.SubtreePieces.SelectMany(p => p.Tokens).Distinct(StringComparer.Ordinal).ToArray();
-            f.OwnHasBarrel = f.OwnPieces.Any(p => p.Piece.Material == "canna");
-            f.SubHasBarrel = f.SubtreePieces.Any(p => p.Piece.Material == "canna");
+            f.OwnHasBarrel = f.OwnPieces.Any(p => p.IsBarrel);
+            f.SubHasBarrel = f.SubtreePieces.Any(p => p.IsBarrel);
             f.OwnHasSensor = f.OwnPieces.Any(p => p.Piece.Material == "sensore");
             f.SubHasSensor = f.SubtreePieces.Any(p => p.Piece.Material == "sensore");
             f.OwnHasEnergy = f.OwnPieces.Any(p => p.Piece.Material == "energia");
             f.OwnHasLight = f.OwnPieces.Any(p => p.Piece.Material == "luce");
             f.OwnHasMissileToken = HasAny(f.NameTokens, MissileTokens) || HasAny(f.OwnPieceTokens, MissileTokens);
             f.SubHasMissileToken = f.OwnHasMissileToken || HasAny(f.SubtreePieceTokens, MissileTokens);
-            f.SubBarrelLengthMm = f.SubtreePieces.Where(p => p.Piece.Material == "canna").Select(p => p.LongMm).DefaultIfEmpty(0f).Max();
+            f.SubBarrelLengthMm = f.SubtreePieces.Where(p => p.IsBarrel).Select(p => p.LongMm).DefaultIfEmpty(0f).Max();
             if (f.OwnPieces.Count == 0) f.OwnMinMm = f.OwnMaxMm = f.Joint.PivotMm;
         }
         return facts;
@@ -109,7 +137,7 @@ public static partial class CadRecognize
         {
             if (f.Joint.Kind != CadJointKind.Translation) continue;
             bool nameHint = HasAny(f.NameTokens, RecoilTokens);
-            bool barrel = f.OwnHasBarrel || HasAny(f.OwnPieceTokens, BarrelTokens);
+            bool barrel = f.OwnHasBarrel || (!Extends(f, facts) && HasAny(f.OwnPieceTokens, BarrelTokens));
             if (barrel && nameHint)
                 Set(f, CadJointRole.Recoil, 0.96f, "prismatic joint carrying canna/barrel pieces with recoil name token", null);
             else if (barrel)
@@ -163,7 +191,7 @@ public static partial class CadRecognize
             if (f.Role != CadJointRole.Unknown || f.Joint.Kind != CadJointKind.Rotation) continue;
             if (!f.Wraps || !f.OwnHasBarrel) continue;
             // Spinning axis aligns with the barrel's longest dimension.
-            var barrel = f.OwnPieces.First(p => p.Piece.Material == "canna");
+            var barrel = f.OwnPieces.First(p => p.IsBarrel);
             int longAxis = barrel.ExtMm.X >= barrel.ExtMm.Y && barrel.ExtMm.X >= barrel.ExtMm.Z ? 0
                 : barrel.ExtMm.Y >= barrel.ExtMm.Z ? 1 : 2;
             float align = MathF.Abs(f.Joint.Axis[longAxis]);
@@ -316,7 +344,8 @@ public static partial class CadRecognize
                     null);
                 continue;
             }
-            if (f.OwnHasMissileToken && !f.SubHasBarrel)
+            bool launchRail = f.Children.Any(i => facts[i].Joint.Kind == CadJointKind.Translation && facts[i].OwnHasMissileToken);
+            if ((f.OwnHasMissileToken || launchRail) && !f.SubHasBarrel)
             {
                 Set(f, CadJointRole.MissilePitch, 0.92f,
                     "horizontal pitch joint carrying missile launcher pieces (no canna)", null);
@@ -427,7 +456,7 @@ public static partial class CadRecognize
     {
         var result = new List<RecoilGroup>();
         // Group pieces with material 'canna' by their parent directory path.
-        var barrels = pitch.OwnPieces.Where(p => p.Piece.Material == "canna").OrderBy(p => p.Piece.Index).ToList();
+        var barrels = pitch.OwnPieces.Where(p => p.IsBarrel).OrderBy(p => p.Piece.Index).ToList();
         foreach (var b in barrels)
         {
             int slash = b.Piece.Path.LastIndexOf('/');
@@ -497,7 +526,7 @@ public static partial class CadRecognize
         return result;
     }
 
-    private static string[] FindTeamCandidates(PieceFacts[] pieces, out string reason, out float score)
+    private static string[] FindTeamCandidates(GlbModel glb, PieceFacts[] pieces, out string reason, out float score)
     {
         var hits = pieces.Where(p => p.Piece.Material == "corazza" && HasAny(p.Tokens, TeamTokens)).ToList();
         if (hits.Count >= 2)
@@ -517,10 +546,46 @@ public static partial class CadRecognize
             score = 0.72f;
             return hits.Select(p => p.Piece.Path).Order(StringComparer.Ordinal).ToArray();
         }
-        reason = "";
-        score = 0f;
-        return [];
+        return PickTeamBySurface(glb, pieces, out reason, out score);
     }
+
+    private const float TeamShareMin = 0.15f, TeamShareMax = 0.25f;
+
+    /// <summary>No paired side panels: the accent pieces (red armour, insignia), then armour pieces, biggest seen first,
+    /// mirrored and numbered twins together, until the team colour covers 15-25 % of what is seen.</summary>
+    private static string[] PickTeamBySurface(GlbModel glb, PieceFacts[] pieces, out string reason, out float score)
+    {
+        var (seen, total) = CadAsset.VisiblePixels(glb);
+        var groups = pieces.Where(p => IsAccent(p.Piece.Material) || (p.Piece.Material.StartsWith("corazza", StringComparison.Ordinal)
+                && CadManifest.FamilyPalette(p.Piece.Material) != "dark"))
+            .GroupBy(p => (Accent: IsAccent(p.Piece.Material), Key: TwinKey(p.Piece.Path)))
+            .Select(g => (g.Key.Accent, Pieces: g.ToArray(), Seen: g.Sum(p => seen[p.Piece.Index])))
+            .Where(g => g.Seen > 0)
+            .OrderByDescending(g => g.Accent).ThenByDescending(g => g.Seen).ThenBy(g => g.Pieces[0].Piece.Index).ToList();
+        var chosen = new List<PieceFacts>();
+        long sum = 0;
+        int accents = 0;
+        foreach (var g in groups)
+        {
+            // All the accents that fit; armour only until the lower bound is reached.
+            if ((!g.Accent && sum >= TeamShareMin * total) || sum + g.Seen > TeamShareMax * total) continue;
+            chosen.AddRange(g.Pieces);
+            sum += g.Seen;
+            if (g.Accent) accents += g.Pieces.Length;
+        }
+        // Armour in a few big shells only: the smallest of them is better than no team colour.
+        if (sum == 0 && groups.Count > 0) { var g = groups[^1]; chosen.AddRange(g.Pieces); sum = g.Seen; }
+        reason = FormattableString.Invariant($"{accents} accent and {chosen.Count - accents} armour piece(s), {(total == 0 ? 0 : 100.0 * sum / total):0}% of the visible surface");
+        score = chosen.Count > 0 ? 0.60f : 0f;
+        return chosen.Select(p => p.Piece.Path).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+    }
+
+    private static bool IsAccent(string material) =>
+        material == "insegna" || material.StartsWith("corazza_ross", StringComparison.Ordinal);
+
+    private static string TwinKey(string path) => string.Join('/', path.Split('/', '_')
+        .Select(s => s.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9'))
+        .Where(s => s.Length > 0 && s is not ("sx" or "dx" or "sinistra" or "destra" or "sinistro" or "destro" or "left" or "right")));
 
     private static string? FindThrusterGlob(PieceFacts[] pieces, out string reason)
     {

@@ -105,6 +105,9 @@ public static class CadSpine
             return;
         }
         float sign = dx * MathF.Sin(heading) + dz * MathF.Cos(heading) < -0.25f * dist ? -1f : 1f;
+        // a turn in place is no walk: the body turns as it is, or a turret on its tail would still face where the unit did
+        // before it turned to aim, past the arc the simulation turned it into (CadTestUnits.YawArc)
+        if (dist < 1e-5f) { s.Moved = false; return; }
         float step = sign * MathF.Max(dist, s.Reach * MathF.Abs(turn));
         float fromAt = s.Distance, fromTurned = s.Turned;
         s.Turned += turn;

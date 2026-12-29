@@ -123,12 +123,35 @@ public sealed class CadManifest
     /// pieces (all, if none is static), no team pieces, no drivers. <paramref name="unknown"/> = the materials it had to guess.</summary>
     public static CadManifest Default(string name, GlbModel glb, KinematicSheet sheet, out string[] unknown)
     {
-        unknown = glb.Pieces.Select(p => p.Material).Distinct().Where(s => !LibrarySlots.Contains(s)).Order(StringComparer.Ordinal).ToArray();
+        var extra = glb.Pieces.Select(p => p.Material).Distinct().Where(s => !LibrarySlots.Contains(s)).Order(StringComparer.Ordinal).ToArray();
+        unknown = extra.Where(s => FamilyPalette(s) == null).ToArray();
         return new CadManifest
         {
             File = name + " (default manifest)", Format = FormatVersion, Name = name,
             FitBox = glb.Pieces.Any(p => !sheet.PieceJoint.ContainsKey(p.Index)) ? "static" : "all",
-            Materials = LibrarySlots.Zip(DefaultPalette).Concat(unknown.Select(s => (s, NeutralPalette))).ToList(),
+            Materials = LibrarySlots.Zip(DefaultPalette).Concat(extra.Select(s => (s, FamilyPalette(s) ?? NeutralPalette))).ToList(),
+        };
+    }
+
+    /// <summary>The palette entry of a material that is not a library slot, by its name family: the first word names the
+    /// family (<c>corazza_uef</c> is armour, <c>carica_emp</c> an energy charge), a later word the shade. Null = unknown.</summary>
+    public static string? FamilyPalette(string material)
+    {
+        var words = material.ToLowerInvariant().Split('_', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0) return null;
+        bool Has(params string[] any) => words.Skip(1).Any(w => any.Contains(w));
+        return words[0] switch
+        {
+            "corazza" => Has("nera", "nero", "scura") ? "dark" : Has("secondaria", "rossa", "rosso") ? "hull_dark" : "hull",
+            "metallo" => Has("lucido", "chiaro") ? "metal_light" : "dark",
+            "insegna" => "metal_light",
+            "carica" or "energia" => "glow_energy",
+            "luce" => "glow_warm",
+            "sensore" or "vetro" => "glass",
+            "canna" => "barrel",
+            "gomma" => "black",
+            "pericolo" => "hazard",
+            _ => null,
         };
     }
 

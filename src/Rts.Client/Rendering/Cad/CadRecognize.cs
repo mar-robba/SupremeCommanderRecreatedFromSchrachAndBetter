@@ -141,6 +141,7 @@ public static partial class CadRecognize
     private const float Rad = MathF.PI / 180f;
 
     private static readonly string[] BarrelTokens = ["canna", "canne", "cannone", "rotaie", "tubo", "barrel", "gun", "arma", "weapon", "freno"];
+    private static readonly string[] NamedBarrelTokens = ["canna", "canne", "cannone", "barrel", "barrels"];
     private static readonly string[] RecoilTokens = ["rinculo", "recoil", "slide"];
     private static readonly string[] TurretTokens = ["torretta", "turret", "brandeggio", "yaw", "ralla"];
     private static readonly string[] RemoteTokens = ["remota", "remoto", "remote", "rws", "pd"];
@@ -174,6 +175,7 @@ public static partial class CadRecognize
         public string Path => Piece.Path;
         public string[] Tokens = [];
         public Vector3 MinMm, MaxMm, CenterMm, ExtMm;
+        public bool IsBarrel;
         public float LongMm => MathF.Max(ExtMm.X, MathF.Max(ExtMm.Y, ExtMm.Z));
     }
 
@@ -298,7 +300,11 @@ public static partial class CadRecognize
                 foreach (var r in sheetRecoils)
                 {
                     SetDriver(r.Joint.Name, $"weapon:{weapon}:recoil:{b}");
-                    foreach (var bp in r.OwnPieces.Where(p => p.Piece.Material == "canna").OrderBy(p => p.Piece.Index))
+                    // barrels that spin are a joint of their own below the slide: then the first of them is the mouth
+                    var barrels = r.OwnPieces.Where(p => p.IsBarrel).OrderBy(p => p.Piece.Index).ToList();
+                    if (barrels.Count == 0)
+                        barrels = r.Subtree.Where(i => i != r.Index).SelectMany(i => facts[i].OwnPieces).Where(p => p.IsBarrel).OrderBy(p => p.Piece.Index).Take(1).ToList();
+                    foreach (var bp in barrels)
                         AddMarker(weapon, $"tip:+x:{bp.Piece.Path}", $"{whyPrefix} barrel on sheet recoil '{r.Joint.Name}'", 0.92f);
                     b++;
                 }
@@ -339,6 +345,9 @@ public static partial class CadRecognize
                 AddMarker(weapon, $"tip:+x:{group.BarrelPiece.Path}", $"{whyPrefix} barrel '{group.BarrelPiece.Path}' (canna)", 0.90f);
                 added++;
             }
+            if (added == 0)
+                foreach (var bp in pitch.OwnPieces.Where(p => p.IsBarrel).OrderBy(p => p.Piece.Index))
+                    AddMarker(weapon, $"tip:+x:{bp.Piece.Path}", $"{whyPrefix} barrel piece '{bp.Piece.Path}'", 0.80f);
             return added;
         }
 
@@ -377,7 +386,7 @@ public static partial class CadRecognize
             foreach (var bs in barrelSpins)
             {
                 SetDriver(bs.Joint.Name, "spin:720");
-                var bp = bs.OwnPieces.FirstOrDefault(p => p.Piece.Material == "canna");
+                var bp = bs.OwnPieces.FirstOrDefault(p => p.IsBarrel);
                 if (bp != null) AddMarker(primaryWeapon, $"tip:+x:{bp.Piece.Path}", $"spinning barrel piece '{bp.Piece.Path}' (canna)", 0.85f);
             }
         }
@@ -393,6 +402,12 @@ public static partial class CadRecognize
                 SetDriver(mp.Joint.Name, FormattableString.Invariant($"weapon:{mw}:raise:{raise:0.#} | rest"));
                 var mPiece = FindMissileClusterPiece(mp.OwnPieces);
                 if (mPiece != null) AddMarker(mw, $"tips:+x:{mPiece.Piece.Path}", $"missile cluster piece '{mPiece.Piece.Path}' on '{mp.Joint.Name}'", 0.86f);
+                else
+                    foreach (var rail in mp.Children.Select(i => facts[i]).Where(c => c.Joint.Kind == CadJointKind.Translation && c.OwnHasMissileToken))
+                    {
+                        var body = rail.OwnPieces.OrderByDescending(p => p.LongMm).ThenBy(p => p.Piece.Index).FirstOrDefault();
+                        if (body != null) AddMarker(mw, $"tip:+x:{body.Piece.Path}", $"missile '{body.Piece.Path}' on launch rail '{rail.Joint.Name}'", 0.80f);
+                    }
             }
         }
 
@@ -482,7 +497,7 @@ public static partial class CadRecognize
         }
 
         // Team colour candidates
-        var teamGlobs = FindTeamCandidates(pieces, out var teamReason, out float teamScore);
+        var teamGlobs = FindTeamCandidates(glb, pieces, out var teamReason, out float teamScore);
         if (teamGlobs.Length > 0)
         {
             manifest.Team = teamGlobs;
@@ -490,7 +505,7 @@ public static partial class CadRecognize
         }
         else
         {
-            notes.Add("no team-colour glob proposed (no paired armor sponson/side panels found; pick manually targeting 15-25% visible surface)");
+            notes.Add("no team-colour piece proposed: the model has no armour, accent or insignia material");
         }
 
         // Effects: thrusters (and report lights as a hint)
