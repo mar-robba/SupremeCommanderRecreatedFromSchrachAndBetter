@@ -46,5 +46,5 @@ G4 = tracks / wheels / torso stand still (paused module, "does not move here", n
 **The light copy and levels of 16 models** (all but antiaerea_mk3): the run was stopped at the session's context cap (vedova was
 being made). To finish: copy each drafted `model.json` beside its glb, then `simplify_cad.py cadlab/NAME --dest cadlight --levels`, one at a time.
 
-Moduli (6) and components (67) of the library; a gait video; the levels drawn (no module draws them yet, S3 second half); a game or
+Moduli (6) and components (67) of the library; a gait video; the levels drawn (S3 second half, merged after this round); a game or
 sandbox run; the test suites (no code changed).
