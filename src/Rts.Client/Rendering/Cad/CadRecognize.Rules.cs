@@ -38,7 +38,7 @@ public static partial class CadRecognize
             p.IsBarrel = painted ? p.Piece.Material == "canna"
                 : p.Piece.Material.StartsWith("metallo", StringComparison.Ordinal)
                   && HasAny(Tokenize(p.Piece.Path[(p.Piece.Path.LastIndexOf('/') + 1)..]), NamedBarrelTokens)
-                  && p.ExtMm.X >= 2f * MathF.Max(p.ExtMm.Y, p.ExtMm.Z);
+                  && p.ExtMm.X >= 2f * p.ExtMm.Y && p.ExtMm.X >= p.ExtMm.Z; // Z grows when elevated at rest
         return list;
     }
 
@@ -550,23 +550,22 @@ public static partial class CadRecognize
     private static string[] PickTeamBySurface(GlbModel glb, PieceFacts[] pieces, out string reason, out float score)
     {
         var (seen, total) = CadAsset.VisiblePixels(glb);
+        var groups = pieces.Where(p => IsAccent(p.Piece.Material) || (p.Piece.Material.StartsWith("corazza", StringComparison.Ordinal)
+                && CadManifest.FamilyPalette(p.Piece.Material) != "dark"))
+            .GroupBy(p => (Accent: IsAccent(p.Piece.Material), Key: TwinKey(p.Piece.Path)))
+            .Select(g => (g.Key.Accent, Pieces: g.ToArray(), Seen: g.Sum(p => seen[p.Piece.Index])))
+            .Where(g => g.Seen > 0)
+            .OrderByDescending(g => g.Accent).ThenByDescending(g => g.Seen).ThenBy(g => g.Pieces[0].Piece.Index).ToList();
         var chosen = new List<PieceFacts>();
         long sum = 0;
-        foreach (var p in pieces)
-            if (IsAccent(p.Piece.Material)) { chosen.Add(p); sum += seen[p.Piece.Index]; }
-        int accents = chosen.Count;
-        var groups = pieces.Where(p => p.Piece.Material.StartsWith("corazza", StringComparison.Ordinal) && !IsAccent(p.Piece.Material)
-                && CadManifest.FamilyPalette(p.Piece.Material) != "dark")
-            .GroupBy(p => TwinKey(p.Piece.Path), StringComparer.Ordinal)
-            .Select(g => (Pieces: g.ToArray(), Seen: g.Sum(p => seen[p.Piece.Index])))
-            .Where(g => g.Seen > 0)
-            .OrderByDescending(g => g.Seen).ThenBy(g => g.Pieces[0].Piece.Index).ToList();
+        int accents = 0;
         foreach (var g in groups)
         {
-            if (sum >= TeamShareMin * total) break;
-            if (sum + g.Seen > TeamShareMax * total) continue;
+            // All the accents that fit; armour only until the lower bound is reached.
+            if ((!g.Accent && sum >= TeamShareMin * total) || sum + g.Seen > TeamShareMax * total) continue;
             chosen.AddRange(g.Pieces);
             sum += g.Seen;
+            if (g.Accent) accents += g.Pieces.Length;
         }
         // Armour in a few big shells only: the smallest of them is better than no team colour.
         if (sum == 0 && groups.Count > 0) { var g = groups[^1]; chosen.AddRange(g.Pieces); sum = g.Seen; }
