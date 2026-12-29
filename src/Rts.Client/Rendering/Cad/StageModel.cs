@@ -24,11 +24,12 @@ public sealed class StageModel : IDisposable
     private readonly (Vector3 Min, Vector3 Max) _rest;
 
     /// <param name="keep">The chunks stay in <see cref="CadMesh.Kept"/> for <see cref="StageVulkan"/>; else they become raylib's meshes.</param>
-    public StageModel(string name, string dir, bool keep)
+    /// <param name="alone">The only model on the stage: (G1b) its program ends with the simulation.</param>
+    public StageModel(string name, string dir, bool keep, bool alone = false)
     {
         Name = name;
         var a = CadAsset.Load(name, dir);
-        Mesh = CadMesh.Build(a, Scale, UnitModels.CadColors(a), keep);
+        Mesh = CadMesh.Build(a, Scale, UnitModels.CadColors(a), keep, keep ? CadLevels.Drawable(a) : []);
         var sw = Stopwatch.StartNew();
         Hull = new StageHull(a, Scale);
         var rest = new Matrix4x4[a.Nodes.Length];
@@ -36,7 +37,7 @@ public sealed class StageModel : IDisposable
         var (lo, hi) = Hull.Bounds(rest, Matrix4x4.Identity);
         var size = hi - lo;
         Length = MathF.Max(size.X, MathF.Max(size.Y, size.Z));
-        Program = new StageProgram(Mesh.Pose, Length);
+        Program = new StageProgram(Mesh.Pose, Length, StageFight.For(a, dir, alone));
         _framings = StagePlayer.Framings(Program, Mesh.Pose, Hull);
         _frameStart = new double[_framings.Length];
         foreach (var s in Enumerable.Reverse(Program.Steps)) _frameStart[s.Frame] = s.Start;
@@ -45,7 +46,7 @@ public sealed class StageModel : IDisposable
 
         string json = Path.Combine(dir, "model.json");
         Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"stage: {name}: {(File.Exists(json) ? json : $"no model.json in {dir}, the default manifest")}: {a.Manifest.Drivers.Count} drivers, {a.Nodes.Length - 1} joints ({Program.Undriven.Length} without a driver), {a.Sheet.Clips.Length} clips"));
-        Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"stage: {name}: {size.Z:F2} x {size.X:F2} x {size.Y:F2} m, {a.Glb.Pieces.Length:N0} pieces, {Mesh.Triangles:N0} triangles, {Mesh.Chunks.Length} chunks; load {a.LoadMs:F0} ms, chunks {Mesh.BuildMs:F0} ms, upload {Mesh.UploadMs:F0} ms, hull and framing {sw.Elapsed.TotalMilliseconds:F0} ms; program {Program.Steps.Length} steps, {Program.Duration:F1} s"));
+        Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"stage: {name}: {size.Z:F2} x {size.X:F2} x {size.Y:F2} m, {a.Glb.Pieces.Length:N0} pieces, {Mesh.Triangles:N0} triangles, {Mesh.Chunks.Length} chunks, {1 + Mesh.Coarse.Length} levels of detail; load {a.LoadMs:F0} ms, chunks {Mesh.BuildMs:F0} ms, upload {Mesh.UploadMs:F0} ms, hull and framing {sw.Elapsed.TotalMilliseconds:F0} ms; program {Program.Steps.Length} steps, {Program.Duration:F1} s"));
     }
 
     public void Restart() => Player = new StagePlayer(Program, Mesh.Pose, Hull);
@@ -58,6 +59,7 @@ public sealed class StageModel : IDisposable
         if (!running)
         {
             var (lo, hi) = Player.Bounds();
+            if (Player.Fight != null) return (lo, hi); // a model that drove off, and its target: nothing is at the start any more
             return (Vector3.Min(lo, _rest.Min), Vector3.Max(hi, _rest.Max));
         }
         double t = Player.Time;

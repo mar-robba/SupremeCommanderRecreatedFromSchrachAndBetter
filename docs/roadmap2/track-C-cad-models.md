@@ -68,12 +68,25 @@ blueprint in `data/blueprints`, no factory, no balance, no AI, no skirmish.
 - **G4 Tracks, wheels, spinning barrels, torso** (propulsione_lanciatore, minigun, busto_marine).
 - **G5 The protocol**: the written method from shape to motion, what a modeller declares and what is inferred, automatic motion
   checks (limits, no jumps, feet that do not slide, pivots that hold). Acceptance: a model never used while building it.
+- **G6 Aim before fire** (owner, 2026-12-28): a shot leaves only when the barrel that fires it points at the enemy; until then the model
+  moves its own joints (turret, elevation) and, where they do not reach, itself by its own propulsion. Entry in section 7.
+
+**Paused by the owner (2026-12-28), kept for a future implementation, not part of the running plan**: **G4** (tracks,
+wheels, spinning barrels, torso: "it is looks") and **S4** (automatic checks of the light copy,
+[track-C-simplify.md](track-C-simplify.md) section 5).
+
+**Exit test, round 1** (2026-12-29, the 17 models of the library through every tool): [track-C-exit.md](track-C-exit.md).
 
 ## 0b. Simplification (asked by the owner on 2026-12-22): modules S1-S4 and L1
 Turn the artistic model into a light one that keeps everything useful: one outer shell per joint instead of crossing solids, and
 classic game bones translated from the CAD joints. Plan, measurements and what goes in which repository:
 [track-C-simplify.md](track-C-simplify.md). In the pipeline it comes after G2 (roles are read on the original); S1 can be built before
 or beside it. Contracts of G1-G5 hold: joint names, pivots, limits, clips, materials and markers do not change.
+
+## 0c. Textures (asked by the owner on 2026-12-29): modules T1-T5, to do
+The library's textures are Blender recipes, not images, and nothing in the game makes textured models: T1 gives the light models UV, T2 bakes geometry maps from
+the original, T3 paints them by recipe, T4 draws them, T5 proves it on the 17 models. Plan, measurements, decisions and questions:
+[track-C-textures.md](track-C-textures.md). They come after S1 and S3 and replace decision D5 (plain colours) for models that have maps.
 
 ## 0. How to run this track
 
@@ -325,7 +338,8 @@ names and globs match piece paths (`*` = one path segment, `**` = any); a virtua
 sheet joint (the pieces must belong to the parent's subtree); pivots and axes are in the CAD frame, mm; a pivot may be
 a literal or a marker (`top:PIECE`, `tip:±x|±y|±z:PIECE`); `tip` = the centre of the piece's rest-pose vertices
 within 1 cm of its extreme along that axis, `tips` = the same for each connected solid of the piece,
-then split into clusters by overlapping spans (the `MuzzleTips` rule: one round mouth = one tip; corrected by C3, section 11); markers move with their piece's joint. The loader refuses an unknown
+then split into clusters by overlapping spans (the `MuzzleTips` rule: one round mouth = one tip; corrected by C3, section 11); markers move with their piece's joint. (S1) A marker may also be `at:X Y Z:JOINT`, a point already measured (mm, rest pose) that moves with JOINT
+(virtual ones too; `-` = the static hull): the light models use it, their original pieces are gone; no pivot takes it. The loader refuses an unknown
 key, joint, piece, material, glob that matches nothing, marker or driver (section 5.4), with the file and the key.
 The real `team` globs and recoil travel are tuned by C2 / C4 on screenshots and written back here.
 
@@ -675,9 +689,60 @@ unit database show it without code.
 - Must-haves: import, manifest, a structure blueprint (no AI role), drivers (yaw / pitch / recoil), hitboxes.
 - Depends on: C5. Checks: its studio sheet, a sandbox fight, the C1-C4 tests on the second asset.
 
+### G6 Aim before fire (M, ~900 lines, prio 1; done 2026-12-28)
+- **Asked by the owner** (2026-12-28), trying the hover tank with the enemy behind it. Verbatim: "quello che si vuole è che l'unità non gli partano
+  i colpi a caso da qualsiasi parte : deve avere il vincolo di come il colpo deve partire : le canne devono essere allineate col nemico etc e poi
+  l'unità pima di far partire il colpo deve muoversi fino a soddisfare quella condizione; muoversi vuole dire muovere le proprie articolazioni: ad
+  esempio per il carro muovere quella dall'alto al basso, e la testa rotante; muovere se stessa in base al metodo di propulsione tipo girarsi su se
+  stessa usando le ruote".
+- Goal, for any model: (1) **the condition**: a weapon fires only when its barrel, as drawn, points at the aim point in yaw and in elevation, within the
+  tolerance, and the shot starts at that barrel's mouth; (2) **the motion that satisfies it**: first the joints between barrel and hull, inside
+  their limits and at their speed; for what they do not reach, the hull turns by its propulsion; (3) while it cannot be satisfied, no shot.
+- **Cause, read in the code on 2026-12-28, not yet reproduced** (step 1 does that): `CadTestUnits.Make` gives a model with drivers weapons that
+  turn all round (`YawMin` / `YawMax` ±180, `HullAimed` false), whatever its joints allow. The tank's turret stops at ±20°, so the simulation aims
+  behind and fires while the drawn turret looks ahead; `CadMuzzles.Find` then refuses the drawn tip and the shot starts at the simulation's muzzle,
+  the barrel's offset turned by 180°: behind the tank. The rule for the tank was written (5.6 and Q1: ±20° + `HullAimed`) but belonged
+  to C5, cancelled, and G1's test unit never got it.
+- Design:
+  1. **Limits from the model.** Per weapon, from its marker up to the hull through the drivers: the yaw arc, the elevation arc and which joints carry
+     it. The joint limits of the sheet are the only source, no number by hand. An arc that is not all round = `HullAimed`. No yaw joint = the hull aims.
+  2. **The simulation decides, the client only draws** (hard rules 1 and 3): the simulation never asks the drawn pose; it gets the same limits and
+     speeds as blueprint data, so both reach the same angle. Yaw exists (`Combat/WeaponArcs.cs`: `Slew`, `SteerHull`). Elevation does not:
+     `WeaponSystem` sets `TurretPitch` at once and never checks it. New optional weapon fields: elevation limits and speed; the
+     shot waits for the elevation too. A target too high or too low for the arc is not fired at.
+  3. **Weapons that ride another one's mount.** The launcher (w1) has no yaw of its own and sits on the turret w0 turns: it fires where the
+     turret points, so only when w0's mount is on w1's target. New optional field "rides weapon N". A launcher that fires upwards (guided
+     missiles) needs the bearing, not the elevation.
+  4. **Several barrels on separate mounts for one weapon** (w2, three remote guns): the barrel whose turn it is must be aligned, or the turn waits.
+     An idle remote scans, so at a new target it starts from another angle than the simulation's: either the simulation's angle covers that way
+     too, or the shot waits the longest way; the drawing never fires from a barrel still on its way.
+  5. **The hull turns by its propulsion.** The simulation turns it at `TurnRate`; the drawing shows how: jets (hover), tracks one against the other and
+     wheels (G4), steps on the spot (G3). G6 gives the turn as a neutral signal, G3 and G4 answer it. With a move order the path decides
+     the heading, as today: a weapon out of its arc is silent until the unit stops or the path brings the enemy into it.
+- **What must not change**: every field is optional and its absence is today's behaviour to the bit (the reference values do not move, no
+  `rebless`). No unit of `data/blueprints/units` gets them in this module: whether normal units should wait for the elevation too is a
+  question for the owner afterwards. No blueprint, no balance (section 0a holds).
+- Files: `Rendering/Cad/CadTestUnits.cs`, `CadMuzzles.cs`, `CadDrivers.cs`; additive in the simulation: `Data/UnitBlueprint*.cs`,
+  `Combat/CombatCatalog.cs`, `WeaponArcs.cs`, `WeaponSystem.cs`, `TargetingSystem.cs`. Docs: combat.md "Turret arcs and hull aim", rendering.md "CAD models".
+- Steps: (1) reproduce: a red test with the tank's test unit and an enemy at 180°, and pictures on Vulkan; (2) limits from the model, yaw and
+  hull; (3) elevation; (4) mounts that carry others, separate barrels; (5) the stage's fight shows it, docs, suites.
+- Checks: in a small `SimWorld`, enemy at 0, 45, 90, 180° and higher / lower: at **every** shot the drawn barrel is within the tolerance of the aim point
+  and the shot starts at its mouth (0 exceptions, 0 falls back to the simulation's muzzle), and the first shot does come; the same rule on all the library's models that
+  have weapons; enemy straight above the elevation limit: no shot; under a move order with the enemy behind: no shot from the turret; same result with 1
+  and N threads; save and load half way through a turn. `--stage` starts its fight with the target behind. All pictures on **Vulkan** (owner, 2026-12-28).
+- Depends on G1 and G2 (merged). Needs neither G3 nor G4: the hover tank is complete without them; legs, tracks and wheels turn the hull from the first day and
+  look right when G3 / G4 are in. Place in the order: the orchestrator's, not at the same time as another module that edits `CadDrivers.cs`.
+- Open, for the owner (the default stands unless they say otherwise): **Q7** a vehicle with steered wheels cannot turn on the spot in reality. Default: it turns
+  on the spot like the others; the alternative is a manoeuvre back and forth, which is new movement code in the simulation.
+- Risks: the hull has one heading and several weapons may ask for different ones: the first hull-aimed weapon with a target wins, as today, the others
+  wait; a tolerance so tight that a unit on a slope never fires (the simulation's hull is level, the drawn one tilts): measured in step 1.
+
 ### S1-S4, L1 Simplification (section 0b)
 S1 shell tool, S2 game skeleton, S3 LODs and budgets (replaces C7), S4 checks; L1 = the library's part, only after the owner's yes. Entries and
 acceptance: [track-C-simplify.md](track-C-simplify.md) section 5.
+
+### T1-T5 Textures (section 0c)
+T1 UV, T2 geometry maps, T3 paint and package, T4 drawing, T5 all models and checks: [track-C-textures.md](track-C-textures.md) section 4.
 
 ## 8. Track acceptance
 - `dotnet run --project src/Rts.Client -- --sandbox --exec "spawn uef_t3_nitrous 3 me at 140,56; spawn uef_t1_tank
@@ -768,7 +833,29 @@ acceptance: [track-C-simplify.md](track-C-simplify.md) section 5.
 - 2026-12-22, G1 part a and the simplification plan merged (fdd69e3, ac3724e). Simplification (section 0b): S1 shell per joint, S2 game bones, S3 LODs
   (replaces C7), S4 checks in RTS; L1 declarations in modelli3dRTS, only after the owner's yes. The owner said yes to two agents at once, one for G1
   part b and one for S1 (they touch different files): an exception to section 0 "each merged before the next starts".
+- 2026-12-22, S1 built: the shell tool, the marker form `at:` (3.4), a second library (`meshoptimizer`) because `manifold3d` simplifies curved parts badly;
+  numbers and what differed from the plan: track-C-simplify.md section 1b. The shipped tank is still the original: whether the light one takes its place is the owner's decision.
 - 2026-12-22, G1 part b: the test unit that fights (`--cad-test`, `test.json`, the CAD tab). Found on the way, for every model: a drawing's origin
   may be anywhere, so the game now lifts what would stand in the ground. Left to later modules: legs, tracks and turrets of a model
   without `model.json` stand still while it moves and shoots (roles: G2), and the hull has to aim for them.
 - 2026-12-22, G1 part b merged (b64ba47). Next in G1: the stage's last step, a small real `SimWorld` with the model's test unit.
+- 2026-12-22, G1 part b, last step done, so G1 is complete: `--stage NAME` ends with a simulation (rendering.md "CAD models"): the test unit drives, shoots
+  at a cube, is shot at, with health and damage written on the picture. All ten models of the library strike and are struck. Its cost, once per
+  model: 0.1-0.6 s (Debug). `--stage all` has no simulation and is unchanged: same sheet to the byte, 10.7 → 10.9 s, 1.61 → 1.59 GB. Design
+  error of its brief, corrected: shots were to start at the sim's muzzle "as in the game"; the game draws them from the drawn barrel. Found on the way:
+  the stage darkened a model at any loss of health, the game only below half of it; the stage now has the game's rule. Left to later modules: without
+  `model.json` nothing but the hull aims and no leg, wheel or track moves while the model drives (G2-G4).
+- 2026-12-27, G1 merged whole (2d0455ae), after the repairs of its review (Q1, Q2, Q9) and the port of its step 5 to Vulkan. No second full review
+  (owner, the same day).
+- 2026-12-27, S1 merged (921e36ef). The shipped tank is still the original (question S-Q2 stays open).
+- 2026-12-27, G2 merged (00be9c47): `CadRecognize` (`CadRecognize.cs`, `CadRecognize.Rules.cs`), headless `--cad-recognize` CLI and `CadRecognizeTests`. Checks against the hand-written `carro_hover/model.json` answer key (20/20 drivers exact, 9/9 virtual joints, 4/4 marker weapons, 1/1 effects, 1/1 team) and classifies all 611 joints of the 10 `cadlab/` models with 0 `Unknown` joints (all drafts validated by `CadManifest.Parse` + `Check`). Legs and spine are tagged for G3; wheels, belts, steering, suspension, torso/head/arms and fire-gated barrel spin for G4. Gate: 15 pass, 0 fail (at 9fadd7ad).
+- 2026-12-28, G6 added (owner: "aggiungi il modulo da programmare"): a shot waits until the barrel points at the enemy, joints first, then the hull. To do.
+- 2026-12-28, G6 done (branch `owner/cad-g6`): yaw and elevation arcs from the joint limits, the hull aims for the rest, weapons that ride
+  another's mount (`RidesWeapon`), a wait for barrels with their own scan (`AimDelay`), and the stage's fight starts with the target behind.
+  All new weapon fields are optional and only the CAD test units set them; no blueprint or reference value changed. Not done: whether normal
+  units should wait for the elevation too is a question for the owner.
+- 2026-12-28, S2 merged (39410a94): the skeleton keeps a bone only where there is geometry whose motion is seen, one channel a belt (launcher: 12 channels, 132/132 wheels), `--cad-skeleton`. On the ten library models it removes NO bone: fewer bones far away is S3's job. The skeleton costs at most about 0.5 s at load (launcher). Limits: a flanged wheel; roundness tolerance 0.5 mm in CAD units; `CadChannels.Of` is not cached (G4). Reviewed, gate 15 pass, 0 fail (at 9c0e3aa6).
+- 2026-12-28, G3 merged (fe6d7668): distance-driven gait with feet fixed on the ground, leg IK, bending spine, walker pacing on the stage and for test units. Limits: stop of bodies with a spine slides 1.25 %, 2.2 % on 30 % slopes, a biped without coxa slides in turns, long bodies turn very slowly (accepted by the owner), first-use hitch 0.2-0.6 s (Debug), in the real game only test units are paced (`WalkSpeedShare`). Feet on real slopes not yet seen on screen. Reviewed, gate 15 pass, 0 fail (at 6c290c6c).
+- 2026-12-29, G5 (branch `owner/cad-g5`): the method is [CAD_MOTION.md](../CAD_MOTION.md); `--cad-check` (`CadCheck.cs`, `CadCheck.Pivots.cs`,
+  `CadCheckTests`) runs limits, jumps, planted feet and pivots on any model folder, headless. No one-command pipeline (offered to the owner, not answered).
+- 2026-12-29, the owner asks for the port of textured models: modules T1-T5 added (section 0c, [track-C-textures.md](track-C-textures.md)). Plan only.

@@ -1,0 +1,33 @@
+# Effects copied by tools/effects/import_fx.py (rendering.md "Effects of the laboratory"): these hashes are the provenance.
+# Fields: tab-separated; file NAME SIZE SHA256 SOURCE_MTIME_UTC.
+source_dir	/run/media/marco/RTSe3D/modelli3dRTS/effetti-speciali/uscite
+imported	2026-12-25T19:49:15Z
+file	books/esplosione.libro.txt	134	68521c3ef3be81dd47508ce8e9a6cd146891b68f0adc475540282105fa443997	2026-12-25T19:33:22Z
+file	books/esplosione.png	956594	f61fbfd2926f5ecb0aa0533fe257ce0b30b4a5a9b8124108b34b1e72f1d79beb	2026-12-25T19:33:22Z
+file	books/fumo.libro.txt	116	3e71ec7e32c36c6b6422be72ee54957786b335d4c4119e7305ccbc2b7d1f1838	2026-12-25T19:33:23Z
+file	books/fumo.png	630646	871a80b7ab595aaa0274a5201893f63a474d507bc5787cc1d1e8a5d53687ba9e	2026-12-25T19:33:23Z
+file	books/vampa.libro.txt	138	b489171e3d8fcb5a72271674d399c221ad5531232af5ebbaad90a8a4d35718c2	2026-12-25T19:33:24Z
+file	books/vampa.png	752045	0e7fd5dc94edebbd17404c387faa61b43293695c173b23a6e2cc1a9ddf5753f3	2026-12-25T19:33:24Z
+file	sheets/bomba_caduta.effetto.txt	517	5b14834ebc7bb64712279ee0fcc85517004f1fac1a1e4cbdcc7814421d354794	2026-12-25T19:49:15Z
+file	sheets/cannone_bocca.effetto.txt	3105	1c14bdacbfd84657811498ec7601db4b88723d0106b385b4471b02fb38459736	2026-12-25T19:49:15Z
+file	sheets/cannone_colpo.effetto.txt	827	d7e84807d2042afe2298e48e2d6aef86036c7436a7a87b29651a269d1e5c1c11	2026-12-25T19:49:15Z
+file	sheets/cannone_impatto.effetto.txt	3208	f2eaa9b648488818ab82dadfe4e943a6e17de278841b577bec0af798d3347228	2026-12-25T19:49:15Z
+file	sheets/cannone_pesante_bocca.effetto.txt	3111	d1439f8c6d02fa841f6dd4c7ba736a9bdf23b961e7af56cb79d031188fa3f3d4	2026-12-25T19:49:15Z
+file	sheets/cannone_pesante_colpo.effetto.txt	1487	7c2ba1ca192f486df3e1bbcc5afc46a4644e18655ef180c8aa03f14dff92ffa4	2026-12-25T19:49:15Z
+file	sheets/contraerea_colpo.effetto.txt	462	c303336cd2e627a7fb8da9114b8301c900dc5385dffcd6aea283d5b766782d98	2026-12-25T19:49:15Z
+file	sheets/contraerea_scoppio.effetto.txt	3116	d61b2b2acfb0df5c10b5388fbfa7d1f36edbc73786a9d0fa8102aad3dd8d51c6	2026-12-25T19:49:15Z
+file	sheets/laser_bocca.effetto.txt	3025	2d1c974e538ab560fce1d540777e397f103fa17599cb2415e3d33509faefb987	2026-12-25T19:49:15Z
+file	sheets/laser_dardo.effetto.txt	828	53ee764e129069108c45d7c1497436673289b9a1b334890454a701ddb0ad5a8d	2026-12-25T19:49:15Z
+file	sheets/laser_impatto.effetto.txt	3009	d1fe94aef99e1692d9c143a6f35e626d71c7a0df0d980eff5f7998548c1df6f3	2026-12-25T19:49:15Z
+file	sheets/laser_pesante_dardo.effetto.txt	1585	654dc2cf9876eab59a11e54470aae2fe91aabded77b5af99daf8de51d4536b21	2026-12-25T19:49:15Z
+file	sheets/laser_pesante_impatto.effetto.txt	3645	a243484eade63760eba0b03ec15193c8d22dc61e197f0d5f6d3f375eae4db5b3	2026-12-25T19:49:15Z
+file	sheets/laser_raggio.effetto.txt	2738	ac7a1746cd4ec2912bad490a0bda382cde3ead6f99ed72e617e1ec9785484545	2026-12-25T19:49:15Z
+file	sheets/missile_lancio.effetto.txt	1651	20b5fb2676845d1a8f7b048ad7cbf314ff8dca8b07c217f48b107f92d9428819	2026-12-25T19:49:15Z
+file	sheets/missile_volo.effetto.txt	2024	38a53c55a0c8679d3fece110757ae730fadd65208d58a93b7aaf25e42f863e3c	2026-12-25T19:49:15Z
+file	sheets/mitragliera_bocca.effetto.txt	2400	20e2a5db50450750f8c4107ca6c0c0204128e310f16d0825eeea2f1c1ed2c635	2026-12-25T19:49:15Z
+file	sheets/mitragliera_colpo.effetto.txt	658	966912241f385f687611db06596e7b52b06cef2f18cafe1c07ab2f23068e6d82	2026-12-25T19:49:15Z
+file	sheets/mitragliera_impatto.effetto.txt	2467	9afe67df27100fa6558c4612ef80f2246ca11a0f1007eba1dd536191bbbcc728	2026-12-25T19:49:15Z
+file	sheets/morte_in_volo.effetto.txt	3331	79cca87062e02c3e14bf24a7c3cd45bc6bf9474161f1d86d6849a9030fff482e	2026-12-25T19:49:15Z
+file	sheets/morte_unita.effetto.txt	4873	05428ebcaf5b105c6330ee800e9712e938714ad2d7505156072b99e42f394da2	2026-12-25T19:49:15Z
+file	sheets/scoppio.effetto.txt	4052	f457af7774f37e52b341041055bb8c608ac60f8ff289af70e786c1b3ef2fa7d4	2026-12-25T19:49:15Z
+file	sheets/scoppio_grande.effetto.txt	6301	167a62907ff004d27ae15843beba57518ec203e592fcf82c7441021ca67a6e97	2026-12-25T19:49:15Z

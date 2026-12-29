@@ -1,42 +1,51 @@
 # check.py: the last recorded run of each tier (tier, line, result, wall s, value); rewritten by --record. Docs: DEV_GUIDE "Tests".
-fast	build	pass	7	0
-fast	client tests	pass	12	441
-fast	reference match	pass	7	61AE673CA9D40932
-fast	sim tests fast	pass	49	695
-merge	arch check	pass	1	ok
+merge	arch check	pass	2	ok
 merge	arch review	pass	0	0
-merge	bench hash	pass	3	C10EAB4A3178289A
-merge	build	pass	21	0
-merge	client tests	pass	27	594
-merge	coverage gate	pass	184	ok
+merge	bench hash	pass	3	5324EB3E4F988531
+merge	build	pass	9	0
+merge	client key	pass	102	837
+merge	gpu tests	pass	22	94
 merge	mp save	pass	5	ok
-merge	net tests	pass	82	51
-merge	reference match	pass	5	41B477ED7B90694F
-merge	replay 2v2-lakes	pass	6	ok
-merge	replay map-twin	pass	6	ok
-merge	scenario all	pass	22	ok
-merge	sim tests	pass	266	841
-merge	soak	pass	69	12 won
-nightly	ai seeds	pass	207	3
-nightly	arch check	pass	1	ok
-nightly	bench hash	pass	4	86E5F8C28145494D
-nightly	build	pass	17	0
-nightly	client tests	fail	27	751/752
-nightly	coverage gate	pass	132	ok
-nightly	duelmatrix	pass	24	ok
-nightly	fuzz 50	pass	246	34 known
-nightly	map pack	pass	3	10 differ
-nightly	mp late	pass	8	ok
-nightly	mp obs	pass	5	ok
-nightly	mp rejoin	pass	11	ok
-nightly	mp save	pass	11	ok
-nightly	net tests x5	pass	413	0 flaky
-nightly	nvn matrix	pass	181	84/96 lop 16
-nightly	perf (A5)	fail	217	1
-nightly	reference match	pass	7	E49D31C5CBCE06EC
-nightly	replay 2v2-lakes	pass	9	ok
-nightly	replay map-twin	pass	6	ok
-nightly	scenario all	pass	28	ok
-nightly	shot thumbs	fail	772	9 failed
-nightly	sim tests	pass	310	954
-nightly	soak	pass	243	14 won
+merge	net tests	pass	76	51
+merge	reference match	pass	3	7F5D49BEA96F7F22
+merge	scenario all	pass	27	ok
+merge	sim key	pass	96	438
+merge	soak lean	pass	10	0 won
+medium	arch check	pass	2	ok
+medium	bench hash	pass	4	5324EB3E4F988531
+medium	build	pass	5	0
+medium	client tests	pass	482	1770
+medium	coverage gate	pass	135	ok
+medium	gpu tests	pass	37	94
+medium	mp save	pass	8	ok
+medium	net tests	pass	128	51
+medium	picture tests	pass	258	23
+medium	reference match	pass	4	7F5D49BEA96F7F22
+medium	replay 2v2-lakes	pass	8	ok
+medium	replay map-twin	pass	6	ok
+medium	scenario all	pass	34	ok
+medium	sim tests	pass	437	1022
+medium	soak	pass	122	15 won
+mega	ai seeds	pass	207	3
+mega	arch check	pass	1	ok
+mega	bench hash	pass	4	86E5F8C28145494D
+mega	build	pass	17	0
+mega	client tests	fail	27	751/752
+mega	coverage gate	pass	132	ok
+mega	duelmatrix	pass	24	ok
+mega	fuzz 50	pass	246	34 known
+mega	map pack	pass	3	10 differ
+mega	mp late	pass	8	ok
+mega	mp obs	pass	5	ok
+mega	mp rejoin	pass	11	ok
+mega	mp save	pass	11	ok
+mega	net tests x5	pass	413	0 flaky
+mega	nvn matrix	pass	181	84/96 lop 16
+mega	perf (A5)	fail	217	1
+mega	reference match	pass	7	E49D31C5CBCE06EC
+mega	replay 2v2-lakes	pass	9	ok
+mega	replay map-twin	pass	6	ok
+mega	scenario all	pass	28	ok
+mega	shot thumbs	fail	772	9 failed
+mega	sim tests	pass	310	954
+mega	soak	pass	243	14 won

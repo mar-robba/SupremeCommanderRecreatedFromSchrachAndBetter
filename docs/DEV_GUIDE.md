@@ -38,48 +38,78 @@ Things learned while building the project that are not about how a system works 
   (`TestUtil`, `EconomyTestUtil`, `PathTestUtil`, `PersistenceTestUtil`) forward to it.
 - **No absolute wall-clock assert** in a test that runs in a shared gate (merge-gate jobs load the machine): a timing
   check is a ratio against a baseline measured in the same run (`ReplayTests` seeks against a restore + stepping,
-  `MapGeneratorTests` sizes against a 256 map), with the ratio measured alone and under `check.py merge` in a comment.
+  `MapGeneratorTests` sizes against a 256 map), with the ratio measured alone and under `check.py medium` in a comment.
 - **AI checks over seeds** (AI_TUNING "Method: many games, never one"): an AI behaviour is asserted as a threshold over
-  seeds 1-8 in `AiSeedMatrixTests` (`[SoakFact]`, `Category=soak`: skipped unless `RTS_SOAK=1`, run by the nightly line
+  seeds 1-8 in `AiSeedMatrixTests` (`[SoakFact]`, `Category=soak`: skipped unless `RTS_SOAK=1`, run by the mega line
   `ai seeds`; the measured counts and thresholds are in each test); the single-seed test stays in the suite as a smoke
   test. A change that moves a count re-measures it there.
+- **A test that feeds a sound device itself** must not count a run in which its thread was late (the device plays silence:
+  `MediaSoundDeviceTests`, the fed stream, repeats such a run; it failed under load until 2026-12-29).
 
-### Test tiers: `tools/test/check.py` (A4)
-`python3 -I tools/test/check.py <fast|merge|nightly> [--base main] [--jobs N] [--only LINE[,LINE]] [--record]
-[--list] [--no-build] [--keep]` runs one tier and prints a 20-30 line summary: one row per line (PASS / FAIL / N/A,
-wall time, detail, the change against that tier's row of `docs/test-runs/last.txt`), exit 1 when a line fails.
-Logs of every process: `.claude/test-runs/<tier>-<time>/` (`--log DIR`); `--summary-file F` also writes the summary
-to F; `--record` rewrites the tier's rows of `last.txt` (commit it with the change that moved a number); `--only`
-takes line names or globs (`--only "soak,replay*"`; `build` always runs unless `--no-build`); `--list` prints the
-lines and their commands. It builds once (Debug + Release bench) and then runs up to `--jobs` (6) processes, never
-more cores of weight than the machine has, the net suite and the `mp` lines one at a time; the temp folder (replays,
-coverage json) is removed unless `--keep` or a line failed. Every line that runs the bench waits for the Release
-build (`DependencyTests`; (E4) until 2026-12-22 the soak waited only for the Debug one, so its first games could run the
-previous build's bench).
+### Test tiers: `tools/test/check.py` (A4; three tiers since 2026-12-28)
+`python3 -I tools/test/check.py <merge|medium|mega> [--base main] [--all] [--jobs N] [--only LINE[,LINE]] [--record]
+[--list] [--no-build] [--keep]` (old names: `fast` = merge, `nightly` = mega) runs one tier and prints a summary: one row
+per line (PASS / FAIL / N/A / SKIP, wall time, detail, the change against that tier's row of `docs/test-runs/last.txt`),
+exit 1 when a line fails. Logs: `.claude/test-runs/<tier>-<time>/` (`--log DIR`); `--summary-file F`; `--record`
+rewrites the tier's rows of `last.txt`; `--only` takes line names or globs (`build` runs unless `--no-build`); `--list`
+prints the lines and their commands. It builds once (Debug + Release bench), then runs up to `--jobs` (6) processes, the
+net suite and the `mp` lines one at a time. Every line that runs the bench waits for the Release build.
 
-| Tier | Lines | Wall (16 threads) | What it catches |
+| Tier | Budget | When | What runs |
 |---|---|---|---|
-| `fast` | build, sim tests not marked `slow` (3 shards), client suite, reference match | 0:51 | compile errors, most logic regressions, a changed reference hash |
-| `merge` | build, sim suite (4 shards), client and net suites, reference match, bench `2000 300` hash, soak (16 AI matches × 1 and 4 threads: generated plains / lakes / highlands / archipelago / canyon 256 and 2 pack map files, UEF / Cybran mixes, 2p, 4p FFA, 2v2 with `teams=`, supremacy, annihilation, prebuilt, cap 250, fog none; `--invariants` and `--coverage`), replay of 2 soak games, `mp 3 600 256 1 0 save=300`, `scenario all` (N/A until (A2) is on main), `coverage standard --require`, `arch.py check`, `arch.py review <base>` | 3:07 (3:45 when the test projects rebuild) | thread-count desyncs (1 vs 4 thread hashes), replay and save/load desyncs, crashes and invariant failures in varied games, a mechanic that stopped firing, stale docs, everything `fast` catches |
-| `nightly` | the merge lines (no net single run, no review) + `ai seeds` (A7: `AiSeedMatrixTests`, ~2 min) + the 96-game NvN matrix (AI_TUNING "Standard matrices": finished, lopsided stalled, win share per seat, mean end), fuzz 50 seeds, `mp` with `rejoin=` / `late=1` / `obs=1`, the net suite × 5 (a test that fails in any run is named "flaky"), `duelmatrix uef cybran`, `mapexport --pack` into a temp folder compared with `data/maps` (report only: the open "pack does not regenerate equal" item), perf (N/A until (A5)) | 11:23 | AI regressions (fewer finished games, stalls), rare crashes, flaky net tests, balance drift |
+| `merge` | 4 min | every merge into main | build; `sim key` and `client key` (the MAIN tests of the areas the change touches, `tools/test/tiers.py`); reference match; bench `2000 300` hash; `soak lean` (2 AI games x 1 and 4 threads, invariants); `scenario all`; `mp` save; GPU and net suites; `arch.py check` and `review` |
+| `medium` | 15 min | on main once every 6 merges (the hook refuses the next one) | every suite whole (sim, client, picture, GPU, net), reference match, bench, soak (16 AI matches x 1 and 4 threads), 2 replays, `mp` save, `scenario all`, `coverage standard --require`, arch |
+| `mega` | none | at the end of a track, and before a push | medium (net suite x 5 instead of once, no arch review) + AI checks over seeds, 96-game NvN matrix, fuzz 50, `mp` rejoin / late / obs, `duelmatrix`, map pack, perf, shot thumbs (needs a display) |
 
-- **The `slow` trait**: sim test methods that take >= 1 s carry `[Trait("Category", "slow")]`; `fast` runs
-  `--filter "Category!=slow"`. Mark a new test slow when it takes more than about a second. Every shard filters
-  `Category!=soak` (the AI checks over seeds, nightly only).
-- **Duration report** (A7): `merge` and `nightly` print the 20 slowest sim tests after the summary (the shards' trx
-  files) and keep the seconds per class in `.claude/test-runs/sim-durations.json` (local): the next run weighs the 4 sim
+Measured 2026-12-29 (16 threads, performance profile on mains, start load below 2 through `machine.sh measure`):
+`merge --all` (every area, the worst case) 2:18 after deleting `bin`/`obj`, 1:46 built; `merge` after a sim change 1:11;
+`medium` 8:04 (longest lines: client tests 8:01, sim tests 7:17, picture tests 4:17, side by side). A run that starts
+on a loaded machine can be far slower: a `merge` of 6:06 was seen before the per-process core cap (2026-12-28).
+
+- **The merge tables** (`tools/test/tiers.py`): areas (path patterns -> test classes), a core that always runs, and `UP`
+  (tests never run at merge: slow, with a quick test beside them, e.g. `LeanBlueprintSpawnTests` for the per-blueprint
+  spawn test). Also taken: the classes of changed test files, and `FooTests` when `Foo.cs` changed. Every test is in
+  medium and mega, which run the suites whole. Every file of `src/` and `data/` is in an area, or in `CORE_ONLY` (no test
+  of its own: core only). `test_check.py` checks that, and that every name and pattern in the tables exists.
+- **Over budget** a run stays green: it says `OVER BUDGET` and lists the slowest tests. In merge add them to `UP` (or
+  narrow the area); in medium make them quicker or move a line to mega. A loaded machine is named: measure again alone.
+- **Selection** (`merge` only): the lines the changed files (against `--base`, default `main`: committed, uncommitted,
+  untracked) cannot affect are printed as SKIP (`PATH_PARTS` / `LINE_PARTS` in check.py; an unknown path such as `data/`
+  or `tools/` runs every line). Tests that read files outside their own project run in "source checks" when their suite
+  is skipped (`SOURCE_CHECKS`). `--all` takes every line and every area. **In main after `git merge --no-ff`** give
+  `--base HEAD^1` (`merge-check.sh`: `CHECK_ARGS="--base HEAD^1"`).
+
+**Receipt and git hooks** (`tools/test/receipt.py`, `tools/git-hooks`). A green run (never with `--only` or
+`--no-build`) notes the tree it tested, as `git add -A` would commit it, and its tier in `.git/rts-green/` (shared by
+all worktrees). A red run takes the note of its tree away. Every run also says how many merges since the last medium.
+
+| Git step | What the hook asks |
+|---|---|
+| a merge commit on `main` | a note for exactly the merge's tree: any tier whose base is in `main`, or medium / mega |
+| the 7th merge since the last green medium | that note must be medium or mega (or run `check.py medium` on main first) |
+| a push to `main` | a **mega** note for the pushed tree |
+| all | what differs only in docs (`docs/` without `docs/balance/`, CLAUDE.md, README.md) needs no new run |
+
+So gate the tree that will be committed: in the branch's worktree (merge `main` into it first if `main` moved,
+`check.py merge`, then `git merge --no-ff <branch>` in main), or in main with `git merge --no-ff --no-commit <branch>`,
+`check.py merge`, `git commit`. A fast-forward of `main` runs no hook that can refuse it (post-merge warns).
+
+- **Traits**: `Category=soak` = the AI checks over seeds (mega only). `Category=slow` marks sim tests of 1 s or more
+  (information only; what runs at merge is decided by `tiers.py`).
+- **Duration report** (A7): every tier prints the 20 slowest sim tests after the summary (the shards' trx
+  files) and keep the seconds per class in `.claude/test-runs/sim-durations.json` (local; not from merge): the next run weighs the 4 sim
   shards by them (else by the source: 1 per test, 30 per slow test).
 - **Known invariant failures** (testing.md "Known issues", list `KNOWN_INVARIANTS` in check.py: `overlap.ships`,
   `unit.layer.cell`) are counted in the soak and fuzz details and never fail a line; fuzz fails only on a crash, a
   save/load or replay hash mismatch or an invariant kind not in that list. Remove a kind from the list when its bug
   is fixed.
 - **`coverage quick --require` cannot pass by design** (quick = the reference match only; many required keys need the
-  full matrix), so `merge` runs `coverage standard --require` (~70 s).
+  full matrix), so `medium` runs `coverage standard --require`.
 - **Reference values** (`tools/test/reference.txt`): the reference match winner and hash and the bench hash. A module
   that changes them on purpose re-baselines that file once, with the reason in its commit (ROADMAP2 section 8), and in
   the same commit runs `python3 -I tools/test/rebless.py` (A6: the golden replay corpus re-recorded, a table of the
   entries and facts that moved) and names the moved entries in its report; `ReplayCorpusTests` (every sim tier) is red
-  until it does. A look change does the same for the shot-list thumbnails (`--shotlist --bless`, nightly `shot thumbs`).
+  until it does. A look change does the same for the shot-list thumbnails (`--shotlist --bless`, mega `shot thumbs`).
 - **Don't edit docs while a run is going** (A4): the suites read the live docs tree, so a doc that names a file
   not written yet turns `ArchitectureDocsTests` red in the middle of a run; this holds for an agent in its worktree and
   for the orchestrator on main while the merge gate runs (LESSONS "La prova legge l'albero vivo").
@@ -301,6 +331,9 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
   taken; since main 4c5d4fc a quarter of the distance under 8 u): a low studio pitch under that height comes out
   steeper than asked, without a message. To match another renderer's camera, stand farther away and crop (FovY here
   is 45°). The window is also capped by the desktop (1920x1200 asked, 1920x1024 given): check the PNG's real size.
+- (Track C, S1) `simplify_cad.py` needs three Python libraries, in a virtual environment of its own (gitignored; nothing system-wide, the game and the .NET
+  suites never use them): `python3 -m venv tools/models/.venv && tools/models/.venv/bin/pip install -r tools/models/requirements.txt`. `manifold3d` 4.0.0 = exact
+  unions of solids, `meshoptimizer` 0.2.30a0 = fewer triangles (a source package: pip compiles it, a C++ compiler is needed), `numpy` 2.3.5. Installed 2026-12-22.
 - (Track C, C3) Golden values of a CAD model's animation: after a re-import (`import_cad.py`) run `python3 -I
   tools/models/cad_golden.py [NAME]` (~5 s; needs `uv` and the owner's library beside the repo, only read; `--check` =
   compare, write nothing). A test compares the sheet's SHA-256 in the fixture's header, so a stale fixture is red.

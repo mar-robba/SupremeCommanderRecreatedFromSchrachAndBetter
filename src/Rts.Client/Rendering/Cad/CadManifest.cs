@@ -14,15 +14,20 @@ public enum CadPointKind
     Tips,
     /// <summary><c>top:PIECE</c> = <c>tip:+z:PIECE</c>.</summary>
     Top,
+    /// <summary><c>at:X Y Z:JOINT</c>: a point already measured (CAD mm, rest pose) that moves with that joint; JOINT <c>-</c> = the
+    /// static hull. Only in <c>markers</c>. Written by the light models of simplify_cad.py, whose original pieces are gone.</summary>
+    At,
 }
 
-/// <summary>A point of the manifest. <see cref="Axis"/> 0/1/2 = CAD x/y/z, <see cref="Sign"/> ±1.</summary>
+/// <summary>A point of the manifest. <see cref="Axis"/> 0/1/2 = CAD x/y/z, <see cref="Sign"/> ±1.
+/// <see cref="Piece"/> is a piece path, for <see cref="CadPointKind.At"/> the joint's name ("" = the static hull).</summary>
 public readonly record struct CadPoint(CadPointKind Kind, Vector3 LiteralMm, int Axis, int Sign, string Piece)
 {
     public override string ToString() => Kind switch
     {
         CadPointKind.Literal => FormattableString.Invariant($"{LiteralMm.X} {LiteralMm.Y} {LiteralMm.Z}"),
         CadPointKind.Top => "top:" + Piece,
+        CadPointKind.At => FormattableString.Invariant($"at:{LiteralMm.X} {LiteralMm.Y} {LiteralMm.Z}:{(Piece.Length == 0 ? "-" : Piece)}"),
         _ => $"{(Kind == CadPointKind.Tips ? "tips" : "tip")}:{(Sign > 0 ? '+' : '-')}{"xyz"[Axis]}:{Piece}",
     };
 }
@@ -53,6 +58,15 @@ public sealed record CadDriver(CadDriverKind Kind, int Weapon = -1, int Barrel =
 
 /// <summary><c>A</c> or <c>A | B</c>: A while A is active, else B.</summary>
 public sealed record CadDriverRule(CadDriver Primary, CadDriver? Fallback);
+
+/// <summary>(Track C, G3) Optional explicit locomotion roles in <c>model.json</c> (<c>locomotion</c>): ordered leg chains
+/// (root → distal, 3..5 joints each) and spine joints (<c>yaw</c> or <c>pitch</c>). When absent, <see cref="CadLocomotion"/>
+/// infers them via <see cref="CadRecognize"/>.</summary>
+public sealed class CadLocomotionManifest
+{
+    public string[][] Legs = [];
+    public List<(string Joint, CadJointRole Role)> Spine = new();
+}
 
 /// <summary>
 /// (Track C, C1) <c>model.json</c>, the hand-written manifest beside a CAD asset (rendering.md "CAD models"): how the
@@ -96,6 +110,8 @@ public sealed class CadManifest
     public List<(string Joint, CadDriverRule Rule)> Drivers = new();
     public List<(string Effect, string Glob)> Effects = new();
     public List<(string Event, string Clip)> Clips = new();
+    /// <summary>(G3) Optional explicit leg chains and spine joints; null = infer via <see cref="CadRecognize"/> at load.</summary>
+    public CadLocomotionManifest? Locomotion;
 
     /// <summary>(G1) The palette entry of each library slot, in the slots' order: what a model without <c>model.json</c> is drawn with
     /// (the tank's hand-written choice); a material outside the library gets <see cref="NeutralPalette"/>.</summary>
@@ -107,12 +123,35 @@ public sealed class CadManifest
     /// pieces (all, if none is static), no team pieces, no drivers. <paramref name="unknown"/> = the materials it had to guess.</summary>
     public static CadManifest Default(string name, GlbModel glb, KinematicSheet sheet, out string[] unknown)
     {
-        unknown = glb.Pieces.Select(p => p.Material).Distinct().Where(s => !LibrarySlots.Contains(s)).Order(StringComparer.Ordinal).ToArray();
+        var extra = glb.Pieces.Select(p => p.Material).Distinct().Where(s => !LibrarySlots.Contains(s)).Order(StringComparer.Ordinal).ToArray();
+        unknown = extra.Where(s => FamilyPalette(s) == null).ToArray();
         return new CadManifest
         {
             File = name + " (default manifest)", Format = FormatVersion, Name = name,
             FitBox = glb.Pieces.Any(p => !sheet.PieceJoint.ContainsKey(p.Index)) ? "static" : "all",
-            Materials = LibrarySlots.Zip(DefaultPalette).Concat(unknown.Select(s => (s, NeutralPalette))).ToList(),
+            Materials = LibrarySlots.Zip(DefaultPalette).Concat(extra.Select(s => (s, FamilyPalette(s) ?? NeutralPalette))).ToList(),
+        };
+    }
+
+    /// <summary>The palette entry of a material that is not a library slot, by its name family: the first word names the
+    /// family (<c>corazza_uef</c> is armour, <c>carica_emp</c> an energy charge), a later word the shade. Null = unknown.</summary>
+    public static string? FamilyPalette(string material)
+    {
+        var words = material.ToLowerInvariant().Split('_', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0) return null;
+        bool Has(params string[] any) => words.Skip(1).Any(w => any.Contains(w));
+        return words[0] switch
+        {
+            "corazza" => Has("nera", "nero", "scura") ? "dark" : Has("secondaria", "rossa", "rosso") ? "hull_dark" : "hull",
+            "metallo" => Has("lucido", "chiaro") ? "metal_light" : "dark",
+            "insegna" => "metal_light",
+            "carica" or "energia" => "glow_energy",
+            "luce" => "glow_warm",
+            "sensore" or "vetro" => "glass",
+            "canna" => "barrel",
+            "gomma" => "black",
+            "pericolo" => "hazard",
+            _ => null,
         };
     }
 
@@ -136,7 +175,7 @@ public sealed class CadManifest
             if (r.ValueKind != JsonValueKind.Object) throw new CadFormatException(file, "JSON", "the manifest is not a JSON object");
             var m = new CadManifest { File = file };
             Obj(r, file, "manifest"); // a key twice at the top is refused like anywhere else
-            Keys(r, file, "", ["format", "name", "fitBox", "fallbackShape", "standIn", "materials", "team", "virtualJoints", "markers", "drivers", "effects", "clips"]);
+            Keys(r, file, "", ["format", "name", "fitBox", "fallbackShape", "standIn", "materials", "team", "virtualJoints", "markers", "drivers", "effects", "clips", "locomotion"]);
             if (!r.TryGetProperty("format", out var fe) || fe.ValueKind != JsonValueKind.Number || !fe.TryGetInt32(out m.Format) || m.Format != FormatVersion)
                 throw new CadFormatException(file, "format", $"\"format\": {FormatVersion} expected");
             m.Name = Str(r, "name", file, "name", required: true);
@@ -192,6 +231,40 @@ public sealed class CadManifest
                     if (!ClipEvents.Contains(p.Name)) throw new CadFormatException(file, "clips." + p.Name, $"unknown clip event ({string.Join(", ", ClipEvents)})");
                     m.Clips.Add((p.Name, AsStr(p.Value, file, "clips." + p.Name)));
                 }
+            if (r.TryGetProperty("locomotion", out var loc))
+            {
+                Obj(loc, file, "locomotion");
+                Keys(loc, file, "locomotion.", ["legs", "spine"]);
+                var lm = new CadLocomotionManifest();
+                if (loc.TryGetProperty("legs", out var legsEl))
+                {
+                    if (legsEl.ValueKind != JsonValueKind.Array) throw new CadFormatException(file, "locomotion.legs", "an array of joint-name arrays expected");
+                    var chains = new List<string[]>();
+                    int li = 0;
+                    foreach (var chainEl in legsEl.EnumerateArray())
+                    {
+                        string where = $"locomotion.legs[{li++}]";
+                        var chain = Strs(chainEl, file, where);
+                        if (chain.Length < 3 || chain.Length > 5) throw new CadFormatException(file, where, $"a leg chain needs 3..5 joints, got {chain.Length}");
+                        if (chain.Any(string.IsNullOrEmpty)) throw new CadFormatException(file, where, "empty joint name");
+                        chains.Add(chain);
+                    }
+                    lm.Legs = chains.ToArray();
+                }
+                if (loc.TryGetProperty("spine", out var spineEl))
+                    foreach (var p in Obj(spineEl, file, "locomotion.spine"))
+                    {
+                        string roleStr = AsStr(p.Value, file, "locomotion.spine." + p.Name);
+                        var role = roleStr switch
+                        {
+                            "yaw" => CadJointRole.SpineYaw,
+                            "pitch" => CadJointRole.SpinePitch,
+                            _ => throw new CadFormatException(file, "locomotion.spine." + p.Name, $"'{roleStr}': yaw or pitch expected"),
+                        };
+                        lm.Spine.Add((p.Name, role));
+                    }
+                m.Locomotion = lm;
+            }
             return m;
         }
     }
@@ -245,7 +318,11 @@ public sealed class CadManifest
             parentOf[v.Name] = v.Parent;
         }
         foreach (var (w, pts) in Markers)
-            foreach (var pt in pts) PieceOf(glb, pt.Piece, $"markers.w{w}");
+            foreach (var pt in pts)
+            {
+                if (pt.Kind != CadPointKind.At) PieceOf(glb, pt.Piece, $"markers.w{w}");
+                else if (pt.Piece.Length > 0 && !parentOf.ContainsKey(pt.Piece)) throw new CadFormatException(File, $"markers.w{w}", $"'{pt}': unknown joint '{pt.Piece}'");
+            }
         foreach (var (joint, rule) in Drivers)
         {
             if (!parentOf.ContainsKey(joint)) throw new CadFormatException(File, "drivers." + joint, "unknown joint");
@@ -255,6 +332,29 @@ public sealed class CadManifest
         }
         foreach (var (e, c) in Clips)
             if (sheet.Clip(c) == null) throw new CadFormatException(File, "clips." + e, $"unknown clip '{c}'");
+        if (Locomotion != null)
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < Locomotion.Legs.Length; i++)
+            {
+                var chain = Locomotion.Legs[i];
+                string where = $"locomotion.legs[{i}]";
+                for (int k = 0; k < chain.Length; k++)
+                {
+                    string jn = chain[k];
+                    if (!parentOf.ContainsKey(jn)) throw new CadFormatException(File, where, $"unknown joint '{jn}'");
+                    if (!seen.Add(jn)) throw new CadFormatException(File, where, $"joint '{jn}' appears more than once in locomotion");
+                    if (k > 0 && !Descends(jn, chain[k - 1]))
+                        throw new CadFormatException(File, where, $"joint '{jn}' does not descend from '{chain[k - 1]}'");
+                }
+            }
+            foreach (var (jn, _) in Locomotion.Spine)
+            {
+                string where = "locomotion.spine." + jn;
+                if (!parentOf.ContainsKey(jn)) throw new CadFormatException(File, where, "unknown joint");
+                if (!seen.Add(jn)) throw new CadFormatException(File, where, $"joint '{jn}' appears more than once in locomotion");
+            }
+        }
     }
 
     /// <summary>Indices of the pieces a glob matches; refused when it matches none.</summary>
@@ -330,7 +430,8 @@ public sealed class CadManifest
         return j;
     }
 
-    /// <summary>A point: <c>"X Y Z"</c> (mm, when allowed), <c>top:PIECE</c>, <c>tip:±x|±y|±z:PIECE</c>, <c>tips:...</c>.</summary>
+    /// <summary>A point: <c>top:PIECE</c>, <c>tip:±x|±y|±z:PIECE</c>, <c>tips:...</c>; a pivot (<paramref name="allowLiteral"/>) may be
+    /// <c>"X Y Z"</c> (mm), a marker <c>at:X Y Z:JOINT</c>.</summary>
     public static CadPoint Point(string s, string file, string where, bool allowLiteral)
     {
         if (s.StartsWith("top:", StringComparison.Ordinal))
@@ -345,7 +446,15 @@ public sealed class CadManifest
                 throw new CadFormatException(file, where, $"'{s}': tip:+x|-x|+y|-y|+z|-z:PIECE expected");
             return new CadPoint(tips ? CadPointKind.Tips : CadPointKind.Tip, default, "xyz".IndexOf(ax[1]), ax[0] == '+' ? 1 : -1, PiecePath(rest[(c + 1)..], s, file, where));
         }
-        if (!allowLiteral) throw new CadFormatException(file, where, $"'{s}': a marker is top:PIECE, tip:±axis:PIECE or tips:±axis:PIECE");
+        if (!allowLiteral)
+        {
+            int c = s.IndexOf(':', Math.Min(3, s.Length));
+            if (!s.StartsWith("at:", StringComparison.Ordinal))
+                throw new CadFormatException(file, where, $"'{s}': a marker is top:PIECE, tip:±axis:PIECE, tips:±axis:PIECE or at:X Y Z:JOINT");
+            if (c < 0 || c == s.Length - 1) throw new CadFormatException(file, where, $"'{s}': at:X Y Z:JOINT expected ('-' = the static hull)");
+            string joint = s[(c + 1)..];
+            return new CadPoint(CadPointKind.At, KinematicSheet.Triple(s[3..c], file, where, "point"), 0, 0, joint == "-" ? "" : joint);
+        }
         return new CadPoint(CadPointKind.Literal, KinematicSheet.Triple(s, file, where, "point"), 0, 0, "");
     }
 

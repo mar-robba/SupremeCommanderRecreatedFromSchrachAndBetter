@@ -113,7 +113,7 @@ public sealed class ModelStudio
     }
 
     /// <summary>The dry spot near the map centre whose height varies least within <paramref name="reach"/> (grid search).</summary>
-    private static Vector2 FlattestSpot(Terrain t, float reach)
+    internal static Vector2 FlattestSpot(Terrain t, float reach)
     {
         var mid = new Vector2(t.Width * 0.5f, t.Height * 0.5f);
         Vector2 best = mid;
@@ -162,8 +162,6 @@ public sealed class ModelStudio
         var c = cfg.SceneCamera ?? new Vector3(terrain.Width * 0.5f, terrain.Height * 0.5f, 20f);
         _focus = new Vector3(c.X, terrain.GetHeight(c.X, c.Y) + 0.4f * bp.Visual.Size.Y, c.Y);
         _defaultDist = c.Z;
-        if (Gfx.Vulkan && Rendering.UnitModels.IsCadShape(Rendering.UnitModels.ShapeOf(bp), out _))
-            Console.WriteLine($"studio: {bp.Id} has a jointed CAD model, which Vulkan does not draw yet: the pictures show the empty place; --gfx gl draws it");
         _heading = UnitHeading();
         _views = ParseViews(ViewsCli);
         _out = outPath;

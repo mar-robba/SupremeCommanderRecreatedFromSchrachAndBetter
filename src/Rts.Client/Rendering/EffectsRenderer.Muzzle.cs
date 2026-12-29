@@ -35,7 +35,8 @@ public sealed partial class EffectsRenderer
     /// previous snapshot was fired in this tick; after a skipped or rewound tick nothing counts as fresh).</summary>
     private void BeginShots(SimSnapshot cur)
     {
-        if (Units != null) Units.LastShot = _lastShot ??= LastShot; // (track C, C4) the recoil follows this counter
+        _lastShot ??= LastShot; // (track C, C4) the recoil follows this counter
+        if (Bones != null) Bones.LastShot = _lastShot; else if (Units != null) Units.LastShot = _lastShot;
         if (cur.Tick == _shotTick) return;
         bool rewound = cur.Tick < _shotTick; // a replay seek
         if (rewound) { _shots.Clear(); _turns.Clear(); }

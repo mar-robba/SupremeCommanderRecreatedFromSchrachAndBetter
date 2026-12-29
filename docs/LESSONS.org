@@ -1155,6 +1155,31 @@ taratura dell'IA in [[file:AI_TUNING.md][AI_TUNING.md]]. Per situazione:
   disegno, a due direzioni (~bcdd0bc~). Lezione: un errore di segno o di lato non si vede su una forma simmetrica; il test di un
   sistema di coordinate usa un pezzo fuori centro su ogni asse.
 
+** Uno strumento che scrive accanto alle sorgenti e cancella quello che trova
+- Errore: (traccia C, S1, trovato dal revisore) ~simplify_cad.py~ rifaceva la cartella di destinazione da capo. Con ~--dest~ puntato
+  per sbaglio alla cartella dei modelli originali li avrebbe sostituiti con quelli alleggeriti; il controllo guardava solo che
+  destinazione e sorgente di quella corsa non fossero la stessa. Una corsa fallita a metà perdeva anche il risultato di prima.
+- Soluzione: lo strumento sostituisce una cartella solo se il suo rapporto (~semplificazione.txt~) elenca ogni file con lo stesso
+  hash; altrimenti si rifiuta prima di scrivere. Il lavoro nasce in una cartella provvisoria accanto, viene controllato lì con le
+  regole del gioco e solo allora prende il posto del vecchio (~ec02e97~). Lezione: uno strumento che cancella deve prima
+  riconoscere come proprio ciò che cancella; "non è la mia sorgente" non basta.
+
+** Un controllo geometrico che non poteva fallire
+- Errore: (traccia C, S1, trovato dal revisore) il rapporto diceva "massimo entro 2 tolleranze", ma il massimo era quello di
+  alcune migliaia di punti a caso: misurato davvero arrivava a 2,63. Un triangolo senza area dava distanza zero da tutto,
+  quindi un guscio rotto passava. Di 36 guasti messi apposta, sei non facevano diventare rosso nessun test, e uno dei test scritti per
+  coprirli restava verde anche lui: la figura di prova era troppo grande per il limite che doveva far scattare.
+- Soluzione: la distanza massima è cercata dividendo le facce, non a campione (~9cb2d29~), e ogni regola ha un guasto
+  apposta con il nome del test che diventa rosso. Lezione: un controllo vale solo dopo che lo si è visto fallire; anche il test
+  scritto per un guasto va eseguito con quel guasto dentro.
+
+** Una mesh senza colori dei vertici prende il colore di un altro
+- Errore: (traccia C, G1b) il bersaglio del palco era un cubo di raylib (~GenMeshCube~), che non ha colori dei vertici, disegnato con uno
+  shader che li moltiplica: l'attributo mancante vale quello rimasto da prima. Il cubo veniva bianco, e la tinta del danno sopra
+  il bianco lo faceva rosa; sembrava una regola dei colori sbagliata.
+- Soluzione: il cubo si fa con ~MeshBuilder~, che scrive un colore per vertice (~0e501c2~). Lezione: se uno shader legge un attributo, ogni
+  mesh che gli si dà deve averlo.
+
 ** Due texture sullo stesso posto: le luci non arrivavano al terreno
 - Errore: (V7, trovato da R1) le due texture delle luci dinamiche stavano sui posti 12 e 13; il terreno, dopo averle
   legate, metteva sugli stessi posti due texture dei suoi strati (V2). Lo shader leggeva maschere di terreno come se fossero
@@ -1309,3 +1334,15 @@ taratura dell'IA in [[file:AI_TUNING.md][AI_TUNING.md]]. Per situazione:
 - Soluzione: cartelle spostate sul disco, le due righe ripetute sullo stesso commit, verdi. Lezione: un processo di test che muore senza un test fallito si cerca prima in
   ~journalctl --since ORA | grep earlyoom~, poi nel codice; prima del gate si guardano ~free -m~ e ~df -h /tmp~ (le due suite insieme arrivano a circa 4 GB); i file grossi
   degli agenti stanno sotto ~.claude/~ del loro albero, mai in ~/tmp~.
+* 2026-12-28
+** Un attributo di assembly in un file collegato
+- Errore: (gate più veloce) la suite del client girava in serie da 72db8a51: ~[assembly: CollectionBehavior(DisableTestParallelization = true)]~ stava in
+  ~Rts.Gpu.Tests/CpuDevice.cs~, che i test del client compilano come file collegato. Nessun test rosso, solo minuti: nel trx non c'erano mai due test lunghi insieme.
+- Soluzione: l'attributo in un file non collegato (~Rts.Gpu.Tests/OneAtATime.cs~). Lezione: gli attributi di assembly stanno in un file proprio, mai collegato; che una suite
+  giri in parallelo si vede dai tempi sovrapposti del trx, non dalla configurazione.
+* 2026-12-29
+** Un test che cambia uno stato di tutto il programma mentre altri lo leggono
+- Errore: ~HitboxFitTests~ rosso solo nella suite intera: ~UnitSelectionTests~ metteva un modello CAD al posto dello scout aereo (~UnitModels.ShapeSwaps~, statico) mentre
+  un altro test ne ricavava i riquadri d'impatto. Da solo passava. Il gioco non era coinvolto.
+- Soluzione: i metodi che scrivono quegli interruttori stanno in classi di ~[Collection(ModelSwitches.Name)]~, che girano da sole; ~WhoSetsAModelSwitchRunsAlone~ legge i
+  sorgenti dei test. Lezione: ripristinare in ~finally~ non basta, tra la scrittura e il ripristino gli altri test leggono.

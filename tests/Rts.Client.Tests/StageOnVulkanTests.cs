@@ -45,8 +45,8 @@ public class StageOnVulkanTests
         }
         var flash = at + new Vector3(-0.35f * l, 0.45f * l, 0);
         var behind = red + Vector3.Normalize(red - camera.Eye) * 0.2f * l; // the red box hides it
-        List<Matrix4x4> flashes = [.. new[] { flash, behind }.Select(p => Matrix4x4.CreateScale(0.02f * l) * Matrix4x4.CreateTranslation(p))];
-        stage.Draw(m, new StageView(W, H, camera, at, StageCamera.GridStep(l)), flashes, () => Draw2D.Rectangle(0, 0, 30, 10, Colour.Black));
+        List<StageMark> flashes = [.. new[] { flash, behind }.Select(p => new StageMark(Matrix4x4.CreateScale(0.02f * l) * Matrix4x4.CreateTranslation(p), new Vector4(1, 0.86f, 0.42f, 1)))];
+        stage.Draw(m, new StageView(W, H, camera, at, StageCamera.GridStep(l)), flashes, box: null, () => Draw2D.Rectangle(0, 0, 30, 10, Colour.Black));
         var picture = stage.Read();
 
         Assert.Equal((W, H), (picture.Width, picture.Height)); // the tile's size, not the one the window was opened with

@@ -1,14 +1,20 @@
 """Test tiers (Roadmap 2 A4): one command per tier, a 20-30 line summary, exit 1 when a line fails.
 
-  python3 -I tools/test/check.py <fast|merge|nightly> [--base main] [--jobs N] [--only LINE[,LINE]] [--record]
+  python3 -I tools/test/check.py <merge|medium|mega> [--base main] [--all] [--jobs N] [--only LINE[,LINE]] [--record]
                                  [--list] [--no-build] [--keep] [--log DIR] [--summary-file FILE]
 
-fast (~1 min): build, the sim tests not marked slow, the client suite, the GPU tests, the reference match.
-merge (~3-4 min): full suites, the soak (16 AI matches x 1 and 4 threads, invariants, coverage), two replays, mp save,
-  scenario all (A2), coverage gate, architecture check (+ review against --base), bench hash, reference match.
-nightly (~12 min, the merge lines + ~8 min): the 96-game NvN matrix, fuzz 50 seeds, mp rejoin / late / obs, net suite x5 (flaky
-  detector), duelmatrix, map pack regenerated and compared, the AI checks over seeds (A7, AiSeedMatrixTests), A5 perf,
-  shot thumbs (A6: the V13 shot list with --compare against tests/Rts.Client.Tests/Fixtures/shots; needs a display).
+The three tiers (owner, 2026-12-28; the tables: tools/test/tiers.py). Old names: fast = merge, nightly = mega.
+merge (<= 4 min): build, the MAIN tests of the areas the changed files touch ("sim key", "client key"), reference match,
+  bench hash, two short AI games at 1 and 4 threads, scenarios, mp save, net / GPU tests when touched, arch check.
+  It selects by what changed against --base (committed, uncommitted, untracked); --all takes every area.
+  In main after `git merge --no-ff`: --base HEAD^1.
+medium (<= 15 min): every suite whole, the soak (16 AI matches x 1 and 4 threads), replays, coverage gate, scenarios.
+  Once every 6 merges into main (the git hook counts them and refuses the next one).
+mega (no limit): medium and the 96-game NvN matrix, fuzz 50, mp rejoin / late / obs, net suite x5, duelmatrix, map pack,
+  AI checks over seeds, perf, shot thumbs (needs a display). At the end of a track; a push needs it.
+Over its time budget a run stays green: it says so and lists the slowest tests to move up.
+Receipt: a green run (not with --only or --no-build) notes the tree it tested and its tier; the git hooks ask for it
+before a merge into main and a push (tools/test/receipt.py).
 Deltas: against the tier's rows of docs/test-runs/last.txt, which --record rewrites. Reference values (hashes, the
 reference winner): tools/test/reference.txt. Logs of every task: <log dir> (default .claude/test-runs/<tier>-<time>/).
 Docs: DEV_GUIDE "Tests" and "Tools", docs/architecture/tools.md "Test tiers".
@@ -33,7 +39,19 @@ DURATIONS = os.path.join(ROOT, ".claude", "test-runs", "sim-durations.json")  # 
 REFERENCE = os.path.join(HERE, "reference.txt")
 # Invariant kinds filed as known bugs (docs/architecture/testing.md "Known issues"): counted, never a failure.
 KNOWN_INVARIANTS = ("overlap.ships", "unit.layer.cell")
-TIERS = ("fast", "merge", "nightly")
+TIERS = ("merge", "medium", "mega")
+ALIASES = {"fast": "merge", "nightly": "mega"}
+
+
+
+def _load(name):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, name + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+T = _load("tiers")
 
 
 # ---------------------------------------------------------------- pure parts (tests: tools/test/test_check.py)
@@ -180,11 +198,13 @@ def summarize(tier, results, last, head):
     """results = [(name, status, wall, detail, value)]; last = parse_last rows. Returns the summary text."""
     out = [head, f"{'LINE':16s} {'RESULT':6s} {'WALL':>6s}  {'DETAIL':58s} VS LAST"]
     for name, st, wall, detail, val in results:
-        d = delta((st, wall, val), last.get((tier, name)))
+        d = "-" if st == "skip" else delta((st, wall, val), last.get((tier, name)))
         out.append(f"{name:16s} {st.upper():6s} {fmt_wall(wall):>6s}  {detail[:58]:58s} {d}")
     fails = [r[0] for r in results if r[1] == "fail"]
+    skips = sum(r[1] == "skip" for r in results)
     out.append(f"{tier}: {sum(r[1] == 'pass' for r in results)} pass, {len(fails)} fail, "
-               f"{sum(r[1] not in ('pass', 'fail') for r in results)} n/a" + (f" -- FAILED: {', '.join(fails)}" if fails else " -- OK"))
+               f"{sum(r[1] not in ('pass', 'fail', 'skip') for r in results)} n/a" + (f", {skips} skipped" if skips else "")
+               + (f" -- FAILED: {', '.join(fails)}" if fails else " -- OK"))
     return "\n".join(out)
 
 
@@ -195,6 +215,110 @@ def read_reference(path=REFERENCE):
             k, v = raw.split("=", 1)
             ref[k.strip()] = v.strip()
     return ref
+
+
+# ---------------------------------------------------------------- selection by what changed (merge tier)
+
+# What a changed path belongs to, first match. A path that matches nothing means "everything runs": data/, tools/,
+# Directory.Build.props, Rts.slnx, tests/Shared, .gitignore and whatever is new. Kept complete by test_check.py
+# (SelectionTableTests reads the projects and the tests that open repository files).
+PATH_PARTS = (
+    ("src/Rts.Sim/", "sim"),
+    ("src/Rts.Net/", "net"),
+    # client files that are also compiled into the GPU laboratory and the GPU tests (GpuLab.csproj, Shaders.targets)
+    ("src/Rts.Client/Shaders/", "client-gpu"),
+    ("src/Rts.Client/Backend/Vulkan/WindowSurface.cs", "client-gpu"),
+    ("src/Rts.Client/Rendering/LightGrid.cs", "client-gpu"),
+    ("src/Rts.Client/Rendering/WaterSkyMath.cs", "client-gpu"),
+    ("src/Rts.Client/", "client"),
+    ("src/Rts.Platform/", "platform"),
+    ("src/Rts.Gpu/", "gpu"),
+    ("tests/Rts.Sim.Tests/", "sim-tests"),
+    ("tests/Rts.Net.Tests/", "net-tests"),
+    ("tests/Rts.Client.Tests/", "client-tests"),
+    ("tests/Rts.Gpu.Tests/", "gpu-tests"),  # SpirvStructs.cs and CpuDevice.cs are linked into the client tests
+    ("docs/balance/", "balance"),  # BalanceSheetTests reads it
+    ("docs/", "docs"),
+    ("CLAUDE.md", "docs"),
+    ("README.md", "docs"),
+)
+SIM_GAME = {"sim", "net"}  # what Rts.Bench is built from (its own sources are under tools/: everything)
+CODE = {"sim", "net", "client", "client-gpu", "platform", "gpu", "sim-tests", "net-tests", "client-tests", "gpu-tests"}
+# Line name -> the parts that can change its result. A line not named here depends on SIM_GAME (the bench lines).
+LINE_PARTS = {
+    "build": CODE,
+    "sim key": {"sim", "sim-tests"},
+    "client key": {"sim", "net", "client", "client-gpu", "platform", "gpu", "client-tests", "gpu-tests"},
+    "gpu tests": {"sim", "gpu", "platform", "client-gpu", "gpu-tests"},
+    "net tests": {"sim", "net", "net-tests"},
+}
+ALWAYS = ("arch check", "arch review")
+# Tests that read files outside what their own project is built from: when their suite is skipped, they run alone in the
+# line "source checks". (suite line, project, class, the parts that can change their result).
+SOURCE_CHECKS = (
+    ("sim key", "Rts.Sim.Tests", "BlueprintFieldUseTests", CODE),  # every *.cs under src/ and tools/Rts.Bench
+    ("sim key", "Rts.Sim.Tests", "BalanceSheetTests", {"balance"}),
+    ("sim key", "Rts.Sim.Tests", "CheckPyTests", CODE),  # tools/test/test_*.py: the tables of this script against the projects
+    ("client key", "Rts.Client.Tests", "RaylibFilesTests", CODE),  # src/, tests/, tools/
+    ("gpu tests", "Rts.Gpu.Tests", "ContractTests", CODE),  # src/, tools/, tests/
+)
+
+
+def part_of(path):
+    """The part of one repository path (forward slashes), or None: not classified, so everything runs."""
+    for prefix, part in PATH_PARTS:
+        if path == prefix or (prefix.endswith("/") and path.startswith(prefix)):
+            return part
+    return None
+
+
+def changed_files(base, root=ROOT):
+    """(files changed against base: committed, uncommitted and untracked, or None; why None). None = cannot tell."""
+    def run(*args):
+        r = subprocess.run(["git"] + list(args), cwd=root, capture_output=True, text=True)
+        return r.stdout if r.returncode == 0 else None
+    if not base:
+        return None, "no base"
+    fork, head = run("merge-base", base, "HEAD"), run("rev-parse", "HEAD")
+    if fork is None or head is None:
+        return None, f"no common commit with base '{base}'"
+    if fork.strip() == head.strip() and run("rev-parse", "-q", "--verify", "MERGE_HEAD") is None:
+        # (with a merge not yet committed the change is the working tree against HEAD: below)
+        return None, f"no commits over '{base}' (after a merge use --base HEAD^1)"
+    diff = run("diff", "--name-only", "--no-renames", "-z", fork.strip())
+    new = run("ls-files", "--others", "--exclude-standard", "-z")
+    if diff is None or new is None:
+        return None, "git failed"
+    files = sorted({f for f in (diff + new).split("\0") if f})
+    return (files, "") if files else (None, f"nothing differs from '{base}'")
+
+
+def select_by_change(lines, files, why=""):
+    """(lines to run, {skipped line: reason}, one-line note). files None = run everything (why says it)."""
+    if files is None:
+        return list(lines), {}, f"everything runs: {why}"
+    unknown = [f for f in files if part_of(f) is None]
+    if unknown:
+        return list(lines), {}, f"everything runs: {unknown[0]}" + (f" (+{len(unknown) - 1})" if len(unknown) > 1 else "")
+    parts = {part_of(f) for f in files}
+    said = ", ".join(sorted(parts))
+    keep, skipped = [], {}
+    for ln in lines:
+        need = LINE_PARTS.get(ln.name, SIM_GAME)
+        if ln.name in ALWAYS or parts & need:
+            keep.append(ln)
+        else:
+            skipped[ln.name] = f"not affected by: {said}"
+    checks = [test_task(f"src-{cls}", proj, f"FullyQualifiedName~.{cls}.", est=20)
+              for suite, proj, cls, need in SOURCE_CHECKS if suite in skipped and parts & need]
+    if checks:
+        for t in checks:  # one project after the other: two `dotnet test` of one project share its folders
+            t.group = "src-" + t.cmd[2]
+        keep.append(Line("source checks", ("merge",), checks, eval_tests))
+        if "build" in skipped:  # every test task needs it
+            del skipped["build"]
+            keep.insert(0, next(ln for ln in lines if ln.name == "build"))
+    return keep, skipped, f"changed: {said} ({len(files)} files)"
 
 
 # ---------------------------------------------------------------- the lines of the tiers
@@ -234,6 +358,59 @@ def class_seconds(paths):
     return out
 
 
+def key_names(areas, core, files, project, root=ROOT):
+    """The test names ("Class" or "Class.Method") of the merge tier for one suite. files = the changed paths, None = all.
+    Besides the table: the classes of the changed test files, and Foo's FooTests when Foo.cs changed."""
+    names = set(core)
+    folder = os.path.join(root, "tests", project)
+    have = {}
+    for d, _, fs in os.walk(folder):
+        if os.sep + "bin" in d or os.sep + "obj" in d:
+            continue
+        for f in fs:
+            if f.endswith(".cs"):
+                src = open(os.path.join(d, f), encoding="utf-8").read()
+                if re.search(r"\[\w*(?:Fact|Theory)\b", src):
+                    have[os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/")] = re.findall(r"\bclass (\w+Tests)\b", src)
+    classes = {c for cs in have.values() for c in cs}
+    for patterns, tests in areas.values():
+        if files is None or any(fnmatch.fnmatch(f, p) for f in files for p in patterns):
+            names.update(tests)
+    for f in files or []:
+        names.update(have.get(f, []))
+        stem = os.path.basename(f).split(".")[0]
+        if f.startswith("src/") and stem + "Tests" in classes:
+            names.add(stem + "Tests")
+    return sorted(n for n in names if n not in T.UP)
+
+
+def name_filter(names, up=None):
+    """The vstest filter of these classes / methods, without the ones moved up."""
+    up = T.UP if up is None else up
+    inc = "|".join(f"FullyQualifiedName~.{n}" + ("" if "." in n else ".") for n in names)
+    out = [u for u in up if u.split(".")[0] in {n.split(".")[0] for n in names}]
+    return "&".join([f"({inc})", "Category!=soak"] + [f"FullyQualifiedName!~.{u}" + ("" if "." in u else ".") for u in out])
+
+
+def cpu_cap(cores):
+    """The test processes of merge run side by side: told the whole machine, each starts that many sim threads, test
+    classes and software-driver threads, and they all slow down. Sim results do not depend on the thread count."""
+    return {"DOTNET_PROCESSOR_COUNT": str(cores), "LP_NUM_THREADS": "2"}
+
+
+def key_lines(tmp, files):
+    sim = key_names(T.SIM_AREAS, T.SIM_CORE, files, "Rts.Sim.Tests")
+    measured = load_durations()
+    weights = {n: max(1, round(measured.get(n, 3.0) * 10)) for n in sim}
+    shards = [test_task(f"simkey{i}", "Rts.Sim.Tests", name_filter(p), est=60, trx=os.path.join(tmp, f"simkey{i}.trx"),
+                        env=cpu_cap(4))
+              for i, p in enumerate(p for p in shard_classes(weights, 3) if p)]
+    client = key_names(T.CLIENT_AREAS, T.CLIENT_CORE, files, "Rts.Client.Tests")
+    return [Line("sim key", ("merge",), shards, eval_tests),
+            Line("client key", ("merge",), [test_task("clientkey", "Rts.Client.Tests", name_filter(client), est=100,
+                                                      trx=os.path.join(tmp, "clientkey.trx"), env=cpu_cap(8))], eval_tests)]
+
+
 def load_durations(path=DURATIONS):
     try:
         return json.load(open(path, encoding="utf-8"))
@@ -241,11 +418,11 @@ def load_durations(path=DURATIONS):
         return {}
 
 
-def test_task(name, proj, flt=None, deps=("build",), group=None, est=60, trx=None):
+def test_task(name, proj, flt=None, deps=("build",), group=None, est=60, trx=None, env=None):
     cmd = ["dotnet", "test", os.path.join("tests", proj), "--no-build"] + (["--filter", flt] if flt else [])
     if trx:  # (A7) per-test durations for the duration report
         cmd += ["--logger", f"trx;LogFileName={trx}"]
-    return Task(name, cmd, deps=deps, group=group, weight=2, est=est)
+    return Task(name, cmd, deps=deps, group=group, weight=2, est=est, env=env)
 
 
 TRX_NS = "{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}"
@@ -261,7 +438,7 @@ def parse_trx(text):
     return rows
 
 
-def duration_report(paths, top=20):
+def duration_report(paths, top=20, title="slowest sim tests"):
     """(A7) The slowest tests of the sim suite from its shards' trx files: a short text, '' when none was written."""
     rows = []
     for p in paths:
@@ -270,8 +447,8 @@ def duration_report(paths, top=20):
     if not rows:
         return ""
     rows.sort(key=lambda r: -r[1])
-    out = [f"slowest sim tests ({len(rows)} tests, {sum(r[1] for r in rows):.0f} s in all):"]
-    out += [f"  {sec:6.1f} s  {name.replace('Rts.Sim.Tests.', '')[:100]}" for name, sec in rows[:top]]
+    out = [f"{title} ({len(rows)} tests, {sum(r[1] for r in rows):.0f} s in all):"]
+    out += [f"  {sec:6.1f} s  {re.sub(r'^Rts[.]\w+[.]Tests[.]', '', name)[:100]}" for name, sec in rows[:top]]
     return "\n".join(out)
 
 
@@ -322,15 +499,22 @@ SOAK = [
 SOAK_REPLAYS = ("2v2-lakes", "map-twin")  # recorded at 4 threads, then re-simulated by the replay line
 
 
-def soak_tasks(tmp):
+# merge: two short games, each on 1 and 4 threads: the AI plays, the invariants hold, the threads agree.
+SOAK_LEAN = [
+    ("lean-plains", 8, 256, 7, "normal,hard", 2, "plains", "uef,cybran", "", ""),
+    ("lean-lakes", 8, 256, 5, "normal,normal", 2, "lakes", "cybran,uef", "", ""),
+]
+
+
+def soak_tasks(tmp, rows=SOAK, kind="soak"):
     tasks = []
-    for name, mins, size, seed, diffs, players, preset, fac, opts, extra in SOAK:
+    for name, mins, size, seed, diffs, players, preset, fac, opts, extra in rows:
         for th in (1, 4):
             a = ["ai", str(mins), str(size), str(seed), diffs, str(th), str(players), preset, fac] + ([opts] if opts else [])
             a += extra.split() + ["--invariants", "--coverage", os.path.join(tmp, f"cov_{name}_{th}.json")]
             if th == 4 and name in SOAK_REPLAYS:
                 a += ["--replay", os.path.join(tmp, f"{name}.rtsreplay")]
-            tasks.append(Task(f"soak:{name}:{th}", bench(*a), deps=("build-rel",), weight=th, est=8 if players == 2 else 14))
+            tasks.append(Task(f"{kind}:{name}:{th}", bench(*a), deps=("build-rel",), weight=th, est=8 if players == 2 else 14))
     return tasks
 
 
@@ -374,7 +558,8 @@ def eval_exit(tasks, must=None, detail_re=None):
     return "pass", (m.group(0) if m else "exit 0"), "ok"
 
 
-def make_lines(tmp, base, ref):
+def make_lines(tmp, base, ref, files=None):
+    """Every line of every tier. files = the changed paths the merge tier picks its tests by (None = every area)."""
     L = []
     build = [Task("build", ["bash", os.path.join("tools", "agents", "dn.sh"), "build", "Rts.slnx"], est=60, weight=8),
              Task("build-rel", ["bash", os.path.join("tools", "agents", "dn.sh"), "build", "-c", "Release",
@@ -386,17 +571,19 @@ def make_lines(tmp, base, ref):
         first = re.search(r"^.*: error \w+:.*$", "".join(t.out for t in ts), re.M)
         return st, (first.group(0)[-54:] if first else f"{errs} errors"), str(errs)
     L.append(Line("build", TIERS, build, eval_build))
-    classes = sim_test_classes()
-    # (A7) Category=soak = the AI checks over seeds: only the nightly line "ai seeds" runs them.
-    fast_sh = [test_task(f"sim-fast{i}", "Rts.Sim.Tests", f, est=30)
-               for i, f in enumerate(shard_filters(classes, 3, "Category!=slow&Category!=soak"))]
-    L.append(Line("sim tests fast", ("fast",), fast_sh, eval_tests))
+    # (A7) Category=soak = the AI checks over seeds: only the mega line "ai seeds" runs them.
+    L += key_lines(tmp, files)
     full_sh = [test_task(f"sim{i}", "Rts.Sim.Tests", f, est=60, trx=os.path.join(tmp, f"sim{i}.trx"))
                for i, f in enumerate(shard_filters(sim_test_classes(load_durations()), 4, "Category!=soak"))]
-    L.append(Line("sim tests", ("merge", "nightly"), full_sh, eval_tests))
-    L.append(Line("client tests", TIERS, [test_task("client", "Rts.Client.Tests", est=15)], eval_tests))
-    L.append(Line("gpu tests", ("fast", "merge"), [test_task("gpu", "Rts.Gpu.Tests", est=15)], eval_gpu))  # no window, no graphics card
-    L.append(Line("net tests", ("merge",), [test_task("net", "Rts.Net.Tests", group="net", est=60)], eval_tests))
+    L.append(Line("sim tests", ("medium", "mega"), full_sh, eval_tests))
+    # One suite in two processes that run beside each other; the two filters are each other's complement (test_check.py).
+    L.append(Line("client tests", ("medium", "mega"), [test_task("client", "Rts.Client.Tests", "Category!=picture", est=200,
+                                                      trx=os.path.join(tmp, "client.trx"))], eval_tests))
+    L.append(Line("picture tests", ("medium", "mega"), [test_task("picture", "Rts.Client.Tests", "Category=picture", est=120,
+                                                       trx=os.path.join(tmp, "picture.trx"))], eval_tests))
+    L.append(Line("gpu tests", TIERS, [test_task("gpu", "Rts.Gpu.Tests", est=15)], eval_gpu))  # no window, no graphics card
+    L.append(Line("net tests", ("merge", "medium"), [test_task("net", "Rts.Net.Tests", group="net", est=60, env=cpu_cap(4),
+                                                      trx=os.path.join(tmp, "net.trx"))], eval_tests))
 
     def eval_ref(ts):
         w, h = winner_line(ts[0].out), bench_hash(ts[0].out)
@@ -410,28 +597,30 @@ def make_lines(tmp, base, ref):
         h = bench_hash(ts[0].out)
         ok = ts[0].code == 0 and h == ref["bench_hash"]
         return ("pass" if ok else "fail"), f"hash {h}" + ("" if ok else f" != ref {ref['bench_hash']}"), str(h)
-    L.append(Line("bench hash", ("merge", "nightly"), [Task("bench", bench("2000", "300"), deps=("build-rel",), weight=8, est=3)], eval_bench))
+    L.append(Line("bench hash", TIERS, [Task("bench", bench("2000", "300"), deps=("build-rel",), weight=8, est=3)], eval_bench))
+    L.append(Line("soak lean", ("merge",), soak_tasks(tmp, SOAK_LEAN, "lean"), lambda ts: eval_soak(ts, tmp)))
     soak = soak_tasks(tmp)
-    L.append(Line("soak", ("merge", "nightly"), soak, lambda ts: eval_soak(ts, tmp)))
+    L.append(Line("soak", ("medium", "mega"), soak, lambda ts: eval_soak(ts, tmp)))
     for name in SOAK_REPLAYS:
-        L.append(Line(f"replay {name}", ("merge", "nightly"),
+        L.append(Line(f"replay {name}", ("medium", "mega"),
                       [Task(f"replay:{name}", bench("replay", os.path.join(tmp, f"{name}.rtsreplay"), "4"), deps=(f"soak:{name}:4",), weight=4, est=4)],
                       lambda ts: eval_exit(ts, r"^OK: replay in sync", r"\d+ hashes verified|re-simulated \d+ ticks")))
-    L.append(Line("mp save", ("merge", "nightly"), [Task("mp-save", bench("mp", "3", "600", "256", "1", "0", "save=300"), deps=("build-rel",), group="net", weight=4, est=5)],
+    L.append(Line("mp save", TIERS, [Task("mp-save", bench("mp", "3", "600", "256", "1", "0", "save=300"), deps=("build-rel",), group="net", weight=4, est=5)],
                   lambda ts: eval_exit(ts, r"^mp: OK")))
     if os.path.exists(os.path.join(ROOT, "tools", "Rts.Bench", "Scenario.cs")):
-        L.append(Line("scenario all", ("merge", "nightly"), [Task("scenario", bench("scenario", "all"), deps=("build-rel",), weight=4, est=30)], eval_exit))
+        L.append(Line("scenario all", TIERS, [Task("scenario", bench("scenario", "all"), deps=("build-rel",), weight=4, est=30)], eval_exit))
     else:
-        L.append(Line("scenario all", ("merge", "nightly"), [], lambda ts: ("n/a", "not available until (A2) is on main", "n/a")))
-    L.append(Line("roster", ("merge", "nightly"), [Task("roster", bench("roster"), deps=("build-rel",), weight=4, est=15)],
+        L.append(Line("scenario all", TIERS, [], lambda ts: ("n/a", "not available until (A2) is on main", "n/a")))
+    # (A14) every unit built, moving, shooting and dying, without the AI
+    L.append(Line("roster", TIERS, [Task("roster", bench("roster"), deps=("build-rel",), weight=4, est=15)],
                   lambda ts: eval_exit(ts, r"^roster battle: OK", r"\d+ units, \d+ passed|\d+ died, hash [0-9A-F]+")))
-    L.append(Line("coverage gate", ("merge", "nightly"), [Task("coverage", bench("coverage", "standard", "--require"), deps=("build-rel",), weight=8, est=70)],
+    L.append(Line("coverage gate", ("medium", "mega"), [Task("coverage", bench("coverage", "standard", "--require"), deps=("build-rel",), weight=8, est=70)],
                   lambda ts: eval_exit(ts, r"^GATE OK", r"all \d+ required keys")))
     arch = [Task("arch", ["python3", "-I", os.path.join("tools", "arch", "arch.py"), "check"], est=5)]
-    L.append(Line("arch check", ("merge", "nightly"), arch, lambda ts: eval_exit(ts, None, r"^.*\bOK\b.*$")))
+    L.append(Line("arch check", TIERS, arch, lambda ts: eval_exit(ts, None, r"^.*\bOK\b.*$")))
     if base:
-        L.append(Line("arch review", ("merge",), [Task("arch-review", ["python3", "-I", os.path.join("tools", "arch", "arch.py"), "review", base], est=5)], eval_review))
-    nightly_lines(L, tmp)
+        L.append(Line("arch review", ("merge", "medium"), [Task("arch-review", ["python3", "-I", os.path.join("tools", "arch", "arch.py"), "review", base], est=5)], eval_review))
+    mega_lines(L, tmp)
     return L
 
 
@@ -534,8 +723,8 @@ def eval_thumbs(ts):
     return "fail", (busy + f" {len(bad)} failed: " + "; ".join(bad))[:110].strip() if bad else f"exit {ts[-1].code}, no compare line", f"{len(bad)} failed"
 
 
-def nightly_lines(L, tmp):
-    N = ("nightly",)
+def mega_lines(L, tmp):
+    N = ("mega",)
     # (A8) the games of `Rts.Bench aimatrix nvn` (AiMatrix.cs), one aimatrix worker (= one `ai` match + its AIMATRIX line) per task
     nvn = [Task(f"nvn:{preset}{seed}", bench("aimatrix", "--worker", "45", f"{preset}:{seed}:normal,normal:2:256"), deps=("build-rel",), est=12)
            for preset in ("plains", "lakes", "highlands", "canyon") for seed in list(range(1, 24)) + [42]]
@@ -630,6 +819,27 @@ def git(*args):
         return "?"
 
 
+def load_receipt():
+    spec = importlib.util.spec_from_file_location("receipt", os.path.join(HERE, "receipt.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def budget_note(tier, wall, paths, load=None, cores=None):
+    """'' within the budget of the tier; else what to say (the run stays green: a loaded machine is not a red test)."""
+    limit = T.BUDGET.get(tier)
+    if not limit or wall <= limit:
+        return ""
+    load = os.getloadavg()[0] if load is None else load
+    cores = cores or os.cpu_count() or 8
+    busy = f" The machine is busy (load {load:.0f} on {cores} cores): measure again alone before moving tests." if load > cores * 0.75 else ""
+    out = f"OVER BUDGET: {tier} took {fmt_wall(wall)}, the limit is {fmt_wall(limit)}.{busy}"
+    report = duration_report(paths, 10, "slowest tests of this run")
+    where = "add them to UP in tools/test/tiers.py" if tier == "merge" else "make them quicker or move them to a mega line"
+    return out + (f"\nMove up ({where}):\n{report}" if report else "")
+
+
 def main(argv):
     opts = {"--base": None, "--jobs": "6", "--only": None, "--log": None, "--summary-file": None, "--cores": str(os.cpu_count() or 8)}
     flags = set()
@@ -641,29 +851,48 @@ def main(argv):
             opts[a] = argv[i + 1]
             i += 2
             continue
-        if a in ("--record", "--list", "--no-build", "--quiet", "--keep"):
+        if a in ("--record", "--list", "--no-build", "--quiet", "--keep", "--all"):
             flags.add(a)
         elif a.startswith("-"):
             raise SystemExit(__doc__)
         else:
             pos.append(a)
         i += 1
-    if len(pos) != 1 or pos[0] not in TIERS:
+    tier = ALIASES.get(pos[0], pos[0]) if len(pos) == 1 else None
+    if tier not in TIERS:
         raise SystemExit(__doc__)
-    tier = pos[0]
     stamp = time.strftime("%Y%m%d-%H%M%S")
     logdir = opts["--log"] or os.path.join(ROOT, ".claude", "test-runs", f"{tier}-{stamp}")
     os.makedirs(logdir, exist_ok=True)
     tmp = tempfile.mkdtemp(prefix=f"rts-check-{tier}-")
     base = opts["--base"] or ("main" if tier == "merge" else None)
-    lines = select_lines(make_lines(tmp, base, read_reference()), tier, opts["--only"])
+    files, why = None, "--all"
+    if tier == "merge" and "--all" not in flags:
+        files, why = changed_files(base)
+    lines = select_lines(make_lines(tmp, base, read_reference(), files), tier, opts["--only"])
+    order = [ln.name for ln in lines]
+    skipped, note = {}, ""
+    # merge only: the other tiers run whole, and so does a run that names its lines (--only)
+    if tier == "merge" and not opts["--only"]:
+        if "--all" in flags:
+            note = "everything runs: --all"
+        else:
+            lines, skipped, note = select_by_change(lines, files, why)
     if "--no-build" in flags:
         lines = [ln for ln in lines if ln.name != "build"]
     if "--list" in flags:
         shutil.rmtree(tmp, ignore_errors=True)
+        if note:
+            print(note)
+        for name, reason in skipped.items():
+            print(f"{name:16s} skip ({reason})")
         for ln in lines:
             print(f"{ln.name:16s} {len(ln.tasks):3d} tasks  e.g. {' '.join(ln.tasks[0].cmd)[:90] if ln.tasks else '-'}")
         return 0
+    receipt = None
+    if not opts["--only"] and "--no-build" not in flags:
+        receipt = load_receipt()
+        tree_before = receipt.work_tree(ROOT)
     tasks = [t for ln in lines for t in ln.tasks]
     if "--no-build" in flags:
         for t in tasks:
@@ -672,6 +901,8 @@ def main(argv):
     head = (f"check.py {tier}  {time.strftime('%Y-%m-%d %H:%M')}  HEAD {git('rev-parse', '--short', 'HEAD')}"
             + (f" ({git('rev-list', '--count', base + '..HEAD')} commits over {base})" if base else "")
             + f"  jobs {opts['--jobs']}  logs {os.path.relpath(logdir, ROOT)}")
+    if note:
+        head += f"\n{note}"
     if "--quiet" not in flags:
         print(head, flush=True)
     run_tasks(tasks, int(opts["--jobs"]), int(opts["--cores"]), logdir, "--quiet" in flags)
@@ -686,12 +917,20 @@ def main(argv):
             st, detail, val = "fail", f"evaluate: {type(e).__name__}: {e}", "error"
         wall = (max(t.start + t.wall for t in ln.tasks) - min(t.start for t in ln.tasks)) if ln.tasks else 0.0
         results.append((ln.name, st, wall, detail, val))
+    results += [(name, "skip", 0.0, reason, "skip") for name, reason in skipped.items()]
+    results.sort(key=lambda r: order.index(r[0]) if r[0] in order else len(order))
     last = parse_last(open(LAST).read()) if os.path.exists(LAST) else {}
-    text = summarize(tier, results, last, head) + f"\nwall {fmt_wall(time.time() - t0)}"
+    wall = time.time() - t0
+    text = summarize(tier, results, last, head) + f"\nwall {fmt_wall(wall)}"
+    every = sorted(glob.glob(os.path.join(tmp, "*.trx")))
+    over = budget_note(tier, wall, [p for p in every if not p.endswith("aiseeds.trx")])
+    if over:
+        text += "\n" + over
     trx = sorted(glob.glob(os.path.join(tmp, "sim*.trx")))
     report = duration_report(trx)
     if report:
         text += "\n" + report
+    if trx and tier != "merge":  # the merge tier times parts of classes: not the weights of the shards
         os.makedirs(os.path.dirname(DURATIONS), exist_ok=True)
         json.dump(class_seconds(trx), open(DURATIONS, "w", encoding="utf-8"), indent=0, sort_keys=True)
     print(text)
@@ -700,11 +939,20 @@ def main(argv):
         open(opts["--summary-file"], "w").write(text + "\n")
     if "--record" in flags:
         for name, st, wall, _, val in results:
-            last[(tier, name)] = (st, wall, val)
+            if st != "skip":
+                last[(tier, name)] = (st, wall, val)
         os.makedirs(os.path.dirname(LAST), exist_ok=True)
         open(LAST, "w").write(format_last(last, "# check.py: the last recorded run of each tier (tier, line, result, wall s, value); "
                                                 "rewritten by --record. Docs: DEV_GUIDE \"Tests\"."))
     failed = any(r[1] == "fail" for r in results)
+    if receipt:
+        fork = git("merge-base", base, "HEAD") if base else ""
+        full = tier != "merge"  # merge picks tests: its receipt holds only against the base it picked from
+        said = receipt.after_run(ROOT, tree_before, failed, full, fork, head.split("\n")[0], tier)
+        said += "\n" + receipt.medium_note(ROOT)
+        print(said)
+        with open(os.path.join(logdir, "summary.txt"), "a") as f:
+            f.write(said + "\n")
     if failed or "--keep" in flags:
         print(f"temp files (replays, coverage json, map pack) kept in {tmp}")
     else:

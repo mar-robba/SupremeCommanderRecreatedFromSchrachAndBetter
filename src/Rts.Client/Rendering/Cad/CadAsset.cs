@@ -42,6 +42,9 @@ public sealed class CadNode
 public sealed class CadAsset
 {
     public string Name = "";
+    CadSkeleton? _skeleton;
+    /// <summary>(S2) The bones it has on the card, made when first asked for.</summary>
+    public CadSkeleton Skeleton => _skeleton ??= CadSkeleton.Of(this);
     public string Folder = "";
     public GlbModel Glb = null!;
     public KinematicSheet Sheet = null!;
@@ -63,10 +66,41 @@ public sealed class CadAsset
 
     public static string Dir(string name) => Dir(name, Root, ExtraRoot);
 
+    /// <summary>The folder of <paramref name="name"/>: in <paramref name="root"/>, or in <paramref name="extra"/> when the root has none, or
+    /// (S3) when only the extra one has levels of detail (<c>--cad-dir cadlight</c> draws the light model in place of the one of <c>data/</c>).</summary>
     public static string Dir(string name, string root, string? extra)
     {
         string first = System.IO.Path.Combine(root, name);
-        return extra != null && !Directory.Exists(first) && Directory.Exists(System.IO.Path.Combine(extra, name)) ? System.IO.Path.Combine(extra, name) : first;
+        if (extra == null) return first;
+        string second = System.IO.Path.Combine(extra, name);
+        bool better = !Directory.Exists(first) ? Directory.Exists(second) : HasLevels(second, name) && !HasLevels(first, name);
+        return better ? second : first;
+    }
+
+    static bool HasLevels(string dir, string name) => File.Exists(System.IO.Path.Combine(dir, name + CadLevels.Suffix));
+
+    /// <summary>(S3) This model with the pieces of a level of detail: a level names a piece <c>[NODE/|BELT/pattino_K/]guscio[_squadra]</c>, and
+    /// a pad stands on its belt's parent, as in the model itself.</summary>
+    public CadAsset WithPieces(GlbModel glb)
+    {
+        var node = new int[glb.Pieces.Length];
+        var team = new bool[glb.Pieces.Length];
+        foreach (var p in glb.Pieces)
+        {
+            int slash = p.Path.LastIndexOf('/');
+            string on = slash < 0 ? "" : p.Path[..slash];
+            int pad = on.LastIndexOf("/pattino_", StringComparison.Ordinal);
+            if (pad >= 0) on = Sheet.Belts.FirstOrDefault(b => b.Name == on[..pad])?.Parent ?? "";
+            int n = NodeIndex(on);
+            if (n < 0) throw new CadFormatException(glb.File, p.NodeName, $"no joint '{on}'");
+            (node[p.Index], team[p.Index]) = (n, p.Path.EndsWith("_squadra", StringComparison.Ordinal));
+        }
+        var nodes = Nodes.Select((n, k) => new CadNode
+        {
+            Name = n.Name, Parent = n.Parent, Virtual = n.Virtual, Kind = n.Kind, Pivot = n.Pivot, PivotMm = n.PivotMm, Axis = n.Axis,
+            Rest = n.Rest, Min = n.Min, Max = n.Max, Pieces = Enumerable.Range(0, node.Length).Where(i => node[i] == k).ToArray(),
+        }).ToArray();
+        return new CadAsset { Name = Name, Folder = Folder, Glb = glb, Sheet = Sheet, Manifest = Manifest, Nodes = nodes, NodeOfPiece = node, TeamPiece = team };
     }
 
     /// <summary>Index of the node named <paramref name="name"/>, −1 = none ("" = the root, 0).</summary>
@@ -261,11 +295,21 @@ public sealed class CadAsset
     /// </summary>
     public float VisibleShare(Func<int, bool> filter, int res = 192)
     {
+        var (seen, all) = VisiblePixels(Glb, res);
+        long hit = 0;
+        for (int i = 0; i < seen.Length; i++) if (filter(i)) hit += seen[i];
+        return all == 0 ? 0 : (float)hit / all;
+    }
+
+    /// <summary>The same rasterisation, counted per piece: the pixels each one covers, and all covered pixels.</summary>
+    public static (long[] PerPiece, long All) VisiblePixels(GlbModel Glb, int res = 192)
+    {
         var (min, max) = Glb.BoundsCad();
         var ext = max - min;
         float px = MathF.Max(ext.X, MathF.Max(ext.Y, ext.Z)) / res;
         var world = Glb.Pieces.Select(p => p.Positions.Select(v => Vector3.Transform(v, p.Local)).ToArray()).ToArray();
-        long hit = 0, all = 0;
+        var perPiece = new long[Glb.Pieces.Length];
+        long all = 0;
         // (u axis, v axis, depth axis, depth sign): top (+Z down), left (+Y), right (−Y), front (+X), back (−X)
         foreach (var (u, v, d, sign) in new[] { (0, 1, 2, 1f), (0, 2, 1, 1f), (0, 2, 1, -1f), (1, 2, 0, 1f), (1, 2, 0, -1f) })
         {
@@ -282,7 +326,7 @@ public sealed class CadAsset
                     Raster(pos[idx[t]], pos[idx[t + 1]], pos[idx[t + 2]], pi);
             }
             for (int k = 0; k < owner.Length; k++)
-                if (owner[k] >= 0) { all++; if (filter(owner[k])) hit++; }
+                if (owner[k] >= 0) { all++; perPiece[owner[k]]++; }
 
             void Raster(Vector3 a, Vector3 b, Vector3 c, int piece)
             {
@@ -315,6 +359,6 @@ public sealed class CadAsset
                 if (z > depth[k]) { depth[k] = z; owner[k] = piece; }
             }
         }
-        return all == 0 ? 0 : (float)hit / all;
+        return (perPiece, all);
     }
 }

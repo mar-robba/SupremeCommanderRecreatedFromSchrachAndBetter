@@ -23,7 +23,7 @@ public readonly record struct PartsMotion(int Slot, float Time, float Travelled,
 /// the frame (<see cref="FrameUnits"/>) with a run of <see cref="BoneRow"/>, one a part, instead of from its row of the tick. The model is the same one,
 /// so nothing jumps where that begins. <see cref="Begin"/> once a frame; <see cref="UnitSelection"/> then asks for the units it draws (<see cref="Take"/>).
 /// </summary>
-public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
+public sealed partial class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
 {
     /// <summary>Per slot: how far this unit came since it was first seen near.</summary>
     struct Way { public int Gen; public Vector3 At; public float Heading, Length, Ahead, Turned; }
@@ -38,19 +38,25 @@ public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
     public ReadOnlySpan<BoneRow> Rows => _rows.AsSpan(0, Count);
 
     /// <summary>Whether parts move this frame; false without <see cref="Begin"/>, or with <c>--anim off</c>.</summary>
-    public bool On => _poses != null && UnitRenderer.AnimOn;
+    public bool On => Begun && UnitRenderer.AnimOn;
+    public bool Begun => _poses != null;
 
     /// <param name="part">Of the tick, 0 to 1.</param>
     /// <param name="time">As <see cref="UnitPass.Draw"/> gets it.</param>
-    public void Begin(PoseTable poses, SimSnapshot? before, SimSnapshot now, float part, float time) =>
+    public void Begin(PoseTable poses, SimSnapshot? before, SimSnapshot now, float part, float time)
+    {
+        BeginJointed(before, now, part);
         (_poses, _before, _now, _part, _time, Count) = (poses, before, now, part, time, 0);
+    }
 
     /// <summary>The snapshots are not kept past the frame.</summary>
-    public void End() => (_poses, _before, _now) = (null, null, null);
+    public void End() => (_poses, _before, _now, _sameFrame) = (null, null, null, false);
 
     /// <summary>Writes the unit's row and bones; returns its entry for the list of visible units.</summary>
-    public uint Take(int slot)
+    /// <param name="number">Of the model in the pool: the blueprint's own, or its jointed one.</param>
+    public uint Take(int slot, int number)
     {
+        if (number >= pool.FirstJointed) return TakeJointed(slot, Joints.Numbered(number));
         ref readonly UnitView unit = ref _now!.At(slot);
         ref readonly ModelRow model = ref pool[unit.Bp];
         ModelRig rig = pool.RigOf(unit.Bp)!;
@@ -103,7 +109,7 @@ public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
     }
 
     /// <summary>The mouth of a barrel in the pose of this frame, where a shot, its flash, its light and a beam begin. Worked out when one asks; only
-    /// <see cref="Begin"/> must have been called. Beyond <see cref="UnitRenderer.AnimNearDistance"/>, or without moving parts, on the turret as it was built.</summary>
+    /// <see cref="Begin"/> must have been called. Where nothing of it <see cref="Moves"/>, on the turret as it was built.</summary>
     /// <param name="barrel">Taken modulo the turret's barrels.</param>
     /// <returns>False: no such unit or no barrels, or this weapon does not aim where the turret points (the shot then starts where the sim says).</returns>
     public bool TryMuzzle(UnitHandle of, int weapon, int barrel, Vector3 camera, out Vector3 tip)
@@ -111,6 +117,7 @@ public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
         tip = default;
         int slot = of.Index;
         if (_poses == null || of.Generation == 0 || !_now!.TryGetUnit(slot, of.Generation, out UnitView unit)) return false;
+        if (JointedOf(unit) is { } jointed) return TryJointedMuzzle(slot, unit, jointed, weapon, barrel, out tip);
         ref readonly ModelRow model = ref pool[unit.Bp];
         var (muzzles, pivots) = pool.MuzzlesOf(unit.Bp);
         int weapons = Math.Min(pool.Blueprints[unit.Bp].Weapons.Length, UnitStore.MaxWeapons);
@@ -118,13 +125,14 @@ public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
         weapon = Math.Clamp(weapon, 0, weapons - 1);
         if (MathF.Abs(DMath.AngleDiff(_now.WeaponOf(_now.SlotToView[slot], weapon).Yaw, unit.TurretHeading)) > UnitRenderer.MuzzleYawTolerance) return false;
 
-        ModelRig? rig = pool.RigOf(unit.Bp);
         UnitRow row = Placed(slot, model, null);
         MuzzleTip muzzle = muzzles[(barrel % muzzles.Length + muzzles.Length) % muzzles.Length];
         int pivot = Math.Min(weapon, pivots - 1);
         Vector3 onTurret = muzzle.Tip;
-        if (rig != null && UnitRenderer.AnimOn && Vector3.DistanceSquared(row.Position, camera) <= UnitRenderer.AnimNearDistance * UnitRenderer.AnimNearDistance)
+        Vector4 sphere = UnitSelection.Around(model, _poses.Before[slot], _poses.Now[slot]); // the distance that the lists take
+        if (Moves(unit.Bp, Vector3.DistanceSquared(new(sphere.X, sphere.Y, sphere.Z), camera)))
         {
+            ModelRig rig = pool.RigOf(unit.Bp)!;
             row = Placed(slot, model, rig);
             bool known = _before != null && _before.TryGetUnit(slot, unit.Gen, out _);
             var (pitch, since) = Aim(slot, Math.Min(pivot, weapons - 1), known);

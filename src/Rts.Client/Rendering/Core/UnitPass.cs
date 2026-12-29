@@ -100,7 +100,7 @@ public sealed class UnitPass : IDisposable
     {
         public readonly UnitDraws Of = new();
         public BufferHandle Entries, Draws;
-        public int Room;
+        public int Room, DrawRoom;
     }
 
     readonly GpuDevice _device;
@@ -120,11 +120,10 @@ public sealed class UnitPass : IDisposable
         (_device, _pipelines, _skins, _table, Pool) = (device, pipelines, skins, new UnitTable(device), new MeshPool(device, blueprints, extra: extra));
         Bones = new UnitBones(Pool, OfFrame, terrain);
         Selection = new UnitSelection(Pool, terrain) { Bones = Bones };
+        Bones.LookOf = unit => Selection.LookOf(unit);
         _armies = device.CreateBuffer("units", "army colors", MaxArmies * Unsafe.SizeOf<Vector4>());
         Array.Fill(_colors, new Vector4(0.7f, 0.7f, 0.7f, 1));
         device.Upload<Vector4>(_armies, 0, _colors);
-        foreach (Listed list in (Listed[])[_camera, _sun])
-            list.Draws = device.CreateBuffer("units", "draws", (long)UnitDraws.Ways * Pool.Count * ModelRow.MaxLevels * Unsafe.SizeOf<IndexedDraw>());
     }
 
     /// <summary>Empty at first: whoever loads a game fills it with the models of its factions.</summary>
@@ -196,7 +195,7 @@ public sealed class UnitPass : IDisposable
         Send(ref _bones, ref _bonesRoom, On(Bones), 1024, "bones of the frame");
         Bones.End();
 
-        static ReadOnlySpan<BoneRow> On(UnitBones bones) => bones.On ? bones.Rows : [];
+        static ReadOnlySpan<BoneRow> On(UnitBones bones) => bones.Begun ? bones.Rows : [];
     }
 
     void Send<T>(ref BufferHandle buffer, ref int room, ReadOnlySpan<T> rows, int least, string name) where T : unmanaged
@@ -211,6 +210,7 @@ public sealed class UnitPass : IDisposable
     {
         if (list.Of.Units == 0) return;
         Room(ref list.Entries, ref list.Room, list.Of.Units, 4096, sizeof(uint), "units in view");
+        Room(ref list.Draws, ref list.DrawRoom, list.Of.Groups, UnitDraws.Ways * Pool.Count * ModelRow.MaxLevels, Unsafe.SizeOf<IndexedDraw>(), "draws");
         _device.Upload(list.Entries, 0, list.Of.Entries);
         _device.Upload(list.Draws, 0, list.Of.Draws);
         FrameBytes += (long)list.Of.Units * sizeof(uint) + (long)list.Of.Groups * Unsafe.SizeOf<IndexedDraw>();
@@ -303,8 +303,7 @@ public sealed class UnitPass : IDisposable
     {
         foreach (Listed list in (Listed[])[_camera, _sun])
         {
-            _device.Destroy(list.Draws);
-            if (list.Room > 0) _device.Destroy(list.Entries);
+            if (list.Room > 0) { _device.Destroy(list.Draws); _device.Destroy(list.Entries); }
         }
         if (_ofFrameRoom > 0) _device.Destroy(_ofFrame);
         if (_bonesRoom > 0) _device.Destroy(_bones);

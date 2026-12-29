@@ -129,6 +129,7 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Parti mobili segnate come intervalli di vertici**: una parte si nomina quando la si costruisce, non si ricava dopo dall'ordine dei vertici.
 - **Un modello pieno di dettagli che da lontano è un mattone grigio**: un modello si giudica prima alla distanza di gioco; togliere dettagli ripetuti prima di aggiungerne.
 - **Una regola di aspetto unica per famiglie che si vedono da distanze diverse**: una regola "per famiglia" vuole la famiglia giusta (per il terreno: strato × bioma); lo mostra `--shotlist`.
+- **Una mesh senza colori dei vertici prende il colore di un altro**: se uno shader legge un attributo, ogni mesh che gli si dà deve averlo (`MeshBuilder` lo scrive, `GenMeshCube` no).
 - **Una lista svuotata a mano in più posti**: svuotare e liberare passano da un metodo solo, che elenca tutto; un test per riflessione trova il campo dimenticato.
 - **Attese di Vulkan senza una fine**: ogni attesa su qualcosa di esterno ha un massimo e un significato suo quando scade.
 - **Una toppa che causava il guasto che doveva coprire**: prima di aggirare "il sistema" si registra la sequenza degli stati, nostra parte compresa.
@@ -187,6 +188,9 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Una partita a seme fisso cambia e un requisito di copertura sparisce**: una chiave legata a una partita sola va coperta anche da uno scenario, prima di toglierla dai requisiti.
 - **Quello che nessuna immagine dice di tasti e mouse**: prima di cambiare uno strato si scrive, sul codice vecchio, il test di ciò che la prova scelta non vede.
 
+- **Un attributo di assembly in un file collegato**: `[assembly: CollectionBehavior(DisableTestParallelization)]` in un file compilato anche da un altro progetto ha reso seriale la suite del client per settimane (da 72db8a51) senza un test rosso; gli attributi di assembly stanno in un file non collegato (`Rts.Gpu.Tests/OneAtATime.cs`), e il parallelismo si vede dai tempi sovrapposti del trx, non dalla configurazione.
+- **Un test che cambia uno stato di tutto il programma mentre altri lo leggono**: chi scrive `ShapeSwaps` o `CadCli` sta in `[Collection(ModelSwitches.Name)]`; `finally` non basta.
+
 ## 14. Strumenti di prova
 - **Lo strumento di prova con regole sue**: uno strumento che crea stato usa le stesse regole del gioco, tolta solo quella che deve togliere.
 - **Un aggancio di test con una sua copia dello smistamento dei modelli**: un gancio di test chiama la funzione del gioco, non una sua copia. (aperto)
@@ -196,6 +200,8 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Una scena di scenario ferma la simulazione**: uno scatto di scenario mostra lo stato, non gli effetti che durano un tick. (aperto)
 - **Una tolleranza su tutta l'immagine non vede le unità sparite**: un controllo visivo si prova con il guasto che deve trovare prima di fissarne le soglie.
 - **Le immagini del foglio delle scene dipendono dal carico della macchina**: una cattura da confrontare usa un tempo deterministico, non quello reale.
+- **Uno strumento che scrive accanto alle sorgenti e cancella quello che trova**: si cancella solo ciò che si riconosce come proprio (file e hash nel rapporto); il nuovo si controlla in una cartella provvisoria e solo dopo prende il posto.
+- **Un controllo geometrico che non poteva fallire**: un massimo si cerca, non si campiona; ogni controllo si vede fallire con un guasto messo apposta, anche quello appena scritto.
 - **Miniature prese da una finestra tagliata dal desktop**: di un'immagine di riferimento si controlla la misura ottenuta, non quella chiesta.
 - **Controlli verdi che non avevano confrontato niente**: un controllo dice quante cose ha confrontato e fallisce se sono zero.
 - **Un test sulle allocazioni che misurava il silenzio**: chi ripete una misura e tiene la migliore dimostra che ogni ripetizione fa lo stesso lavoro.

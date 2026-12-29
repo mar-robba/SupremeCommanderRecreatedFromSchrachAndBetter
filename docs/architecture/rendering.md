@@ -178,7 +178,7 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - Units (R4): `GameSession` holds a `UnitPass` (`ScenePasses.LoadUnits`: the models of the game's factions), `FrameVulkan` brings it to the tick, `ScenePasses.Record` chooses who is seen with
   the frame's own `View` and shadow matrix and draws them before the sky; the menus pass none. **Fog of war: only `SimSnapshot.Units` is drawn**, which the runner has filtered for the
   player; the table on the card keeps old rows of units that went out of sight, and no list may name them (`SceneUnitsTests`). What is not in that list of units or not solid (last-seen
-  structures, cargo, the dying, building sites, the cloaked: R5) comes from the same snapshot by `SpecialUnits`. Parts that move near the camera: gpu.md "Moving parts". Not shown yet: jointed models (`UnitLook.Cad`: no unit of the game has one, only a model swap). `--gallery` (`UnitGallery`, one list for both engines) adds rows of the frame too, with models that `MeshPool` takes beside those of the blueprints (`extra`).
+  structures, cargo, the dying, building sites, the cloaked: R5) comes from the same snapshot by `SpecialUnits`. Parts that move near the camera: gpu.md "Moving parts". Jointed CAD models (`UnitLook.Cad`: no unit of the game has one, only a model swap; `Rendering/Core/JointedModels.cs`, `Rendering/Core/UnitBones.Jointed.cs`): gpu.md "Jointed CAD models". `--gallery` (`UnitGallery`, one list for both engines) adds rows of the frame too, with models that `MeshPool` takes beside those of the blueprints (`extra`).
   Contract, tables, levels, numbers and what R5 finds ready: gpu.md "Units". Unlike gl, an aircraft beside the picture throws its shadow into it (gl casts only what is in the picture), and
   what is small on the screen is drawn by a shorter pipeline, chosen by map units a pixel and not by the level of detail.
 - Trees and rocks (VK7): `Scene/PropRow.cs` is one row of 48 bytes, `Scene/PropRows.cs` gives each prop of the `SnapshotMirror` a row for
@@ -367,7 +367,8 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   `--check` = the copies still match `source.txt` and the source (a re-export shows). It refuses a destination
   inside the library's `uscite` folder; it never runs the library's own CLI.
 - (G1) Any library folder loads: without `model.json` the manifest is `CadManifest.Default` (a palette by material name, unknown
-  materials = `hull`, no drivers, no team pieces). `CadAsset.ExtraRoot` is a second folder of models, after `data/models/cad/`: null in
+  materials = `hull`, no drivers, no team pieces; a material that is not a library slot takes its shade from its name
+  family, `CadManifest.FamilyPalette`: `corazza_uef` is armour, `carica_emp` energy). `CadAsset.ExtraRoot` is a second folder of models, after `data/models/cad/`: null in
   every normal run (a game never lists the library), `--cad-dir DIR`, or the stage's own `<repo>/cadlab/` (gitignored, filled by
   `import_cad.py --all`).
 - (G1) Signals: everything that moves a model reads one plain value, `MotionSignals` (matrix, speed, turn, health, up to
@@ -380,27 +381,129 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
 - (G1b) Its values are `CadTestValues`: one rule on the size of the box as drawn, for every model (the numbers: the header of `Default`), each
   replaced by the same key of an optional `test.json` beside the glb. That file is apart from `model.json` because it says how to try a
   model, not what the model is. A model without drivers aims with its hull (`HullAimed`), its joints stay at rest.
+- (G6) Aim before fire: a test unit's yaw arc is what the `weapon:k:yaw` joints between the muzzle and the hull allow
+  (`CadTestUnits.YawArc`, limits of the sheet, turned by the rests of the vertical joints that do not aim; an intersection over the barrels).
+  A part may be modelled turned (a spine curved at rest): a yaw value counts from the parent's ahead (`CadDrivers.RestHeading`), and a barrel
+  is modelled along the axis it spins about, else along the rests (`CadDrivers.ModelledBarrel`), not along +Z. Less than all round = `HullAimed`, no
+  such joint = arc 0/0, only the hull aims (also a model without `model.json`). So no shot leaves a barrel that does not point
+  at the enemy in yaw. Elevation limits come the same way from the `weapon:k:pitch` joints (`PitchArc`; no joint = no limit). A weapon with no yaw
+  joint of its own whose muzzles sit on another weapon's (`YawMount`) rides that mount (`RidesWeapon`, combat.md) and takes its arc.
+  A barrel with its own idle scan may be away from the simulation's angle at a new target: its weapon gets `AimDelay`
+  (`CadTestUnits.AimDelay`, the longest way at the drawn speed; combat.md), so its shot waits until it is there.
 - (G1b) `GlbReader.ReadBoxes` sizes a model without loading it, exactly: straight pieces from the glb's JSON, turned ones from their
   positions (the box of a turned box was 9 % too wide on the hover tank). So a model has the same values listed or loaded, and ten models list
   in about 2 s (Debug) with none in memory. At most `CadTestUnits.PreloadMax` load at the start, the others at the first click or sight.
 - (G1b) `CadAsset.LiftM`: the game raises a model that reaches below its own origin until it stands on the ground (a leg is drawn from its hip);
   it never lowers one (a model drawn above its origin hovers there; the hover tank reaches 0.022 m below it and is raised by that) and never centres it sideways. Proxy, jointed model (`CadPose.Root`), hit box and muzzles
-  use the same lift; the stage uses none. Hit box and muzzles take the scale of the drawing too (`CadAsset.FitScale`, the one rule).
+  use the same lift, and so does the stage in its simulation (in its other steps the stage has its own rule, `StagePlayer.Lift`: no pose under the ground). Hit box and muzzles take the scale of the drawing too (`CadAsset.FitScale`, the one rule).
 - (G1b) `CadAsset.TryGet` may be called from any thread: one load at a time, one per model; `TryPeek` never waits for a load.
 - (G1) Caterpillar tracks (`CadBelt`, sheet records of a belt and its pads) are kept as data; their pads stand still on the belt's
   parent joint, said once in the log, until G4.
-- (G1) Stage (`--stage`, started by `GameApp.Run` before any blueprint, sim or map): folder → `CadAsset.Load` (not the session cache: one
+- (S1) Light models: `tools/models/simplify_cad.py FOLDER...` (offline Python: `cad_shell.py` = geometry, `cad_files.py` = formats) writes the same three
+  files with far fewer triangles into `cadlight/NAME` (gitignored; never into a source folder or `data/`) plus a report, `semplificazione.txt`. Per rigid part (joint,
+  static hull, virtual joint, belt pad): solids → details under 1 % of the longest side dropped → exact union with the material as identity → enclosed voids
+  dropped → simplified → exact distance both ways (p99 of samples ≤ tolerance, true largest ≤ 2 ×, else a finer try). A solid's tolerance is at most its thickness / 12; where that is finer
+  than the model's it is a shell of its own. An open solid, or a failed union's, is kept as it is and reported. Same input = same bytes (glb, sheet, manifest; not the report).
+  It replaces only a folder whose report lists every file with the same hash, and only after the new one passed the rules of `CadManifest.Check` (kept in step by hand in
+  `cad_files.check`: a new refusal there goes here too). What `team`, `effects`, `markers` name and glowing materials are never dropped as details; a piece named only by a pivot may be.
+  Contract: joints, clips, belts and every pad's place are the source's lines; only `pezzo` and `pattino` piece indices are new. Pieces are
+  `<joint>/guscio`, `..._squadra` (team), `<joint>/effetto_<effect>_<NNNN>` (one per effect piece, own matrix: `CadJetSet` reads its axes), `<belt>/pattino_<k>/guscio`; the manifest's
+  markers become `at:` and its pivots literals, because the pieces they named are gone. `CadLightModelTests` compares
+  the small pair in `Fixtures/cad/{sources,light}` and every light model it finds with its original.
+- (S3) Levels of detail, offline: `simplify_cad.py --levels` (`cad_levels.py`) writes beside a light model `NAME.lod2.glb`, `lod3`…
+  (pieces `[<node>/|<belt>/pattino_K/]guscio[_squadra]`, root = `guscio`; no sheet or manifest per level; effect pieces are merged into their material)
+  and `NAME.livelli.txt`, tab separated: `livello N FILE TRIANGLES BONES ERROR_MM OUTLINE_MM` (level 1 = the light model, first), `fermo N JOINT_OR_BELT`.
+  The error bounds the distance from the original in every pose: measured both ways, part by part, from samples of what can be seen (14 views; sampled, not the
+  exact search of level 1), each sample's distance at rest plus the motions of all the frozen joints and belts above it, added up (a joint's motion counts what
+  the joints below it carry further out), plus level 1's own deviation. The outline (rest pose) is the farthest pixel of one silhouette from the other. Joints and belts
+  are frozen, those that move least first, while the frozen motions above any point add up to no more than the level's tolerance. Materials: the
+  team's, the glowing ones and those with at least 0.5 % of level 1's visible surface keep about that share on every level (0.8-1.25 asked; a large triangle is
+  cut into a patch and a ring), the largest one takes what is left, the others may vanish. Read by `CadLevels` (`CadFormatException` on a breach; no table = no levels). Tests: `CadLevelsTests`, `test_simplify_cad.py`.
+- (S3) Levels of detail, drawn (Vulkan only; OpenGL draws the model in full): the levels are more `LevelRow`s of the jointed model (gpu.md), up to 6, each with
+  `ErrorMm` x scale as its error, so the unit is chosen by the rule of every model (`UnitSelection.LevelAt`): the coarsest level whose error covers less than one
+  pixel, with a band of `UnitLod.Band` so that a unit at a threshold keeps its level; the sun's shadow may take a coarser one (error under a texel). `--unit-lod off`
+  draws level 1. The sheet, manifest, animator, muzzles and jets are level 1's: a level only brings pieces, put on its nodes by their names
+  (`CadAsset.WithPieces`). One row of bones a unit serves all levels (`CadMesh.NodeOfBone`: the skeleton's, then the nodes that only a coarse level has pieces on).
+  A model without a table is drawn as before; a table that is broken or made from another glb (level 1's triangles differ) gives one warning and no levels.
+  The stage chooses by the same rule from the size in its picture, without the band (a picture depends on its time alone). The console prints at load from which
+  distance each level is drawn at 1080 lines; `--perf-log` shows the CAD triangles drawn. `CadProxy` still makes the stand-in of all that is not built and solid
+  (holograms, wrecks, cargo, hit boxes' muzzles), from level 1.
+  Where the light model is found: it is not in `data/`; a `--cad-dir` folder that alone has a table for the name wins over the folder of that name in `data/models/cad/`
+  (`CadAsset.Dir`). Tests: `CadLevelDrawTests`.
+- (G1) Stage (`--stage`, started by `GameApp.Run` before any unit blueprint or map is read): folder → `CadAsset.Load` (not the session cache: one
   model at a time, freed before the next; with several, one that cannot load is left out with a warning) → `StageProgram`
   (choreography when the manifest has drivers; `JointParade` of the joints without
-  one, copies together by name; all of them together; each clip) → `StagePlayer` (the game's own `CadAnimator`, then the parade) →
+  one, copies together by name; all of them together; each clip; one model alone: the simulation, below) → `StagePlayer` (the game's own `CadAnimator`, then the parade) →
   `CadStage` (sheet, video through `ffmpeg`, window). A still frames the pose it shows and the rest pose; a running picture frames all that
   its step sweeps, so its camera stands still. Fixed time steps, so a run repeats to the pixel. Who draws a picture stands behind `IStagePicture`: `StageGl` (twice the size, then smaller) or `StageVulkan` (4 samples;
   a tile's size is the window's, which for a file is only a size; the whole model one draw, each corner with its node's number; `CadMesh.Build` keeps the chunks
   for it instead of making raylib's meshes). A picture is read top row first on both. Its shader (`StageShader`, `Shaders/stage.*`) is its own:
   no terrain, shadow map or fog, so the stage judges shape and motion, not the game's look. Limits: thrusters and lights have no effect
-  there, health only darkens the paint, nothing drives a joint by itself before G2 (a model without `model.json` shows its parade).
+  there, health only darkens the paint (below half of it, `DamageRules.Damage`), nothing drives a joint by itself before G2 (a model without `model.json` shows its parade).
   What the user got wrong (arguments, files, `ffmpeg`) is a `StageError`: `Program.cs` prints its line and exits 1, no crash log; any
   other exception is a crash.
+- (G1b) The stage's last step, only for one model alone (`all` and `A,B` make no world): `StageFight` runs a real, tiny `SimWorld` (flat ground, fixed
+  seed) once, when the program is made: the model's test unit drives a short way, halts with the cube behind it (G6: the turret and the hull come round before the first shot; a hull that would need more than
+  `ComeSeconds` of turning has the cube less far round, a large walker turns a degree a second), shoots at the cube until that has lost a third of its health, then the
+  cube shoots back. What stays is one `SimSnapshot` per tick; a picture reads the two about its time through `GameSignals`, as the game does, so
+  any time gives the same picture in any order. Its ticks fall on whole ticks of the program's clock, by which the animator counts shots. The database holds
+  the two units and `armor.json`, no unit file; a test holds that the full database gives the same fight. The sim flies a shot from the blueprint's muzzle,
+  the stage draws it from the DRAWN barrel by the game's own rule (`MuzzleMath`, as `EffectsRenderer.Muzzle.cs`). Distance between centres: 2.25 x
+  the longest side, at most 0.8 of the shorter range, never touching (the way is shortened so the model does not drive over the target); a unit halts a little before the place it is sent to, so the real one, which picture and console give, is some percent more. The target has no order: with one it would walk when out of range. Limits:
+  units aim at the target's ORIGIN, as in the game, so of a drawing whose origin is outside its own box nobody hits, both phases of fire run their full
+  15 s and the console line says who missed; a model that can make no unit, or is too long for the simulation's ground (about 400 m: a glb in millimetres), keeps its other steps, with a line that says why; a wrong `test.json` stops the stage.
+- (G2) Joint role recognition (`CadRecognize.cs`, `CadRecognize.Rules.cs`): pure, headless, deterministic analysis of a model's glb and kinematic sheet (no hard-coded model names; geometry and kinematics lead, materials confirm, Italian/English path tokens disambiguate). Assigns every joint a `CadJointRole` with score, `CadConfidence` band, reason and optional note (`TurretYaw`, `RemoteYaw`, `GunPitch`, `MissilePitch`, `Recoil`, `BarrelSpin`, `SensorYaw`, `Hatch`, `AntennaSway`, `MountYaw`, `TorsoYaw`, `HeadYaw`, `ArmPitch`, `ArmElbow`, `LegCoxa`/`LegFemur`/`LegKnee`/`LegAnkle`, `SpineYaw`/`SpinePitch`, `Wheel`, `Steering`, `Suspension`, `GimbalYaw`/`GimbalPitch`), proposes virtual recoil joints (axis from the parent pitch joint's rest elevation, travel ~10 % of barrel length rounded to 50 mm, min 150 mm above 750 mm) and 2-axis antenna sway joints (`molla`/`spring` under a slender whip), weapon markers (`w0`..`w3`), team/thruster globs, and drafts a plain-JSON `model.json` validated through `CadManifest.Parse` + `CadManifest.Check`. Roles whose drivers wait for G3 (legs, spine) or G4 (wheels, belts, steering, suspension, torso/head/arms) are reported with notes and left undriven. `--cad-recognize NAME|all [--cad-dir DIR] [--out DIR] [--compare FILE] [--write]` runs headless from `Program.cs` (no window or GPU); `CadRecognize.Compare` checks a draft against a hand-written answer key (`carro_hover/model.json`: 20/20 drivers exact, 9/9 virtual joints, 4/4 marker weapons, 1/1 effects, 1/1 team). Tests: `CadRecognizeTests`.
+  Rules of look and weapons. **Barrel** = material `canna`; a model without it says so by name (a metal piece called
+  canne / canna / barrel / cannone, long along forward). Not a barrel: what a slide pushes further out from its parent
+  (boom, rod), and what turns round and round about an axis across the model (a wheel hub; a spinning gun turns about
+  forward). A pitch hinge whose child slides a missile out is a launch ramp, a weapon. **Team colour**: paired side
+  panels when the model names them; else accents (`insegna`, red armour), then armour, biggest visible first,
+  mirrored and numbered twins together, until 15-25 % of the visible surface.
+- (G5) Motion checks (`CadCheck.cs`, `CadCheck.Pivots.cs`, `--cad-check`; what they ask and their limits:
+  [CAD_MOTION.md](../CAD_MOTION.md)): headless, on the stage's scale, through the game's own `CadAnimator` and the stage's `Choreography`,
+  so a change to the animator is checked by running them. They are not part of the gate: the models of the library are not in git.
+- (G3) Automatic walk, any number of legs, no clip and no `model.json` needed: `CadPose.Locomotion` = a `CadLocomotionRig` per (asset, scale), from
+  the manifest's `locomotion` roles or else from recognition at load; null = no usable legs or spine. The legs are solved by damped least squares on
+  their true axes and limits (`CadLegSolver`), the gait is `CadGait` (header): one cycle for the body advanced by the distance its feet's rest
+  points cover, a fixed share per leg, a planted foot keeps its world point. With three pairs or more the walk is a wave, but it cannot start as one
+  (some legs would get their first turn long after they are out of reach): it starts as two alternating groups and each leg's turns come a little
+  sooner until the wave is formed (`CadLegDef.StartOffset` / `JoinShift`, at most `JoinRate` per cycle; a long body takes about 10 cycles). Limit: `MaxWalkSpeed` is measured per rig (the joint rate cap against
+  the fastest joint and the shortest FORWARD stride of all legs, at least `MinHalfStrideShare`: what a leg reaches sideways adds no speed); faster,
+  the cycle holds its top rate and the planted feet slip evenly by the excess. Recognized legs (`CadRecognize.Legs.cs`): pitch axes may be tilted
+  well off the ground plane, and a side linkage (a strut with its rod, ending off the ground) is a fork, not the end of the leg; it is not
+  driven, it rides on the link it hangs from, so its two ends can part as the leg moves.
+  A leg's stride is what it can walk without a break, not only reach point by point from rest: one where the solver would change pose on the way
+  (error, or a joint turning far more per unit of travel than at the start of the stride) is cut short at load.
+  Every threshold of the rig scales with the model (`NearAnchorM` x scale): the stage builds it at scale 1, the game at the unit's fit
+  scale, and both get the same legs and spine. Client only, no drawing code. Limit: a biped whose legs have no coxa cannot keep a planted
+  foot still in any turn (its legs only move in their own planes).
+- (G3) Slopes: the unit matrix carries the game's lean (`PoseRules.Lean`, 85 % of the tilt), so a long body's end feet sit higher or lower than it
+  holds them (`CadLegState.Raise`). The rig measures the stride left at those heights (`CadLegDef.HeightShareZ/X`); the gait shortens strides,
+  steps up to `SlopeRateShare` faster and lowers the lift. A long body's spine brings the raise down (below). Beyond what a leg folds (end
+  legs, roughly raise 0.14 of its length) feet slip and miss their points.
+- (G3) Place in the animator: a leg joint's base value (L0) is what the gait asks instead of rest, so an explicit driver of the manifest wins over
+  it and clips and held values go on top. Order: the nodes not below a leg (parents first), `CadGait.Step`, then the legs and what hangs from them
+  (`AfterLegs`). The unit's `CadLocomotionState` lives and is pruned with its `CadUnitState`, stops in a pause and is set again on a seek.
+  `CadAnimator.Ground` = the ground's height, null = flat at the unit's own. Spine joints take their L0 from `CadSpine` in the first pass, so
+  the legs hang from the bent body; a rig with a spine and no legs bends too.
+- (G3) On the stage legs alone are enough for the choreography and the standing height is constant in it and in the rests (a height taken
+  from each pose would make the body hop). The script is paced for the legs, so planted feet hold: top speed no more than `MaxWalkSpeed`, start
+  and stop twice as long, no lean in either or in the turn, and a turn only as fast as `CadTurnPace` allows (the body slows in it, it lasts
+  longer, a long walker turns by less than a quarter). A model without legs has the script unchanged. Limit: after its turn a bending body
+  unbends at top speed and some rest points outrun the feet for a moment: up to 1.2 % of a leg's slide in the stop
+  (`CadStageWalkTests.SpineStopLimit` 1.25, everywhere else 1).
+- (G3) Spine (`CadSpine`), bent before the legs are solved. Yaw: segments behind the middle one take the heading the body had
+  there (history against distance covered: same at any frame rate), those ahead bend as the path turns; a body that stands keeps
+  its bend, and so does one that turns in place (it turns as it is: the yaw arc of the simulation is the body's as drawn); the bend moves the tip no faster than the walk. Pitch: each segment's far end is held at its straight height over the
+  ground. Straight yaw is measured (a model may be modelled curled). Known limit: a long body's joints turn a few degrees a second at most,
+  so it looks stiff. Known limit: on 30 % slopes a long body slides or sinks a foot
+  up to 2.14 % of the leg (test `StraightSlopesUnderALeaningBody`).
+- (G3) Terrain in the game: both renderers (`UnitBones.Jointed`, `UnitRenderer.Cad`) set `CadAnimator.Ground` to the map's height for a land unit
+  (`PoseKind.Ground`); any other kind, and the stage, stand on the flat of their own height.
+- (G3) Speed in the game: the legs walk no faster than `MaxWalkSpeed`, so a test unit with legs takes its speed (`WalkSpeedShare` of it,
+  0.30-0.65 u/s for the four lab models) and its turn rate (`CadTurnPace`) from the rig (`CadTestUnits.Legs`). The owner accepted on
+  2026-12-28 that long bodies turn very slowly (centipiede_eroe 0.8 deg/s). Limit: nothing paces another unit drawn with such a model
+  (`--model-swap`), whose planted feet are dragged; nor the start and stop of a test unit in the sim.
 - Frame (`CadFrame`): CAD +X forward, +Y left, +Z up (glb in metres, sheet in mm and degrees) → model frame
   (x, y, z) = (Y, Z, X) (`ToModel`, the permutation `P`, det +1): model +X = the unit's left, +Y up, +Z forward.
   The glb root's −90° X rotation (CAD Z-up → glTF Y-up) is checked (`IsExpectedRoot`) and then ignored; a piece's
@@ -431,7 +534,8 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   material → palette entry: `hull`, `hull_dark`, `dark`, `metal_light`, `barrel`, `black`, `hazard`, `glow_warm`,
   `glow_energy`, `glass`), `team` (path globs in team colour), `virtualJoints` (extra joints the sheet lacks: recoil,
   antenna sway; a piece moves to one only from a joint the new parent descends from), `markers` (`w0`..`w3` = the
-  blueprint's weapons: `top:PIECE`, `tip:±x|±y|±z:PIECE`, `tips:...`), `drivers` (joint → `weapon:N:yaw|pitch`,
+  blueprint's weapons: `top:PIECE`, `tip:±x|±y|±z:PIECE`, `tips:...`, (S1) `at:X Y Z:JOINT` = a point already measured, mm, that moves with that
+  joint, virtual ones too, `-` = the static hull), `drivers` (joint → `weapon:N:yaw|pitch`,
   `weapon:N:recoil:B`, `scan:PERIOD:AMPLITUDE[:PHASE]`, `state:hatch[:OPEN]`, `sway:A`, `spin:RATE`, `fixed:V`,
   `rest`, `clip:NAME`; `A | B` = B while weapon aim A is inactive, one level), `effects` (`thrusters`, `lights` →
   globs), `clips` (`onBuilt` → a sheet clip). Globs: `*` = within one path segment, `**` = whole segments, any
@@ -467,16 +571,27 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   (live built units of the snapshot only: ghosts, cargo, deaths, holograms draw the proxy), `AddCad` (one instance per
   node and unit, `World[n] * unit matrix`), `DrawCad` in the shadow and lit passes, `PreloadCad` (GameSession), a swap
   (`UnitModels.SwapVersion`, `SetSwap`) or switch change rebuilds the touched models; `--cad on|off` (`CadPresetOn`:
-  Medium+), perf-log `cad Nk (N cad units)`. Tests: `CadModelTests` (chunks, nodes, team share, proxy bounds and
+  Medium+), perf-log `cad Nk (N cad units)`. All of `UnitRenderer.Cad.cs` is gl's path; on Vulkan the same model is one of
+  `MeshPool` with the bones of its `CadSkeleton` (gpu.md "Jointed CAD models"). Tests: `CadModelTests` (chunks, nodes, team share, proxy bounds and
   parts, `Builders`, the model faces +Z like every unit model, fallback). Cost, printed not gated until C7: 739k
-  triangles and 21 draw calls a model; 1 / 10 / 50 units at 1920x1080 = 183 / 84 / 27 fps (GPU bound).
+  triangles and 21 draw calls a model; 1 / 10 / 50 units at 1920x1080 = 183 / 84 / 27 fps (GPU bound; gl). Vulkan is bound by the vertices too and
+  slower on them: 30 of the hover tank at 1920x1080 = 20 fps against gl's 33 (2026-12-27, one run each, shared machine; the processor 1.6 ms against 2.6).
+- (S2) **Game skeleton** (`CadSkeleton`, made once an asset; `--cad-skeleton`): the animator poses every node, and a node's matrix holds its
+  parents', so a bone is a node chosen. A node without pieces has none (two joints on one pivot, the inner one empty, are one bone). A rotation
+  joint whose pieces are round about its axis is welded to its parent's bone (`CadRoundness`: turned surface within 0.5 mm, twice the chord error
+  of the library's "fine" export, normals within 15°, each material and team paint apart). Muzzles, jets, markers and `CadDebug` read all nodes.
+  Limits: the tolerance is absolute, 0.5 mm in CAD units, so on a model a few centimetres large a detail of that size is welded too. On the
+  ten models nothing is welded (spokes, holes) and every joint has pieces, so bones = nodes there. Tests: `CadSkeletonTests`.
+- (S2) **Belt channels** (`CadChannels`): derived from geometry, one a belt; only joints that turn all round are
+  wheels; a wheel's ratio is 180 / (π R) with R its own radius, since the sheet's path cuts inside the wheel's circle with its straight runs. The contract with G4: roadmap2/track-C-simplify.md section 4.
+  Tests: `CadChannelsTests.cs` (part of `CadSkeletonTests`).
 - (C3) Poses, clips and the debug tools. `CadPose` (pure maths of a model at a scale): `Pivots` / `Axes` per node in the
   model frame; `Compute(values, world)` = per node, parents first, the joint's motion about its rest pivot (value − rest:
   a rotation round the axis, or mm along it) · the parent's matrix, so rest = identity; `Limit` clamps to MIN..MAX, an
   all-round joint (a range ≥ 360°, `Wraps`) wraps into it; `Blend` goes the short way round on an all-round joint; `Point` = a CAD
   point (mm) of a node in this pose. `CadClip` = a sheet clip bound to the nodes, sampled like the library's
   `Traccia.valore` (the mode of the key at a segment's start; smoothstep or linear; tracks never wrap, `TimeAt` loops).
-  `CadMarkers` / `CadMarker`: the manifest's points → mm + the node they move with: a literal, `top:` / `tip:` (the box
+  `CadMarkers` / `CadMarker`: the manifest's points → mm + the node they move with: a literal, `at:` (S1: a literal bound to a joint's node), `top:` / `tip:` (the box
   centre of the rest vertices within `BandMm` 10 mm of the extreme, at the extreme), `tips:` = the same per connected solid
   of the piece, then split into groups of triangles that overlap across the axis: one round mouth = one tip (w1, the
   tilted launcher: 6; w3, the roof launcher: 4); `CadNode.PivotMm` of a virtual joint resolves through it. Nothing uses the weapon markers yet (C4).
@@ -507,7 +622,7 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   outside the limits, then exact), L2 (`CadDrivers.Add`: what a recoil or a sway adds), the clip, held values, limits, matrix. `CadMuzzles.cs` records the marker tips (`markers` w0..w3) of every
   CAD unit while it is added, `UnitRenderer.TryMuzzle` returns them ("Shots leave the barrel tip"). `CadMotion.cs` (pure) is the secondary
   motion, on virtual joints of the manifest: `weapon:N:recoil:B` slides barrel B back by `UnitRig.Recoil` (0.05 s out, 0.45 s home; 650 mm the
-  main barrels, 150 the remotes) at the shots whose turn it is, by the effects' own counter; each joint keeps its last two shots, so a fast gun
+  main barrels, 150 the remotes; toward the limit farther from rest, above or below, `CadDrivers.RecoilTravel`) at the shots whose turn it is, by the effects' own counter; each joint keeps its last two shots, so a fast gun
   fires one barrel while the other returns. `sway:AMP`, one driver per sway joint: an exact damped spring (1.5 Hz, ratio 0.25) kicked by the
   change of velocity of the antenna's foot in the world (hull, turret and tilt in one), on its own clock (`MinStep` 1 ms). `state:hatch:OPEN`:
   open after 4 s (+ up to 1.5 s per unit) still and without a target, shut at once else and after a seek. `clips.onBuilt` plays once on
@@ -815,6 +930,32 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
 - Cost (1920x1080): the effects stage +0.04 ms on 50 builders; with lights on any builder light turns on V7's light
   pass (~1 ms in that scene, the same whatever the light count). Tests: `BuildFxMathTests` (client),
   `BeamEffectTests` (sim).
+
+## Effects of the laboratory (owner session 2026-12-25, client only: `Rendering/Fx/*.cs`, `EffectsRenderer.Lab.cs`, `Particles.Lab.cs`, `tools/effects/`, `data/effects/`)
+Shots, beams, hits, explosions and deaths designed in the owner's effects laboratory (the folder modelli3dRTS/effetti-speciali beside the game's), not in the game's code. A new look
+is a new export and an import, no build. The format of a sheet and of a book, and the rules of birth, are the laboratory's: its
+docs/contratto_effetto.md. Only what the game does with them is here.
+- **The way of a file.** The laboratory writes `uscite/`; `tools/effects/import_fx.py` copies it byte for byte into `data/effects/sheets` and `books` and writes
+  `source.txt` (sizes and hashes; `--check` finds a new export and a copy changed by hand; `.gitattributes` turns line conversion off there). `Fx/FxSheet.cs` reads a
+  sheet strictly (an unknown key, a missing one or a value out of range refuses the sheet), `Fx/FxEffect.cs` holds the result (layers of particles with their curves
+  as 32 samples, bodies, strips of a beam, lights), `Fx/FxLibrary.cs` all of them, the atlas of the books and the bindings.
+- **Which weapon uses what** is `data/effects/bindings.json`, by hand, never written by the import: by `ProjectileVisual`, then by damage a shot (`maxDamage`); explosions and deaths
+  without a weapon by size. No unit ids. **The game's own recipe stays** wherever nothing is bound, the bound sheet is broken (one warning, the rest works), the switch is off,
+  or the event is not covered (below): `EffectsRenderer.SpawnLab`, `LabOf` and `ParticleSystem.LabBurst` answer "not mine" and the old code runs.
+- **Switch** `FxLibrary.On`: only on Vulkan, `Preset` from `GraphicsSettings.Apply` (Medium and up, as `BuildFx`; `--postfx off` = off), `--labfx on|off` wins. OpenGL keeps the old recipes: only the
+  Vulkan shader draws books. A test without a program must set `Gfx.Vulkan` (`ShieldsDrawTests.OnVulkan`), or the switch is off without a word.
+- **In a frame.** `EffectsRenderer.Lab.cs`: the flash along the barrel (from the snapshot's yaw and pitch), the shot with its bodies, light and trail, the hit, the beam in the
+  widths of `BuildFxMath.BeamWidths`. A trail is laid by the way flown (`AlongTheWay`), so it is as dense at any frame rate. An area hit takes the weapon's `burst` only when the event's size is the
+  weapon's `DamageRadius`: wrecks and reactors send `Explosion` with their own blueprint too. `Particles.Lab.cs`: their particles live in the ordinary pool with `Particle.Lab`
+  set, the same `Update` moves them, size and colour come from the layer's curves. Pages of books cover what is behind them, so they alone are sorted, far to near, after the other rows of the alpha list.
+- **Birth is a contract with the laboratory** (`nucleo/moto.py`): one number for how many, then 14 for every particle, always all and in the same order, from the same xorshift32
+  (`FxParticles.Birth`). A change on one side is made on the other, then `tools/effects/fx_golden.py` writes the fixture again (the laboratory computes it) and `FxGoldenTests` compares birth, motion and curves.
+- **A book** is 64 pages of 128 x 128 (light from above, heat, light from the sides, cover): shape `PShape.Book` in `effects.vert` / `.frag`, two pages mixed, lit by the sun's side and the dynamic
+  lights. The atlas (1024 x 1024 a book, at most 8, five levels) goes to the card with the first effects. A standing page is drawn as near as the front of its ball, or the ground would cut off its foot.
+- **The colour of fire is one formula in two places**: the function FromBook of `effects.frag` and the function brace of the laboratory's src/effetti/anteprima/forme.py; they change together, or the
+  previews lie. Its hue is written out because the picture's tone map keeps the hue of what is too bright: a strong red would stay red (pink) and never turn yellow.
+- **Not taken over**: nukes and strategic missiles, building and reclaiming, torpedoes and all of naval, the teleporter, Overcharge. They keep their recipes.
+- To look at them: `--scene effects[:NAME]` (`FxScene`). Tests: `FxLibraryTests` (the shipped data, refusals, bindings, trail), `FxGoldenTests`, `EffectRowsTests`, `EffectsDrawTests` (pixels of a page).
 
 ## Biome visuals (from "Maps in multiplayer and biomes", 8b-3)
 

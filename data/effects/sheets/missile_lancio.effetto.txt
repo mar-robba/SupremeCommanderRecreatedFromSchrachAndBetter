@@ -1,0 +1,65 @@
+# Lancio di missile: vampa del motore e fumo chiaro che si apre
+effetto	missile_lancio	1	bocca
+taglie	0.7	0.3	2
+strato	fiato	particelle
+voce	fiato	forma	libro:fumo
+voce	fiato	modo	cartellone
+voce	fiato	miscela	copre
+voce	fiato	quanti	2	3
+voce	fiato	passo	0
+voce	fiato	ritmo	0
+voce	fiato	esponenti	1	0.5	0	0
+voce	fiato	ritardo	0	0
+voce	fiato	durata	0.8	1.4
+voce	fiato	posto	0.3	0	-0.3
+voce	fiato	asse	fuori
+voce	fiato	apertura	60
+voce	fiato	velocita	0.8	2
+voce	fiato	misura	1.5	2.2
+voce	fiato	crescita	0:0.6	1:1.6
+voce	fiato	colore	0:0.78,0.77,0.75,0.6	1:0.8,0.8,0.79,0.25
+voce	fiato	esercito	0
+voce	fiato	tono	1	1
+voce	fiato	attrito	2
+voce	fiato	gravita	0
+voce	fiato	giro	0	360
+voce	fiato	rotazione	0	0
+voce	fiato	stira	2	0
+voce	fiato	urta	0
+voce	fiato	dettaglio	1
+voce	fiato	fotogrammi	0	1
+voce	fiato	calore	1	0
+strato	motore	particelle
+voce	motore	forma	bagliore
+voce	motore	modo	cartellone
+voce	motore	miscela	luce
+voce	motore	quanti	1	1
+voce	motore	passo	0
+voce	motore	ritmo	0
+voce	motore	esponenti	1	0.5	0	0
+voce	motore	ritardo	0	0
+voce	motore	durata	0.16	0.16
+voce	motore	posto	0	0	0
+voce	motore	asse	su
+voce	motore	apertura	180
+voce	motore	velocita	0	0
+voce	motore	misura	1.9	1.9
+voce	motore	crescita	0:1	1:0.4
+voce	motore	colore	0:1,0.82,0.5,0.95	1:1,0.5,0.2,0
+voce	motore	esercito	0
+voce	motore	tono	1	1
+voce	motore	attrito	0
+voce	motore	gravita	0
+voce	motore	giro	0	360
+voce	motore	rotazione	0	0
+voce	motore	stira	2	0
+voce	motore	urta	0
+voce	motore	dettaglio	1
+voce	motore	fotogrammi	0	1
+voce	motore	calore	1	0
+strato	luce	luce
+voce	luce	raggio	5	1
+voce	luce	colore	1.7	1.15	0.6
+voce	luce	esercito	0
+voce	luce	durata	0.22
+voce	luce	alzata	0

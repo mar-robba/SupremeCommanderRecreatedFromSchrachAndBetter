@@ -1,0 +1,121 @@
+# Bocca di laser: lampo a stella e una lama di luce, senza fumo
+effetto	laser_bocca	1	bocca
+taglie	0.6	0.3	2
+strato	alone	particelle
+voce	alone	forma	bagliore
+voce	alone	modo	cartellone
+voce	alone	miscela	luce
+voce	alone	quanti	1	1
+voce	alone	passo	0
+voce	alone	ritmo	0
+voce	alone	esponenti	1	0.5	0	0
+voce	alone	ritardo	0	0
+voce	alone	durata	0.1	0.1
+voce	alone	posto	0	0	0.15
+voce	alone	asse	su
+voce	alone	apertura	180
+voce	alone	velocita	0	0
+voce	alone	misura	2	2
+voce	alone	crescita	0:1	1:0.35
+voce	alone	colore	0:1,1,1,1	0.4:1,1,1,0.7	1:1,1,1,0
+voce	alone	esercito	1
+voce	alone	tono	1	1
+voce	alone	attrito	0
+voce	alone	gravita	0
+voce	alone	giro	0	360
+voce	alone	rotazione	0	0
+voce	alone	stira	2	0
+voce	alone	urta	0
+voce	alone	dettaglio	1
+voce	alone	fotogrammi	0	1
+voce	alone	calore	1	0
+strato	nucleo	particelle
+voce	nucleo	forma	bagliore
+voce	nucleo	modo	cartellone
+voce	nucleo	miscela	luce
+voce	nucleo	quanti	1	1
+voce	nucleo	passo	0
+voce	nucleo	ritmo	0
+voce	nucleo	esponenti	1	0.5	0	0
+voce	nucleo	ritardo	0	0
+voce	nucleo	durata	0.07	0.07
+voce	nucleo	posto	0	0	0.15
+voce	nucleo	asse	su
+voce	nucleo	apertura	180
+voce	nucleo	velocita	0	0
+voce	nucleo	misura	0.8	0.8
+voce	nucleo	crescita	0:1	1:0.3
+voce	nucleo	colore	0:1,1,1,1	0.4:1,1,1,0.7	1:1,1,1,0
+voce	nucleo	esercito	0
+voce	nucleo	tono	1	1
+voce	nucleo	attrito	0
+voce	nucleo	gravita	0
+voce	nucleo	giro	0	360
+voce	nucleo	rotazione	0	0
+voce	nucleo	stira	2	0
+voce	nucleo	urta	0
+voce	nucleo	dettaglio	1
+voce	nucleo	fotogrammi	0	1
+voce	nucleo	calore	1	0
+strato	lama	particelle
+voce	lama	forma	scia
+voce	lama	modo	allungato
+voce	lama	miscela	luce
+voce	lama	quanti	1	1
+voce	lama	passo	0
+voce	lama	ritmo	0
+voce	lama	esponenti	1	0.5	0	0
+voce	lama	ritardo	0	0
+voce	lama	durata	0.09	0.09
+voce	lama	posto	0	0	1.2
+voce	lama	asse	verso
+voce	lama	apertura	1
+voce	lama	velocita	1	1
+voce	lama	misura	0.35	0.35
+voce	lama	crescita	0:1	1:0.2
+voce	lama	colore	0:1,1,1,1	0.4:1,1,1,0.7	1:1,1,1,0
+voce	lama	esercito	1
+voce	lama	tono	1	1
+voce	lama	attrito	0
+voce	lama	gravita	0
+voce	lama	giro	0	360
+voce	lama	rotazione	0	0
+voce	lama	stira	5	0
+voce	lama	urta	0
+voce	lama	dettaglio	1
+voce	lama	fotogrammi	0	1
+voce	lama	calore	1	0
+strato	faville	particelle
+voce	faville	forma	scia
+voce	faville	modo	allungato
+voce	faville	miscela	luce
+voce	faville	quanti	2	4
+voce	faville	passo	0
+voce	faville	ritmo	0
+voce	faville	esponenti	0.4	0.5	0	0.5
+voce	faville	ritardo	0	0
+voce	faville	durata	0.1	0.2
+voce	faville	posto	0	0	0
+voce	faville	asse	verso
+voce	faville	apertura	40
+voce	faville	velocita	4	9
+voce	faville	misura	0.05	0.08
+voce	faville	crescita	0:1
+voce	faville	colore	0:1,1,1,1	0.4:1,1,1,0.7	1:1,1,1,0
+voce	faville	esercito	0.8
+voce	faville	tono	1	1
+voce	faville	attrito	3
+voce	faville	gravita	0
+voce	faville	giro	0	360
+voce	faville	rotazione	0	0
+voce	faville	stira	2	0.05
+voce	faville	urta	0
+voce	faville	dettaglio	1
+voce	faville	fotogrammi	0	1
+voce	faville	calore	1	0
+strato	luce	luce
+voce	luce	raggio	4.5	1
+voce	luce	colore	1.5	1.5	1.5
+voce	luce	esercito	1
+voce	luce	durata	0.11
+voce	luce	alzata	0

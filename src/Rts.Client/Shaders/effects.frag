@@ -12,6 +12,9 @@ layout(location = 2) flat in uint kind;
 layout(location = 3) flat in float seed;
 layout(location = 4) flat in vec4 color;
 layout(location = 5) flat in float size;
+layout(location = 6) flat in float page;
+layout(location = 7) flat in vec3 heatColor;
+layout(location = 8) flat in vec2 sunSide;
 layout(location = 0) out vec4 result;
 
 float Hash(vec2 p) {
@@ -35,6 +38,32 @@ vec3 LitSmoke(vec3 c, vec2 p, float puff) {
     vec3 n = normalize(right * q.x + up * q.y - normalize(fromCamera) * sqrt(max(0.2, 1 - dot(q, q))));
     c *= mix(0.58, 1.18, clamp(dot(n, sun.direction.xyz) * 0.6 + 0.4, 0, 1));
     return c + LightsIn(lights, OnMap(view, fromCamera)) * (0.12 + 0.5 * dot(c, vec3(0.333))) * (0.6 + 0.4 * puff);
+}
+
+// A page of a book: x = light from above, y = heat, z = half + half of light from the right less that from the left, w = how much it covers.
+vec4 PageAt(float number, vec2 p, float book) {
+    vec2 cell = vec2(mod(number, PagesAcross), floor(number / PagesAcross)), within = clamp(vec2(p.x, -p.y) * 0.5 + 0.5, 0.5 / PageSide, 1 - 0.5 / PageSide);
+    vec2 size = vec2(textureSize(FromTable(books, smoothing), 0));
+    return texture(FromTable(books, smoothing), ((cell + within) * PageSide + vec2(0, book * PagesAcross * PageSide)) / size);
+}
+
+// The owner's laboratory draws its previews with the same sums (src/effetti/anteprima/forme.py).
+vec3 FromBook(vec2 p, vec3 smoke, float heat, out float covers) {
+    covers = 0;
+    if (books == 0) return smoke;
+    bool mirrored = (kind >> 20 & 1) != 0;
+    if (mirrored) p.x = -p.x;
+    float at = clamp(page, 0, 1) * (PagesAcross * PagesAcross - 1), first = min(floor(at), PagesAcross * PagesAcross - 2);
+    float book = float(kind >> 17 & 7);
+    vec4 seen = mix(PageAt(first, p, book), PageAt(first + 1, p, book), at - first);
+    covers = seen.w;
+    float light = 0.38 + 0.62 * seen.x * (0.6 + 0.4 * sunSide.y) + (seen.z * 2 - 1) * 0.45 * (mirrored ? -sunSide.x : sunSide.x);
+    vec3 c = smoke * clamp(light, 0.12, 1.5);
+    if (litSmoke != 0) c += LightsIn(lights, OnMap(view, fromCamera)) * (0.12 + 0.5 * dot(smoke, vec3(0.333))) * (0.5 + 0.5 * seen.x);
+    float h = clamp(seen.y * heat, 0, 1.6);
+    // The hue of a fire is written here: where it is too bright the picture keeps the hue (scene-composite.frag), so a strong red would stay red.
+    vec3 glows = dot(heatColor, heatColor) == 0 ? vec3(1, min(0.16 + 0.62 * h, 0.92), min(0.03 + 0.4 * pow(h, 2.5), 0.8)) * 1.15 * pow(h, 1.15) : mix(heatColor, vec3(1), min(h * h * h, 1)) * h * 1.8;
+    return c + glows * hot;
 }
 
 void main() {
@@ -70,6 +99,8 @@ void main() {
     } else if (shape == Ribbon) {
         a = 1 - smoothstep(0.2, 1, abs(p.x));
         if (litSmoke != 0) c *= mix(0.8, 1.1, clamp(sun.direction.y, 0, 1));
+    } else if (shape == Book) {
+        c = FromBook(p, c, seed, a);
     } else if (shape == Spark) { // a piece of lightning: a white core in a blue glow
         float along = p.y * 3 + seed, crooked = (Noise(vec2(along, seed)) + 0.5 * Noise(vec2(along * 2.7, seed + 9)) - 0.75) * 1.3 * (1 - p.y * p.y); // both ends stay where the next piece begins
         float x = min(abs(p.x - crooked), 1), core = Fades(0.16, 0.03, x);
@@ -89,9 +120,9 @@ void main() {
         a = clamp(inwards / max(fwidth(inwards), 1e-4) + 0.5, 0, 1) * min(3, 1 / max(color.a, 0.01));
         c *= p.x * (seed - 0.5) + p.y * 0.4 > 0.1 * seed ? 1.5 : 0.75;
     }
-    if (solidDepth != 0 && (kind >> 8 & 1) == 0 && (shape == Smoke || shape == Fire || shape == Glow)) { // no hard line where it meets the ground or a hull
+    if (solidDepth != 0 && (kind >> 8 & 1) == 0 && (shape == Smoke || shape == Fire || shape == Glow || shape == Book)) { // no hard line where it meets the ground or a hull
         float behind = AheadOf(view, texelFetch(FromTable(solidDepth, smoothing), ivec2(gl_FragCoord.xy), 0).r);
-        a *= clamp((behind - AheadOf(view, gl_FragCoord.z)) / min(size * 0.35, shape == Smoke ? 1.5 : 0.8), 0, 1);
+        a *= clamp((behind - AheadOf(view, gl_FragCoord.z)) / min(size * 0.35, shape == Smoke || shape == Book ? 1.5 : 0.8), 0, 1);
     }
     a = clamp(a * color.a, 0, 1);
     // Fire and glow add their light, and hide a part of what is behind them: of a hundred fires in one place the front ones are seen, not a white hole.

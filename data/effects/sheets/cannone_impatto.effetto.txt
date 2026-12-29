@@ -1,0 +1,121 @@
+# Colpo di cannone a segno: vampata, scintille, sbuffo di terra
+effetto	cannone_impatto	1	impatto
+taglie	0.6	0.3	3
+strato	terra	particelle
+voce	terra	forma	libro:fumo
+voce	terra	modo	cartellone
+voce	terra	miscela	copre
+voce	terra	quanti	1	2
+voce	terra	passo	0
+voce	terra	ritmo	0
+voce	terra	esponenti	1	0.5	0	0
+voce	terra	ritardo	0	0
+voce	terra	durata	0.8	1.2
+voce	terra	posto	0	0.3	0
+voce	terra	asse	su
+voce	terra	apertura	30
+voce	terra	velocita	0.8	1.6
+voce	terra	misura	1.8	2.6
+voce	terra	crescita	0:0.6	1:1.4
+voce	terra	colore	0:0.52,0.44,0.34,0.6	1:0.55,0.49,0.41,0.3
+voce	terra	esercito	0
+voce	terra	tono	1	1
+voce	terra	attrito	1.5
+voce	terra	gravita	0
+voce	terra	giro	0	360
+voce	terra	rotazione	0	0
+voce	terra	stira	2	0
+voce	terra	urta	0
+voce	terra	dettaglio	1
+voce	terra	fotogrammi	0	1
+voce	terra	calore	1	0
+strato	vampata	particelle
+voce	vampata	forma	libro:esplosione
+voce	vampata	modo	cartellone
+voce	vampata	miscela	copre
+voce	vampata	quanti	1	1
+voce	vampata	passo	0
+voce	vampata	ritmo	0
+voce	vampata	esponenti	1	0.5	0	0
+voce	vampata	ritardo	0	0
+voce	vampata	durata	0.4	0.5
+voce	vampata	posto	0	0.25	0
+voce	vampata	asse	su
+voce	vampata	apertura	180
+voce	vampata	velocita	0	0
+voce	vampata	misura	2.2	2.7
+voce	vampata	crescita	0:1
+voce	vampata	colore	0:0.34,0.31,0.29,1	0.6:0.36,0.33,0.3,0.7	1:0.4,0.38,0.35,0
+voce	vampata	esercito	0
+voce	vampata	tono	1	1
+voce	vampata	attrito	0
+voce	vampata	gravita	0
+voce	vampata	giro	0	360
+voce	vampata	rotazione	0	0
+voce	vampata	stira	2	0
+voce	vampata	urta	0
+voce	vampata	dettaglio	1
+voce	vampata	fotogrammi	0.03	0.8
+voce	vampata	calore	1.2	0
+strato	lampo	particelle
+voce	lampo	forma	bagliore
+voce	lampo	modo	cartellone
+voce	lampo	miscela	luce
+voce	lampo	quanti	1	1
+voce	lampo	passo	0
+voce	lampo	ritmo	0
+voce	lampo	esponenti	1	0.5	0	0
+voce	lampo	ritardo	0	0
+voce	lampo	durata	0.08	0.08
+voce	lampo	posto	0	0	0
+voce	lampo	asse	su
+voce	lampo	apertura	180
+voce	lampo	velocita	0	0
+voce	lampo	misura	3	3
+voce	lampo	crescita	0:1	1:0.4
+voce	lampo	colore	0:1,0.8,0.5,0.85	1:1,0.5,0.2,0
+voce	lampo	esercito	0
+voce	lampo	tono	1	1
+voce	lampo	attrito	0
+voce	lampo	gravita	0
+voce	lampo	giro	0	360
+voce	lampo	rotazione	0	0
+voce	lampo	stira	2	0
+voce	lampo	urta	0
+voce	lampo	dettaglio	1
+voce	lampo	fotogrammi	0	1
+voce	lampo	calore	1	0
+strato	scintille	particelle
+voce	scintille	forma	scia
+voce	scintille	modo	allungato
+voce	scintille	miscela	luce
+voce	scintille	quanti	6	9
+voce	scintille	passo	0
+voce	scintille	ritmo	0
+voce	scintille	esponenti	0.4	0.5	0	0.5
+voce	scintille	ritardo	0	0
+voce	scintille	durata	0.2	0.5
+voce	scintille	posto	0	0	0
+voce	scintille	asse	su
+voce	scintille	apertura	75
+voce	scintille	velocita	4	12
+voce	scintille	misura	0.08	0.12
+voce	scintille	crescita	0:1
+voce	scintille	colore	0:1,0.85,0.55,1	0.6:1,0.55,0.2,0.8	1:0.8,0.25,0.08,0
+voce	scintille	esercito	0
+voce	scintille	tono	1	1
+voce	scintille	attrito	1.4
+voce	scintille	gravita	12
+voce	scintille	giro	0	360
+voce	scintille	rotazione	0	0
+voce	scintille	stira	2	0.05
+voce	scintille	urta	0
+voce	scintille	dettaglio	1
+voce	scintille	fotogrammi	0	1
+voce	scintille	calore	1	0
+strato	luce	luce
+voce	luce	raggio	6	0.7
+voce	luce	colore	1.7	1.1	0.5
+voce	luce	esercito	0
+voce	luce	durata	0.2
+voce	luce	alzata	0.3

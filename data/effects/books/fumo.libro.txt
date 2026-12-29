@@ -1,0 +1,4 @@
+# Sbuffo di fumo che si arrotola e si dirada
+libro	fumo	1
+griglia	8	8	128
+canali	luce_alta	calore	luce_lati	opacita

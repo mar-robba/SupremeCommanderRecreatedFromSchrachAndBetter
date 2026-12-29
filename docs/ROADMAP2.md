@@ -100,8 +100,9 @@ that forbade it. **Verdict: yes, in part, so the rule is lifted** (WORKFLOW "Own
 | I interface, audio | [track-I-interface-audio.md](roadmap2/track-I-interface-audio.md) | I1-I5, I6a, I6b, I7-I12 | 17,900 | SupCom's HUD and order feedback, unit database, map browser, replay timeline, faction sound, own mixer, adaptive music |
 | E engine | [track-E-engine.md](roadmap2/track-E-engine.md) | E1-E16 | 20,800 | 40 and 81 km maps, 16k units at full speed, crowd movement, formations, aircraft flight, fair generated maps, host migration, durable saves |
 | A AI, tests | [track-A-ai-tests.md](roadmap2/track-A-ai-tests.md) | A1-A8 (instruments), A14 (roster check); ⛔ A9-A13 (the opponent; A11 = A11a + A11b): not to be done | 11,100 | Coverage, fuzz, scenarios, tiers, perf history; every unit of the game proven at every merge without the AI |
-| C CAD models (owner session 2026-12-16, outside the waves) | [track-C-cad-models.md](roadmap2/track-C-cad-models.md) | C1-C4 done, C5 cancelled, G1-G5 (G1 merged: the stage, the test unit that fights; its last step, a simulation on the stage, in progress), S1-S4 + L1 ([simplification](roadmap2/track-C-simplify.md)) | 6,500 | The owner's CAD models read at run time (glTF + kinematic sheet) and a general, automatic method that gives motion to any of them; no playable unit (its section 0a) |
+| C CAD models (owner session 2026-12-16, outside the waves; **G4 and S4 paused by the owner 2026-12-28**: not to be done now, kept for later) | [track-C-cad-models.md](roadmap2/track-C-cad-models.md) | C1-C4 done, C5 cancelled, G1-G6 (G5 done: the method, [CAD_MOTION.md](CAD_MOTION.md), and `--cad-check`; G6 done: no shot before the barrel points at the enemy; 2026-12-29: `--cad-check` lets rotors turn fast, recoil kicks toward its travel; G1 done: the stage, the test unit that fights, the simulation on the stage; G2 done: joint-role recognition and draft `model.json`), S1 done (shell tool), S2 done (game skeleton), G3 done (legs and spine), S3 done (levels of detail, drawn by size on screen), S4 + L1 ([simplification](roadmap2/track-C-simplify.md)), T1-T5 to do ([textures](roadmap2/track-C-textures.md), 2026-12-29) | 6,500 | The owner's CAD models read at run time (glTF + kinematic sheet) and a general, automatic method that gives motion to any of them; no playable unit (its section 0a) |
 | R render core on Vulkan (owner session 2026-12-22, outside the waves) | [track-R-render-core.md](roadmap2/track-R-render-core.md) | VK1-VK8 (the base: window, input, 2D, shaders and frame on Vulkan, then OpenGL and raylib deleted), R1 and R3-R13 (the speed), of which R10 and R12 only if measured numbers ask for them; **R1, R3 and VK1 to VK4 merged 2026-12-23** | 26,800 | One drawing path on Vulkan, tested without a screen; 16k units on screen, the strategic zoom, 81 km maps and crowds of CAD models inside 60 FPS with the same pictures |
+| Effects laboratory (owner session 2026-12-25, outside the waves) | no plan file: architecture/rendering.md "Effects of the laboratory" | shots, beams, hits, explosions, deaths ✅ merged 2026-12-25 (HISTORY, owner session of that day); not taken over: nukes, building, naval, strategic missiles, teleporter | - | The common weapons of the game draw the owner's own effects on Vulkan; new looks come by export and import, without code |
 
 75 modules: 44 merged, **25 to do**, 6 not to be done (A9, A10, A11a, A11b, A12, A13); without those six about 90,200 lines (section 10; 2026-12-24). Tracks C and R are not counted: they run outside the waves, each on its own order (C: its section 0; R: its
 section 7).
@@ -118,16 +119,16 @@ owner's yes. Track C turns its models into light ones that move; track R changes
 | Models redrawn at new proportions | U10 | **Library** | — | the data: hull length, radii, sizes, the scale test |
 | Levels of detail for every model, crossfade between them, lighter material when small, no shadow for the smallest units | V4, V10 | **R7** (with S3 for the CAD models) | planned, not started | V10 keeps the shadow cascades, the shadows of trees and wrecks, the contact shadow |
 | Drawing the props of a 40 / 81 km map without visiting every cell at every frame | V14 | **R9** | planned, not started | V14 leaves the props drawn as today and prints what they cost |
-| Textures painted or baked for one model | nobody (V3 generates materials for all) | **Library** (`texture_pbr/`) | works in Blender on parts and on the centipede | V3's generated materials and V13's palettes, for the procedural models |
+| Textures painted or baked for one model | nobody (V3 generates materials for all) | **Library** (the recipes), then **track C** (T1-T5: baked for the game) | recipes in Blender by material name; T1-T5 planned 2026-12-29 | V3's generated materials and V13's palettes, for the procedural models |
 
 Not moved, because the other side is only a possibility: **V8** (battle scars) stays in wave 20 with its own map; it stamps into track R's ground
 cache only if decision D3 said "go" before V8 starts.
 
-**Two jobs that no plan has** (questions 8 and 9 of section 14):
+**Two jobs that no plan had** (questions 8 and 9 of section 14):
 - **Giving a library model to a unit of the game.** Track C stops before it, by the owner's words ("non iserirlo già dentro il gioco vero e
   proprio"); its test units live only on the stage and in the sandbox. So with V4 out, no module makes the units of a normal game more detailed.
-- **Bringing the library's textures into the game.** The reader of track C takes shapes, normals and material names; it ignores texture
-  coordinates, and no module of C or R reads images.
+- **Bringing the library's textures into the game.** Since 2026-12-29 it has one: modules T1-T5 of track C
+  ([track-C-textures.md](roadmap2/track-C-textures.md)).
 
 ### 5b. The engine first, and the RESTART POINT (owner, 2026-12-22)
 The owner: "ora fai un segnaposto nella roadmap dove gli altri compiti del progetto possono rincominciare a correre, fino ad allora deve essere prima
@@ -169,7 +170,7 @@ Lanes: **S** = sim lane (sim, tools, data, net), **C** = client lane. "Needs" = 
 | V1 HDR frame pipeline ✅ 2026-11-17 (b15dc0f) | M | C | Render targets, tone mapping, bloom, grading, render scale; shader split; the first 1080p numbers | E14 |
 | A3 Fuzz player and invariants ✅ 2026-11-18 (f47b74f) | M | S | A player sending random valid and invalid commands of every type; an invariant checker for fuzz, soak and AI matches | A1 |
 | A2 Scenario players ✅ 2026-11-18 (a2144b7) | M | S | One scenario file = a sim regression test, a bench check and a screenshot scene | A1 |
-| A4 Test tiers ✅ 2026-11-18 (659702f) | S | S | `tools/test/check.py fast | merge | nightly`: the merge checks done by hand today become one command | A1, A3 (placeholders allowed) |
+| A4 Test tiers ✅ 2026-11-18 (659702f); faster gate 2026-12-28: selection by change, `--all`, picture tests apart and client tests side by side, receipt + git hooks; three tiers merge / medium / mega 2026-12-28, measured inside their times 2026-12-29 | S | S | `tools/test/check.py fast | merge | nightly`: the merge checks done by hand today become one command | A1, A3 (placeholders allowed) |
 | I5 Look of the interface ✅ 2026-11-17 (abec97e) | M | C | One font, sharp text at every scale, one panel style, UEF and Cybran skins, colour-blind-safe team colours, layouts proven at four resolutions | V1 (shader files) |
 
 Pairs: E14 ∥ U2, then A1 ∥ V1, A3 ∥ I5, A2 ∥ A4. Never together: V1 and I5; anything with E14.
@@ -503,8 +504,8 @@ decision** (WORKFLOW "Owner decisions"); the questions stay here as the record o
 
 8. **When does a library model take the place of a unit's procedural model in a normal game?** Default: not planned; every unit keeps its
    procedural model. Recommended: decide after G5 and S3, when a model comes in without hand work and is light enough.
-9. **Should the library's textures reach the game?** It needs a reader for images and texture coordinates in track C and a place for them in track
-   R's tables. Default: no; the models keep plain material colours, as today.
+9. ~~Should the library's textures reach the game?~~ Answered 2026-12-29: yes, by modules T1-T5 of track C ([track-C-textures.md](roadmap2/track-C-textures.md), with its own
+   two questions).
 
 Whether track R may start is its own question (R-Q1, [track R](roadmap2/track-R-render-core.md) section 11): until it does, levels of detail and
 the props of big maps stay as they are.
@@ -548,3 +549,5 @@ the props of big maps stay as they are.
   A11a, A11b, A12, A13 marked ⛔, texts kept (section 3); the two AI targets of section 9 dropped. In exchange "un altro sistema di testing (non deve essere troppo
   complicato)": new module **A14 Roster check** (S), first in wave 18. 74 → 75 modules, 25 left to do. **Orchestrator and agents on Sonnet at medium effort** (section 4,
   item 7; WORKFLOW "Owner decisions").
+- 2026-12-25, owner session: the owner's laboratory of effects (shots, lasers, explosions) and its way into the game added outside the waves (row in section 5). No module moves.
+- 2026-12-29, the owner: textured models ("dobbiamo creare il porting dei modelli con le texture"). Track C gets T1-T5 (UV, bake, paint, drawing, checks); question 9 answered. No module of the waves moves.

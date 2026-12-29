@@ -1,0 +1,3 @@
+#!/bin/sh
+# A push to main needs a green full gate receipt (tools/test/receipt.py).
+exec python3 -I "$(git rev-parse --show-toplevel)/tools/test/receipt.py" hook pre-push

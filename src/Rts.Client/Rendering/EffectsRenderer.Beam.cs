@@ -75,7 +75,10 @@ public sealed partial class EffectsRenderer
             if (b.Age >= b.Life) { _wbeams.RemoveAt(i); continue; }
             _wbeams[i] = b;
             if (!b.Fancy) { DrawShotBeam(b.A, b.B, 1f - b.Age / b.Life, zs, fv); continue; }
-            DrawLayeredBeam(in b, BuildFxMath.BeamFade(b.Age, b.Life, b.Pulse), zs, t + i * 0.37f, fv, dt);
+            float fade = BuildFxMath.BeamFade(b.Age, b.Life, b.Pulse);
+            int lab = LabOf(b.Bp, b.Weapon).Beam; // the owner's laboratory (EffectsRenderer.Lab.cs)
+            if (lab >= 0) DrawLabBeam(lab, in b, fade, zs, t + i * 0.37f, fv, dt);
+            else DrawLayeredBeam(in b, fade, zs, t + i * 0.37f, fv, dt);
         }
     }
 

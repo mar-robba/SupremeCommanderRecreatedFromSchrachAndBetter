@@ -1,0 +1,19 @@
+# Tracciante della contraerea
+effetto	contraerea_colpo	1	proiettile
+taglie	1	1	1
+strato	scia	corpo
+voce	scia	forma	scia
+voce	scia	modo	allungato
+voce	scia	dove	punta
+voce	scia	misura	0.16	1.6
+voce	scia	colore	1	0.55	0.2	0.8
+voce	scia	esercito	0
+voce	scia	palpito	0	0
+strato	punta	corpo
+voce	punta	forma	bagliore
+voce	punta	modo	cartellone
+voce	punta	dove	punta
+voce	punta	misura	0.42	0
+voce	punta	colore	1	0.75	0.4	1
+voce	punta	esercito	0
+voce	punta	palpito	0	0

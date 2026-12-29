@@ -2,4 +2,7 @@
 # Architecture docs gate (docs/ARCHITECTURE.md "Keeping these docs true"): a merge that brings code must change the doc that
 # describes it or carry an `Arch: <area> - <reason>` line per area; an ordinary commit only gets a reminder. Enabled by
 # `python3 -I tools/arch/arch.py install` (git config core.hooksPath tools/git-hooks).
-exec python3 -I "$(git rev-parse --show-toplevel)/tools/arch/arch.py" hook commit-msg "$1"
+# A merge into main also needs a green gate receipt for its tree (tools/test/receipt.py).
+top="$(git rev-parse --show-toplevel)"
+python3 -I "$top/tools/test/receipt.py" hook commit-msg || exit 1
+exec python3 -I "$top/tools/arch/arch.py" hook commit-msg "$1"
