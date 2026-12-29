@@ -19,6 +19,19 @@ Things learned while building the project that are not about how a system works 
   `dotnet build ... --artifacts-path <worktree>/.claude/art`.
 - Without the wrapper, add `-nr:false` (`-nodeReuse:false`) to builds in a worktree that others use.
 
+## Turns on the shared machine: `.claude/tools/machine.sh` (untracked; every session uses the main checkout's copy)
+`machine.sh work <cmd>` for anything that uses the CPU for more than a few seconds, `machine.sh measure <cmd>` for any
+timing. `work` decides from the command's words (`light` / `heavy` in place of `work` decide it by hand):
+- **light** (build, screenshot, filtered test, model tool): 2 at once, with 2500 MB available (a light job with nothing
+  else running starts anyway), beside one heavy job;
+- **heavy** (unfiltered `dotnet test`, `check.py`, bench, `--levels`, bakes, any script, anything unknown): one at a time;
+- **measure**: alone, then waits for load < 2 (exit 3 = never quiet) and prints the state. A waiting measure holds back
+  new heavy jobs at once and new light ones once the running heavy job ends.
+
+Jobs that use `dotnet` in one checkout run one after the other, also a light beside a heavy (obj/ and bin/ are shared);
+no flock of your own is needed. Nested calls run inside the parent's turn; a `measure` nested in a job gives up after
+10 min (exit 3) if other light jobs never end. Slots and the memory threshold are variables at the top of the script.
+
 ## Tests
 
 - `dotnet test tests/Rts.Sim.Tests` and `dotnet test tests/Rts.Client.Tests` must stay green. The tests that
