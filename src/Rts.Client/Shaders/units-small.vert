@@ -14,7 +14,9 @@ void main() {
     UnitVertex corner = vertices.vertices[gl_VertexIndex];
     UnitCorner at = Stand(pose, models, bones, entry, time, corner);
     uint model = ModelOf(pose), farther = models.rows[model].levels[1].firstVertex;
-    uint skin = models.rows[model].levelCount > 1 && gl_VertexIndex >= farther ? 0 : skins.vertices[gl_VertexIndex].skin; // the far levels have none: not even read
+    // The far levels have none: not even read. Those of a CAD model may be textured (clean: no other model is).
+    uint skin = models.rows[model].levelCount > 1 && gl_VertexIndex >= farther && models.rows[model].clean == 0 ? 0 : skins.vertices[gl_VertexIndex].skin;
+    bool textured = models.rows[model].clean != 0 && skins.vertices[gl_VertexIndex].place == TexturedPlace;
     vec3 inModel = vec3(corner.x, corner.y, corner.z);
     vec4 color = unpackUnorm4x8(corner.color);
     gl_Position = ToScreen(view, at.place);
@@ -25,6 +27,14 @@ void main() {
     colorAndOpen = vec4(Tinted(mix(OwnColor(color, ArmyOf(pose)), Soot, burnt * 0.88), pose.tint), OpenOf(skin));
     pattern = 0;
     onFace = vec3(0, 0, HeightOf(models, model, corner));
+    if (textured) { // (TX1) the pixel reads the material: what is handed over only multiplies it, and the roughness is what soot adds
+        pattern = TexturedBit | (OfArmy(color.a * 255) ? TeamBit : 0) | skin >> 16;
+        onFace.xy = uintBitsToFloat(uvec2(skins.vertices[gl_VertexIndex].edges01, skins.vertices[gl_VertexIndex].edges23));
+        vec3 own = OfArmy(color.a * 255) ? armies.colors[min(ArmyOf(pose), 31)].rgb : vec3(1);
+        colorAndOpen = vec4(Tinted(mix(own, Soot, burnt * 0.88), pose.tint), 1);
+        placeAndRough.w = burnt * 0.7;
+        return;
+    }
     if (Skinned(skin)) {
         SkinLayer layer = materials.layers[(skin & 0xffu) - 1];
         float repeats = unpackHalf2x16(skin).y;

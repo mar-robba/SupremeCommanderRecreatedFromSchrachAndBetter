@@ -105,7 +105,17 @@ void Shade() {
     uint skin = skinArmyTint.x;
     float tag = color.a * 255;
     Face c = Face(OwnColor(color, skinArmyTint.y), 1, 0, OfLamp(tag) ? 1 : 0, vec2(0));
-    vec3 n = normalize(normal);
+    vec3 n = normalize(normal), lamp = color.rgb;
+    vec2 made = surface.xy;
+    float open = onFace.z;
+    uint textured = CadMaterialOf(skin);
+    if (textured != 0) { // the same at all corners of a triangle
+        CadTexel t = CadRead(cadMaterials.rows[textured], onFace.xy, place, n);
+        c.color = OfArmy(tag) ? armies.colors[min(skinArmyTint.y, 31)].rgb * (t.light * 1.08) : t.color;
+        CadGlow(c, lamp, t.emissive);
+        made = vec2(t.rough, t.metal);
+        open = t.open;
+    }
     // The same for the four pixels that are shaded together: what follows takes steps between them. UnitSelection.SmallPixel counts on the 0.1.
     float fine = 1 - smoothstep(0.05, 0.1, max(length(dFdxCoarse(place)), length(dFdyCoarse(place))));
     if (Skinned(skin)) {
@@ -123,5 +133,5 @@ void Shade() {
         c.color = Tinted(c.color, skinArmyTint.z);
         c.glow *= Untinted(skinArmyTint.z);
     }
-    result = Lit(c, n, normalize(normal), surface.xy, onFace.z, color.rgb);
+    result = Lit(c, n, normalize(normal), made, open, lamp);
 }

@@ -36,6 +36,10 @@ public sealed class ModelMesh
 
     ModelMesh() { }
 
+    /// <summary>(TX1) The glTF materials of a textured CAD model; a corner of <see cref="Skins"/> names one by its place here + 1,
+    /// which <see cref="MeshPool"/> turns into the number of its row.</summary>
+    public readonly List<Cad.CadSurface> Surfaces = [];
+
     public static ModelMesh Of(UnitBlueprint blueprint)
     {
         var size = blueprint.Visual.Size;
@@ -92,7 +96,19 @@ public sealed class ModelMesh
                 MeshData part = chunk.Builder.Build();
                 var bones = new ushort[part.Positions.Length];
                 Array.Fill(bones, (ushort)(UnitVertex.FirstMoving + cad.BoneOfNode[chunk.Node]));
+                int first = mesh._skins.Count;
                 mesh.Add(part, -1, levelStart, bones);
+                for (int i = 0; chunk.Surfaces != null && i < chunk.Surfaces.Length; i++)
+                {
+                    if (chunk.Surfaces[i] is not { } surface) continue;
+                    int at = mesh.Surfaces.IndexOf(surface);
+                    if (at < 0)
+                    {
+                        at = mesh.Surfaces.Count;
+                        mesh.Surfaces.Add(surface);
+                    }
+                    mesh._skins[first + i] = SkinVertex.Textured(at + 1, chunk.Uvs![i]);
+                }
             }
         }
         Chunks(cad.Kept, 0);

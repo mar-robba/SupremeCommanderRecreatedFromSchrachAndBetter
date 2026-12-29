@@ -34,6 +34,11 @@ public sealed class CadSurface
     /// roughness, blue = metal (255 without that image), made of the finish and occlusion images, or null without both.</summary>
     public CadImage? Base, Normal, Orm, Glow;
 
+    /// <summary>A linear colour of glTF as the game's colours are: gamma encoded (the picture has no conversion at its end).</summary>
+    public static Vector4 Shown(Vector4 linear) => new(Encode(linear.X), Encode(linear.Y), Encode(linear.Z), linear.W);
+
+    public static float Encode(float l) => l <= 0.0031308f ? MathF.Max(l, 0) * 12.92f : 1.055f * MathF.Pow(l, 1 / 2.4f) - 0.055f;
+
     public bool Textured => BaseSource != null || NormalSource != null || FinishSource != null || OcclusionSource != null || GlowSource != null;
 
     /// <summary>Decodes the images of every material of <paramref name="glb"/> (an image shared by two is decoded once); a
