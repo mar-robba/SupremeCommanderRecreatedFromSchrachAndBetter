@@ -83,6 +83,7 @@ public sealed class CadAsset
     /// a pad stands on its belt's parent, as in the model itself.</summary>
     public CadAsset WithPieces(GlbModel glb)
     {
+        CadSurface.Decode(glb); // a level of detail brings its own images
         var node = new int[glb.Pieces.Length];
         var team = new bool[glb.Pieces.Length];
         foreach (var p in glb.Pieces)
@@ -157,6 +158,7 @@ public sealed class CadAsset
         if (sheet.Belts.Length > 0) Console.WriteLine($"cad: '{name}' has {sheet.Belts.Length} tracks ({sheet.Belts.Sum(b => b.Pads.Length)} pads): they stand still until module G4");
         if (manifest.Name != name) throw new CadFormatException(manifest.File, "name", $"'{manifest.Name}', the folder is '{name}'");
         manifest.Check(glb, sheet);
+        CadSurface.Decode(glb);
         var a = new CadAsset { Name = name, Folder = dir, Glb = glb, Sheet = sheet, Manifest = manifest };
         a.BuildTree();
         a.LoadMs = sw.Elapsed.TotalMilliseconds;

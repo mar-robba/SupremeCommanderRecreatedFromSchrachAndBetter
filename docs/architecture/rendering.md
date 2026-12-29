@@ -373,6 +373,11 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   order and `Path` = the object's name. Its materials need no palette entry. The sheet's line `oggetto<TAB>NAME<TAB>JOINT`
   binds an object and those below it (an object's own `oggetto` wins over its parent's; with a `pezzo` line for it = refused).
   Only the glb is obligatory: no sheet = a still model, no `model.json` = the default manifest.
+- (TX1) Images (`CadSurface`, one per glTF material, both forms): base colour, normal, metallic-roughness, occlusion and
+  emissive, **PNG inside the glb** (this build of raylib decodes no JPEG: refused), square, side ≤ 2048, `TEXCOORD_0`
+  where a material has images; no texture transform, no second UV set. `CadAsset.Load` (and each level of detail, from its
+  own glb) decodes them with `MediaPicture.Decode` and makes the smaller sizes on the CPU (colour and own light averaged in
+  linear light; occlusion, roughness and metal merged into one image). Nothing draws them yet (TX1 step 3).
 - (G1) Any library folder loads: without `model.json` the manifest is `CadManifest.Default` (a palette by material name, unknown
   materials = `hull`, no drivers, no team pieces; a material that is not a library slot takes its shade from its name
   family, `CadManifest.FamilyPalette`: `corazza_uef` is armour, `carica_emp` energy). `CadAsset.ExtraRoot` is a second folder of models, after `data/models/cad/`: null in

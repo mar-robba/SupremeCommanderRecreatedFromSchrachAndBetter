@@ -9,6 +9,14 @@ public static unsafe class MediaPicture
     /// <summary>Copies a raylib image, any format. The image stays the caller's.</summary>
     public static Picture FromImage(Image image) => Taken(Raylib.ImageCopy(image));
 
+    /// <summary>A file's bytes (<paramref name="fileType"/> ".png", ".jpg") as a picture; null = the decoder refuses them.
+    /// No window needed.</summary>
+    public static Picture? Decode(byte[] bytes, string fileType)
+    {
+        Image image = Raylib.LoadImageFromMemory(fileType, bytes);
+        return image.Data == null ? null : Taken(image);
+    }
+
     /// <summary>What a texture holds; that of a render target comes upside down.</summary>
     public static Picture FromTexture(Texture2D texture) => Taken(Raylib.LoadImageFromTexture(texture));
 

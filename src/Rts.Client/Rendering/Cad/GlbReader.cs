@@ -40,6 +40,8 @@ public sealed class GlbPiece
     public Matrix4x4 Local = Matrix4x4.Identity;
     public Vector3[] Positions = [];
     public Vector3[] Normals = [];
+    /// <summary>TEXCOORD_0 by vertex (glTF's: origin top left, any tiling); empty when no material of the piece has images.</summary>
+    public Vector2[] Uvs = [];
     /// <summary>Triangles (3 per triangle), into <see cref="Positions"/>, in the file's winding.</summary>
     public int[] Indices = [];
     /// <summary>First vertex of each face, plus the vertex count at the end (length = faces + 1).</summary>
@@ -78,6 +80,8 @@ public sealed class GlbModel
     public HashSet<string> ObjectNames = new(StringComparer.Ordinal);
     /// <summary>The glTF material names, by material index.</summary>
     public string[] Materials = [];
+    /// <summary>The materials with their numbers and images, by material index; empty in the box reading.</summary>
+    public CadSurface[] Surfaces = [];
     public GlbPiece[] Pieces = [];
     public int Vertices;
     public int Triangles;
@@ -194,6 +198,10 @@ public static class GlbReader
         private readonly JsonElement _root;
         private JsonElement[] _nodes = [], _meshes = [], _accessors = [], _views = [], _materials = [];
         private string[] _materialNames = [];
+        private CadSurface[] _surfaces = [];
+        private JsonElement[] _textures = [], _images = [];
+        private readonly Dictionary<int, GlbImage> _imageCache = new();
+        private const int MaxImageSide = 2048;
         /// <summary>glTF Y-up → CAD Z-up (Blender's axes): (x, y, z) → (x, −z, y), exact.</summary>
         private static readonly Matrix4x4 ZUp = new(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1);
         private readonly Dictionary<int, MeshData> _meshCache = new();
@@ -232,6 +240,13 @@ public static class GlbReader
 
             _materials = Array(_root, "materials");
             _materialNames = _materials.Select((m, i) => NameOf(m) is { Length: > 0 } nm ? nm : $"material_{i}").ToArray();
+
+            if (BoxesFrom == null)
+            {
+                _textures = Array(_root, "textures");
+                _images = Array(_root, "images");
+                _surfaces = _materials.Select((m, i) => Surface(m, _materialNames[i])).ToArray();
+            }
 
             var roots = Roots();
             bool general = !IsExporterForm(roots, generator);
@@ -291,7 +306,7 @@ public static class GlbReader
             var m = new GlbModel
             {
                 File = _file, Generator = generator, Root = rootM, General = general, Pieces = byIndex.Select(p => p!).ToArray(),
-                Materials = _materialNames, Bytes = _data.LongLength,
+                Materials = _materialNames, Surfaces = _surfaces, Bytes = _data.LongLength,
             };
             m.ObjectNames.UnionWith(names.Keys);
             foreach (var p in m.Pieces)
@@ -369,7 +384,7 @@ public static class GlbReader
             {
                 Index = index, Material = material, Path = path, NodeName = name, Node = n, Local = local,
                 Positions = md.Pos, Normals = md.Nrm, Indices = md.Idx, FaceVertexStart = md.FaceV, FaceIndexStart = md.FaceI,
-                FaceMaterial = md.FaceMat,
+                FaceMaterial = md.FaceMat, Uvs = md.Uv,
             };
         }
 
@@ -404,6 +419,7 @@ public static class GlbReader
             if (world.GetDeterminant() < 0)
                 for (int k = 0; k < p.Indices.Length; k += 3) (p.Indices[k + 1], p.Indices[k + 2]) = (p.Indices[k + 2], p.Indices[k + 1]);
             (p.FaceVertexStart, p.FaceIndexStart, p.FaceMaterial) = (md.FaceV, md.FaceI, md.FaceMat);
+            p.Uvs = md.Uv;
             p.Material = md.FaceMat.Length > 0 && md.FaceMat[0] >= 0 ? _materialNames[md.FaceMat[0]] : "";
             return p;
         }
@@ -422,6 +438,7 @@ public static class GlbReader
         {
             public Vector3[] Pos = [], Nrm = [];
             public int[] Idx = [], FaceV = [0], FaceI = [0], FaceMat = [];
+            public Vector2[] Uv = [];
         }
 
         /// <summary>(G1b) Points of a mesh whose box, once turned by <paramref name="local"/>, is the box of the whole mesh: per
@@ -491,6 +508,7 @@ public static class GlbReader
             var pos = new Acc[prims.Length];
             var nrm = new Acc[prims.Length];
             var idx = new Acc?[prims.Length];
+            var uv = new Acc?[prims.Length];
             int verts = 0, indices = 0;
             for (int i = 0; i < prims.Length; i++)
             {
@@ -504,6 +522,14 @@ public static class GlbReader
                 pos[i] = Accessor(IndexOf(pa, _accessors.Length, w + " POSITION"), "VEC3", [Float], w + " POSITION");
                 nrm[i] = Accessor(IndexOf(na, _accessors.Length, w + " NORMAL"), "VEC3", [Float], w + " NORMAL");
                 if (nrm[i].Count != pos[i].Count) throw Fail(_file, w, $"{nrm[i].Count} normals for {pos[i].Count} positions");
+                int material = MaterialOf(p, w);
+                if (material >= 0 && _surfaces[material].Textured)
+                {
+                    string named = $"material '{_materialNames[material]}' has images";
+                    if (!attrs.TryGetProperty("TEXCOORD_0", out var ta)) throw Fail(_file, w, named + " and the primitive has no TEXCOORD_0");
+                    uv[i] = Accessor(IndexOf(ta, _accessors.Length, w + " TEXCOORD_0"), "VEC2", [Float], w + " TEXCOORD_0");
+                    if (uv[i]!.Value.Count != pos[i].Count) throw Fail(_file, w, $"{uv[i]!.Value.Count} texture coordinates for {pos[i].Count} positions");
+                }
                 if (p.TryGetProperty("indices", out var ia))
                     idx[i] = Accessor(IndexOf(ia, _accessors.Length, w + " indices"), "SCALAR", [UByte, UShort, UInt], w + " indices");
                 int ic = idx[i]?.Count ?? pos[i].Count;
@@ -517,6 +543,7 @@ public static class GlbReader
                 FaceV = new int[prims.Length + 1], FaceI = new int[prims.Length + 1],
                 FaceMat = prims.Select((p, i) => MaterialOf(p, $"{where} primitive {i}")).ToArray(),
             };
+            if (uv.Any(a => a != null)) md.Uv = new Vector2[verts];
             int v0 = 0, i0 = 0;
             for (int i = 0; i < prims.Length; i++)
             {
@@ -526,6 +553,7 @@ public static class GlbReader
                 ReadVec3(pos[i], md.Pos, v0, w + " POSITION");
                 ReadVec3(nrm[i], md.Nrm, v0, w + " NORMAL");
                 int n = pos[i].Count;
+                if (uv[i] is { } t) ReadVec2(t, md.Uv, v0, w + " TEXCOORD_0");
                 if (idx[i] is { } ix)
                 {
                     var d = _data.AsSpan();
@@ -575,7 +603,7 @@ public static class GlbReader
             long vOff = v.TryGetProperty("byteOffset", out var vo) ? (long)Num(vo, where) : 0;
             long vLen = Int(v, "byteLength", $"bufferViews[{vi}]");
             long aOff = a.TryGetProperty("byteOffset", out var ao) ? (long)Num(ao, where) : 0;
-            int comps = type == "VEC3" ? 3 : 1;
+            int comps = type == "VEC3" ? 3 : type == "VEC2" ? 2 : 1;
             int compSize = ct switch { UByte => 1, UShort => 2, _ => 4 };
             int elem = comps * compSize;
             long stride = v.TryGetProperty("byteStride", out var bs) ? (long)Num(bs, where) : elem;
@@ -598,6 +626,82 @@ public static class GlbReader
                 if (!float.IsFinite(v.X) || !float.IsFinite(v.Y) || !float.IsFinite(v.Z)) throw Fail(_file, where, $"element {k} is not a finite number");
                 dst[at + k] = v;
             }
+        }
+
+        private void ReadVec2(Acc a, Vector2[] dst, int at, string where)
+        {
+            var d = _data.AsSpan();
+            for (int k = 0; k < a.Count; k++)
+            {
+                int o = a.Offset + k * a.Stride;
+                var v = new Vector2(BinaryPrimitives.ReadSingleLittleEndian(d.Slice(o, 4)), BinaryPrimitives.ReadSingleLittleEndian(d.Slice(o + 4, 4)));
+                if (!float.IsFinite(v.X) || !float.IsFinite(v.Y)) throw Fail(_file, where, $"element {k} is not a finite number");
+                dst[at + k] = v;
+            }
+        }
+
+        private CadSurface Surface(JsonElement m, string name)
+        {
+            string where = $"material '{name}'";
+            var s = new CadSurface { Name = name };
+            float One(JsonElement o, string key, float otherwise) => o.TryGetProperty(key, out var e) ? (float)Num(e, $"{where} {key}") : otherwise;
+            if (m.TryGetProperty("pbrMetallicRoughness", out var pbr))
+            {
+                if (pbr.TryGetProperty("baseColorFactor", out var bc))
+                {
+                    var f = Floats(bc, 4, where + " baseColorFactor");
+                    s.BaseColour = new Vector4(f[0], f[1], f[2], f[3]);
+                }
+                (s.Metallic, s.Roughness) = (One(pbr, "metallicFactor", 1), One(pbr, "roughnessFactor", 1));
+                s.BaseSource = ImageOf(pbr, "baseColorTexture", where);
+                s.FinishSource = ImageOf(pbr, "metallicRoughnessTexture", where);
+            }
+            s.NormalSource = ImageOf(m, "normalTexture", where);
+            if (s.NormalSource != null) s.NormalScale = One(m.GetProperty("normalTexture"), "scale", 1);
+            s.OcclusionSource = ImageOf(m, "occlusionTexture", where);
+            if (s.OcclusionSource != null) s.OcclusionStrength = One(m.GetProperty("occlusionTexture"), "strength", 1);
+            s.GlowSource = ImageOf(m, "emissiveTexture", where);
+            if (m.TryGetProperty("emissiveFactor", out var ef))
+            {
+                var f = Floats(ef, 3, where + " emissiveFactor");
+                s.Emissive = new Vector3(f[0], f[1], f[2]);
+                if (m.TryGetProperty("extensions", out var ext) && ext.TryGetProperty("KHR_materials_emissive_strength", out var es))
+                    s.Emissive *= One(es, "emissiveStrength", 1);
+            }
+            return s;
+        }
+
+        private GlbImage? ImageOf(JsonElement owner, string key, string where)
+        {
+            if (!owner.TryGetProperty(key, out var info)) return null;
+            where = $"{where} {key}";
+            if (info.TryGetProperty("texCoord", out var tc) && Num(tc, where) != 0) throw Fail(_file, where, "only TEXCOORD_0 is read");
+            if (info.TryGetProperty("extensions", out var ext) && ext.TryGetProperty("KHR_texture_transform", out _))
+                throw Fail(_file, where, "a texture transform is not read: apply it to the UVs before exporting");
+            int t = (int)Int(info, "index", where);
+            if (t < 0 || t >= _textures.Length) throw Fail(_file, where, $"texture {t} is not in the file");
+            if (!_textures[t].TryGetProperty("source", out var src)) throw Fail(_file, where, $"texture {t} has no PNG source");
+            int n = IndexOf(src, _images.Length, where + " source");
+            if (_imageCache.TryGetValue(n, out var hit)) return hit;
+
+            var image = _images[n];
+            string name = NameOf(image) is { Length: > 0 } nm ? nm : $"image_{n}";
+            where = $"image '{name}' ({where})";
+            if (!image.TryGetProperty("bufferView", out var bvi)) throw Fail(_file, where, "the image is not inside the glb (no bufferView)");
+            var view = _views[IndexOf(bvi, _views.Length, where + " bufferView")];
+            long off = view.TryGetProperty("byteOffset", out var vo) ? (long)Num(vo, where) : 0, len = Int(view, "byteLength", where);
+            if (off < 0 || len < 0 || off + len > _binLen) throw Fail(_file, where, "it lies outside the BIN chunk");
+            var bytes = _data.AsSpan((int)(_binStart + off), (int)len).ToArray();
+            // the image decoder in this build of raylib has no JPEG (CadFreeModelTests checks it)
+            if (bytes.Length > 2 && bytes[0] == 0xFF && bytes[1] == 0xD8)
+                throw Fail(_file, where, "a JPEG: this build of the game reads PNG only, save the image as PNG and export again");
+            if (bytes.Length <= 24 || !bytes.AsSpan(0, 8).SequenceEqual<byte>([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]))
+                throw Fail(_file, where, "not a PNG (broken, or another format)");
+            long w = BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(16)), h = BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(20));
+            if (w <= 0 || h <= 0) throw Fail(_file, where, "broken: its size cannot be read");
+            if (w != h) throw Fail(_file, where, $"{w}×{h} is not square");
+            if (w > MaxImageSide) throw Fail(_file, where, $"{w}×{h} is larger than {MaxImageSide}");
+            return _imageCache[n] = new GlbImage(name, bytes, (int)w);
         }
 
         private Matrix4x4 NodeMatrix(JsonElement node, string where)

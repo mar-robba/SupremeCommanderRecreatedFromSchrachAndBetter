@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.IO.Compression;
 using System.Numerics;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -99,6 +100,71 @@ public sealed class CadFreeModelTests : IDisposable
         Assert.Equal(full.ObjectNames.Order(), boxes.ObjectNames.Order());
     }
 
+    private static TestGlb Painted(byte[] colour, bool uv = true, byte[]? finish = null, string mime = "image/png")
+    {
+        var g = new TestGlb();
+        int m = g.Painted("Vernice", g.Image(colour, mime), finish == null ? null : g.Image(finish));
+        g.Node("Scafo", mesh: g.Mesh(m, uv));
+        return g;
+    }
+
+    [Fact]
+    public void ImagesComeIntoTheModelWithTheirSmallerSizes()
+    {
+        var a = Load(Painted(TestImages.Png(4, 4), finish: TestImages.Png(4, 4, 100, 100)), sheet: null);
+        var piece = a.Glb.Pieces[0];
+        Assert.Equal(new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1) }, piece.Uvs);
+        Assert.Equal(0, piece.FaceMaterial[0]);
+        var s = a.Glb.Surfaces[0];
+        Assert.Equal((4, true, 3), (s.Base!.Size, s.Base.Srgb, s.Base.Mips.Length));
+        Assert.Equal(new byte[] { 0, 0, 0, 255, 255, 255, 255, 255 }, s.Base.Mips[0].Take(8));
+        // half black, half white in linear light = 188, not 128
+        Assert.Equal(new byte[] { 188, 188, 188, 255 }, s.Base.Mips[2]);
+        Assert.False(s.Orm!.Srgb);
+        Assert.Equal(new byte[] { 255, 100, 100, 255 }, s.Orm.Mips[2]);
+        Assert.Null(s.Normal);
+        Assert.Null(s.Glow);
+    }
+
+    /// <summary>The raylib of this build decodes no JPEG, so the reader refuses one by name. If the first assert fails,
+    /// JPEG works now: take the refusal out.</summary>
+    [Fact]
+    public void JpegIsRefusedBecauseThisBuildCannotDecodeIt()
+    {
+        var jpeg = Convert.FromBase64String(TestImages.Jpeg8x8);
+        Assert.Null(MediaPicture.Decode(jpeg, ".jpg"));
+        var e = Assert.Throws<CadFormatException>(() => Load(Painted(jpeg, mime: "image/jpeg"), sheet: null));
+        Assert.Contains("this build of the game reads PNG only", e.Message);
+    }
+
+    public static TheoryData<string, string> ImageRefusals => new()
+    {
+        { "large", "larger than 2048" },
+        { "notsquare", "4×2 is not square" },
+        { "nouv", "no TEXCOORD_0" },
+        { "broken", "is broken" },
+        { "other", "not a PNG" },
+    };
+
+    [Theory]
+    [MemberData(nameof(ImageRefusals))]
+    public void ImageRefused(string kind, string message)
+    {
+        var png = TestImages.Png(4, 4);
+        var g = kind switch
+        {
+            "large" => Painted(TestImages.Png(2049, 2049)),
+            "notsquare" => Painted(TestImages.Png(4, 2)),
+            "nouv" => Painted(png, uv: false),
+            "broken" => Painted(png.Take(40).ToArray()),
+            _ => Painted(new byte[64]),
+        };
+        var e = Assert.Throws<CadFormatException>(() => Load(g, sheet: null));
+        Assert.StartsWith("prova.glb: ", e.Message);
+        Assert.Contains(kind == "nouv" ? "Vernice" : "image_0", e.Message);
+        Assert.Contains(message, e.Message);
+    }
+
     public static TheoryData<string, string, string> Refusals => new()
     {
         { "duplicate", "Canna", "names must be unique" },
@@ -129,6 +195,52 @@ public sealed class CadFreeModelTests : IDisposable
         Assert.Contains(where, e.Message);
         Assert.Contains(message, e.Message);
     }
+}
+
+/// <summary>A PNG made for the tests, and a JPEG.</summary>
+internal static class TestImages
+{
+    /// <summary>An RGBA PNG of <paramref name="w"/>×<paramref name="h"/> whose columns alternate between the two colours.</summary>
+    public static byte[] Png(int w, int h, byte a = 0, byte b = 255)
+    {
+        var raw = new MemoryStream();
+        for (int y = 0; y < h; y++)
+        {
+            raw.WriteByte(0);
+            for (int x = 0; x < w; x++) { byte c = x % 2 == 0 ? a : b; raw.Write([c, c, c, 255]); }
+        }
+        var z = new MemoryStream();
+        using (var deflate = new ZLibStream(z, CompressionLevel.Fastest, leaveOpen: true)) deflate.Write(raw.ToArray());
+        var png = new MemoryStream();
+        png.Write([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+        var head = new byte[13];
+        BinaryPrimitives.WriteInt32BigEndian(head, w);
+        BinaryPrimitives.WriteInt32BigEndian(head.AsSpan(4), h);
+        (head[8], head[9]) = (8, 6);
+        Chunk(png, "IHDR", head);
+        Chunk(png, "IDAT", z.ToArray());
+        Chunk(png, "IEND", []);
+        return png.ToArray();
+    }
+
+    private static void Chunk(Stream to, string type, byte[] data)
+    {
+        var named = Encoding.ASCII.GetBytes(type).Concat(data).ToArray();
+        uint crc = 0xFFFFFFFF;
+        foreach (byte x in named)
+        {
+            crc ^= x;
+            for (int k = 0; k < 8; k++) crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320 : crc >> 1;
+        }
+        var four = new byte[4];
+        BinaryPrimitives.WriteInt32BigEndian(four, data.Length);
+        to.Write(four);
+        to.Write(named);
+        BinaryPrimitives.WriteUInt32BigEndian(four, ~crc);
+        to.Write(four);
+    }
+
+    public const string Jpeg8x8 = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD7AooooA//2Q==";
 }
 
 /// <summary>A small glb writer for hand-made models: nodes with TRS, one triangle (0, +X, +Y) per primitive.</summary>
@@ -167,6 +279,14 @@ internal sealed class TestGlb
     }
 
     public int Material(string name) => Add("materials", new JsonObject { ["name"] = name });
+
+    /// <summary>A material with its colour image (and, when given, a finish image).</summary>
+    public int Painted(string name, int colour, int? finish = null)
+    {
+        var pbr = new JsonObject { ["baseColorTexture"] = new JsonObject { ["index"] = colour } };
+        if (finish is { } f) pbr["metallicRoughnessTexture"] = new JsonObject { ["index"] = f };
+        return Add("materials", new JsonObject { ["name"] = name, ["pbrMetallicRoughness"] = pbr });
+    }
 
     /// <summary>A PNG or JPEG inside the BIN chunk, with the texture that names it: the texture's index.</summary>
     public int Image(byte[] bytes, string mime = "image/png")
