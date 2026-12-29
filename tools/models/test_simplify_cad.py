@@ -8,6 +8,7 @@ import io
 import json
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -599,6 +600,80 @@ class Levels(unittest.TestCase):
         self.assertIn("prova.livelli.txt", names)
         for f in names:
             self.assertEqual((self.out / f).read_bytes(), (self.dir / "due/prova" / f).read_bytes(), f)
+
+
+class Jobs(unittest.TestCase):
+    """--jobs: the scheduler on stand-in processes, then the tool itself in parallel and serial."""
+
+    def setUp(self):
+        room = tempfile.TemporaryDirectory()
+        self.addCleanup(room.cleanup)
+        self.room = Path(room.name)
+
+    def run_many(self, scripts, needs, jobs=4, available=64.0):
+        folders = [self.room / n for n in scripts]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            failed = simplify_cad.run_many(folders, jobs, {f: needs[f.name] for f in folders},
+                                           lambda f: [sys.executable, "-I", "-c", scripts[f.name], str(self.room)], lambda: available, 0.01)
+        return failed, out.getvalue()
+
+    # each stand-in notes when it starts and ends
+    MARK = "import sys,time;from pathlib import Path\ndef mark(x): open(Path(sys.argv[1]) / 'marks', 'a').write(x + '\\n')\n"
+
+    def stand_in(self, name, rest=""):
+        return self.MARK + f"mark('start {name}'); print('{name} one', flush=True); time.sleep(0.3); print('{name} two'); mark('end {name}')\n{rest}"
+
+    def marks(self):
+        return (self.room / "marks").read_text().split("\n")[:-1]
+
+    def test_models_run_together_and_their_output_is_whole(self):
+        failed, out = self.run_many({n: self.stand_in(n) for n in "ab"}, {"a": 1, "b": 1})
+        self.assertEqual(0, failed)
+        self.assertEqual(["start", "start"], [m.split()[0] for m in self.marks()[:2]])
+        for n in "ab":
+            self.assertIn(f"== {n}\n{n} one\n{n} two\n", out)
+
+    def test_what_does_not_fit_waits_and_the_largest_goes_first(self):
+        self.run_many({n: self.stand_in(n) for n in ("small", "big")}, {"small": 3, "big": 5}, available=6.0)
+        self.assertEqual(["start big", "end big", "start small", "end small"], self.marks())
+
+    def test_one_failure_does_not_stop_the_others(self):
+        failed, out = self.run_many({"bad": "raise SystemExit('broken')", "good": self.stand_in("good")}, {"bad": 2, "good": 1})
+        self.assertEqual(1, failed)
+        self.assertIn("broken", out)
+        self.assertIn("good two", out)
+
+    def test_a_killed_one_is_run_again_alone(self):
+        once = ("import os,signal\nflag = Path(sys.argv[1]) / 'flag'\n"
+                "if not flag.exists():\n    flag.touch(); os.kill(os.getpid(), signal.SIGKILL)\nmark('second')\n")
+        failed, out = self.run_many({"victim": self.MARK + once, "other": self.stand_in("other")}, {"victim": 2, "other": 1})
+        self.assertEqual(0, failed)
+        self.assertIn("run again alone", out)
+        self.assertEqual("second", self.marks()[-1])
+        self.assertIn("end other", self.marks()[:-1])
+
+    def test_a_second_kill_is_a_failure(self):
+        failed, _ = self.run_many({"victim": "import os,signal; os.kill(os.getpid(), signal.SIGKILL)"}, {"victim": 1})
+        self.assertEqual(1, failed)
+
+    def test_parallel_writes_the_bytes_of_serial(self):
+        sources = []
+        for name in ("uno", "due", "tre"):
+            src = self.room / name
+            src.mkdir()
+            solids = [("scafo", box((0, 0, 0), (4, 2, 1))), ("torre", box((1, .5, 1), (2, 1.5, 1.5)))]
+            cad_files.write_glb(src / f"{name}.glb", name, [("corazza", p, v[f].reshape(-1, 3), np.zeros((3 * len(f), 3)), np.arange(3 * len(f)).reshape(-1, 3), None) for p, (v, f) in solids])
+            (src / f"{name}.cinematica.txt").write_text("\n".join(["# banco", JOINT.format("torre", "-"), "pezzo\t1\ttorre", ""]), encoding="utf-8")
+            sources.append(src)
+        results = []
+        for jobs in ("1", "3"):
+            dest = self.room / f"out{jobs}"
+            r = subprocess.run([sys.executable, "-I", str(HERE / "simplify_cad.py"), *map(str, sources), "--dest", str(dest), "--jobs", jobs], capture_output=True, text=True)
+            self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+            results.append({str(f.relative_to(dest)): re.sub(rb"\n  time [^\n]*", b"", f.read_bytes()) for f in sorted(dest.rglob("*")) if f.is_file()})
+        self.assertEqual(results[0], results[1])
+        self.assertEqual(9, len(results[0]))
 
 
 if __name__ == "__main__":
