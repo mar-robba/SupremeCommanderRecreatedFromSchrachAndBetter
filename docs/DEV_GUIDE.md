@@ -43,10 +43,8 @@ Things learned while building the project that are not about how a system works 
   seeds 1-8 in `AiSeedMatrixTests` (`[SoakFact]`, `Category=soak`: skipped unless `RTS_SOAK=1`, run by the mega line
   `ai seeds`; the measured counts and thresholds are in each test); the single-seed test stays in the suite as a smoke
   test. A change that moves a count re-measures it there.
-- **Known inconsistency, to repair when this test is next worked on** (owner, 2026-12-28: only note it):
-  `MediaSoundDeviceTests.TheDeviceGetsRaylibsSamples` passes alone and failed twice in the full `merge` gate on a
-  loaded machine, on a branch that touches no sound (line 354, the stream that is fed by the test's own thread:
-  20,000 samples differ). Likely cause, not verified: the feeding thread falls behind under load.
+- **A test that feeds a sound device itself** must not count a run in which its thread was late (the device plays silence:
+  `MediaSoundDeviceTests`, the fed stream, repeats such a run; it failed under load until 2026-12-29).
 
 ### Test tiers: `tools/test/check.py` (A4; three tiers since 2026-12-28)
 `python3 -I tools/test/check.py <merge|medium|mega> [--base main] [--all] [--jobs N] [--only LINE[,LINE]] [--record]
