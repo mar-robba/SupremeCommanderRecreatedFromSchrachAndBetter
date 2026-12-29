@@ -75,6 +75,8 @@ blueprint in `data/blueprints`, no factory, no balance, no AI, no skirmish.
 wheels, spinning barrels, torso: "it is looks") and **S4** (automatic checks of the light copy,
 [track-C-simplify.md](track-C-simplify.md) section 5).
 
+**Exit test, round 1** (2026-12-29, the 17 models of the library through every tool): [track-C-exit.md](track-C-exit.md).
+
 ## 0b. Simplification (asked by the owner on 2026-12-22): modules S1-S4 and L1
 Turn the artistic model into a light one that keeps everything useful: one outer shell per joint instead of crossing solids, and
 classic game bones translated from the CAD joints. Plan, measurements and what goes in which repository:
