@@ -193,9 +193,17 @@ public static partial class CadCheck
     public static CadCheckResult Feet(CadAsset a, CadPose pose, float length)
     {
         var rig = pose.Locomotion;
+        // a limb that looks like a leg and that no leg walks is a miss, not a model without legs: it would slide in the game
+        var missed = new List<(float, string)>();
+        foreach (var limb in CadRecognize.LegLikeLimbs(a.Glb, a.Sheet))
+            if (rig == null || !limb.Any(j => a.NodeIndex(j) is var n and > 0 && rig.LegOfNode[n] >= 0))
+                missed.Add((2, $"limb from {limb[0]} ({limb.Length} hinges, down to the ground): no leg walks it"));
         if (rig == null || rig.Legs.Length == 0 || Script(a, pose, length) is not { } script)
+        {
+            if (missed.Count > 0) return Result("feet", $"{missed.Count} leg-like limbs, no leg it could walk", missed);
             return new CadCheckResult("feet", CadVerdict.NotApplicable,
                 rig?.Warnings.Length > 0 ? $"no leg it could walk: {rig.Warnings[0]}" : "no legs found", []);
+        }
         int legs = rig.Legs.Length;
         var animator = new CadAnimator();
         var world = new Matrix4x4[a.Nodes.Length];
@@ -224,7 +232,7 @@ public static partial class CadCheck
                 if (high > off[k]) { off[k] = high; if (high > MaxSinkShare) when[k] = t; }
             }
         }
-        var faults = new List<(float, string)>();
+        var faults = missed;
         for (int k = 0; k < legs; k++)
         {
             if (slide[k] <= MaxSlideShare && off[k] <= MaxSinkShare) continue;

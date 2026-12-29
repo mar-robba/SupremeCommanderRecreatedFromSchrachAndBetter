@@ -322,8 +322,8 @@ public sealed class CadLocomotionRig
         foreach (var leg in Legs)
         {
             float floor = CadGait.MinHalfStrideShare * leg.LinkLength;
-            // forward where the leg can, sideways for a leg that only moves that way
-            stride = MathF.Min(stride, 2f * (leg.HalfStrideZ >= floor ? leg.HalfStrideZ : MathF.Max(leg.HalfStrideX, floor)));
+            // the body walks forward: what the leg takes that way (CadGait.HalfStride), whatever it can do sideways
+            stride = MathF.Min(stride, 2f * MathF.Max(leg.HalfStrideZ, floor));
             if (leg.HalfStrideZ >= floor)
                 worst = MathF.Max(worst, MathF.Max(Walk(pose, leg, Vector3.UnitZ, leg.HalfStrideZ, Duty).Settled,
                     Walk(pose, leg, -Vector3.UnitZ, leg.HalfStrideZ, Duty).Settled));

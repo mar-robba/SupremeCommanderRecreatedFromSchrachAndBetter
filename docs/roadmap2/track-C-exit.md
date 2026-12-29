@@ -11,7 +11,7 @@ G4 = tracks / wheels / torso stand still (paused module, "does not move here", n
 
 | model | import | recognition (drivers; Unknown joints) | skeleton (bones) | light + levels | stage: what moves | visibly wrong or missing (module) |
 |---|---|---|---|---|---|---|
-| antiaerea_mk3 | ok | **0; 18 of 18** | 19 | ok: 152,548 → 32,966 triangles, levels 6,728 / 2,096 / 430 (62 s, 1 GB); not looked at | clips and joint parade only | **no aim, no walk, legs slide** (G2) |
+| antiaerea_mk3 | ok | **0; 18 of 18** | 19 | ok: 152,548 → 32,966 triangles, levels 6,728 / 2,096 / 430 (62 s, 1 GB); not looked at | clips and joint parade only; **since the leg repair: walks** (`--cad-check` feet PASS, 0.05 %) | **no aim** (G2); no walk repaired |
 | archer | ok | 8; 0 | 25 | not tested | aim | tracks (G4); no team colour (G2) |
 | bastione | ok | 10; 0 | 27 | not tested | aim | tracks (G4); `corazza_uef*`, `insegna` grey (C1 palette) |
 | busto_marine | ok | 4 (spin); 0 | 9 | not tested | miniguns spin | torso, head, arms do not aim (G4) |
@@ -27,7 +27,7 @@ G4 = tracks / wheels / torso stand still (paused module, "does not move here", n
 | striker | ok | 8; 0 | 25 | not tested | aim | tracks (G4); `corazza_uef*` grey (C1) |
 | tarantola | ok | 10; 0 | 23 | not tested | aim, walk | gait not judged |
 | vedova | ok | 4; 0 | 21 | not tested | aim, walk | `corazza_nera/rossa` grey (C1); gait not judged |
-| vespro | ok | 6; 15 | 25 | not tested | aim | **biped legs not recognized: it slides** (G2); `insegna` grey (C1) |
+| vespro | ok | 6; 15 | 25 | not tested | aim; **since the leg repair: walks** (feet PASS, 0.05 %) | `insegna` grey (C1); leg pistons not driven; clip `fuoco` turns the barrels at twice the `jumps` cap |
 
 ## Faults, by models hit
 
@@ -37,6 +37,8 @@ G4 = tracks / wheels / torso stand still (paused module, "does not move here", n
 3. Paused G4, not a failure: tracks or wheels still on 8, torso on 1.
 4. **Legs not recognized: 2** (antiaerea_mk3, vespro). antiaerea_mk3's femurs have axis Z = 0.37 and the leg rule wants ≤ 0.35 to call
    an axis horizontal (`CadRecognize.Rules.cs`, `ClassifyLegChains`); vespro's cause was not looked for.
+   **Repaired** (branch owner/cad-fix-legs): tilted pitch axes and piston forks are legs, `--cad-check` feet fails on a leg-like limb
+   that no leg walks, and the top walking speed comes from the forward stride. antiaerea_mk3, vespro and gambe_quadrupede walk.
 5. **Weapon not or wrongly recognized: 3** (antiaerea_mk3 none, flapjack none, castoro a crane). antiaerea_mk3 has no `canna` material,
    which the gun rule needs (G2).
 6. centipiede_eroe strikes nothing in the stage fight: 1. **Repaired:** its test unit turns 0.83 deg/s and its gun needs the hull,
