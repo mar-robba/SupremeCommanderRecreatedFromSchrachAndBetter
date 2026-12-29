@@ -4,12 +4,13 @@ hundreds of crossing solids, simplified within a tolerance. In and out = a model
 optional model.json); joints, pivots, limits and clips are not touched. Never writes into the source or into data/models/cad, and
 replaces a folder only when it is an earlier result of its own, once the new one is whole and the game would take it.
 
-  tools/models/.venv/bin/python -I tools/models/simplify_cad.py cadlab/zampa [more folders] [--dest cadlight] [--tolerance 0.1]
+  tools/models/.venv/bin/python -I tools/models/simplify_cad.py cadlab/zampa [more folders] [--dest cadlight] [--tolerance 0.1] [--jobs N]
 Set-up (once):  python3 -m venv tools/models/.venv && tools/models/.venv/bin/pip install -r tools/models/requirements.txt
 Steps and rules: docs/roadmap2/track-C-simplify.md, docs/architecture/rendering.md "CAD models" (S1)."""
 import argparse
 import json
 import math
+import os
 import re
 import resource
 import shutil
@@ -39,6 +40,8 @@ ROUND = 12  # no solid is moved by more than its thickness (4V/A, a rod's diamet
 #             Tank, 0.1 %: 32,798 triangles; manifold3d's own simplifier gave 79,774 (rings and springs hardly shrank)
 REPORT = "semplificazione.txt"
 CHAIN = 3.0    # small solids that touch and together measure CHAIN times the detail size are one long thing (hose, chain): kept
+MARGIN = 0.5   # GB left free beside the models that run at once
+KILLED = (-9, -15, 137, 143)  # ended from outside, in practice for memory: the model is run again, alone
 
 
 class Part:
@@ -326,6 +329,71 @@ def quantiles(parts):
     return tuple(1000 * float(x[o][min(np.searchsorted(c, q * c[-1]), len(x) - 1)]) for q in (0.5, 0.99, 1.0))
 
 
+def estimate(folder, levels):
+    """GB a model is expected to need at most, from its glb: a rough upper line over the measured peaks (size alone predicts badly)."""
+    mb = (folder / f"{folder.name}.glb").stat().st_size / 1e6
+    return min(0.8 + 0.11 * mb, 8.0) if levels else min(0.3 + 0.1 * mb, 2.5)
+
+
+def gb_of(path, field):
+    """A `field:  N kB` line of /proc in GB; None where there is no /proc."""
+    try:
+        with open(path) as f:
+            return next(int(line.split()[1]) / 1048576 for line in f if line.startswith(field + ":"))
+    except (OSError, StopIteration):
+        return None
+
+
+def run_many(folders, jobs, needs, command, available=lambda: gb_of("/proc/meminfo", "MemAvailable"), pause=0.2):
+    """One process per model, at most `jobs` at once and only while the memory there is holds them (one always runs), the largest first.
+    Each one's output is printed whole when it ends. A killed one is run again alone. Returns how many failed."""
+    env = dict(os.environ)
+    if jobs > 1:  # the models share the cores: no thread pool of its own in each
+        env.update(OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
+    waiting = sorted(folders, key=lambda f: (-needs[f], f.name))
+    alone, running, failed = [], {}, 0  # running: process -> (folder, its output, is it the second try)
+
+    def start(folder, again):
+        log = tempfile.TemporaryFile()
+        running[subprocess.Popen(command(folder), stdout=log, stderr=subprocess.STDOUT, env=env)] = (folder, log, again)
+
+    try:
+        while waiting or alone or running:
+            if not any(r[2] for r in running.values()):  # nothing starts beside a second try
+                while waiting and len(running) < jobs:
+                    free = available()
+                    if running and free is not None:  # less what the running ones have yet to take
+                        free -= MARGIN + sum(max(0.0, needs[f] - (gb_of(f"/proc/{p.pid}/status", "VmRSS") or 0.0)) for p, (f, _, _) in running.items())
+                    fits = next((f for f in waiting if not running or free is None or needs[f] <= free), None)
+                    if fits is None:
+                        break
+                    waiting.remove(fits)
+                    start(fits, False)
+                if alone and not waiting and not running:
+                    start(alone.pop(0), True)
+            ended = [p for p in running if p.poll() is not None]
+            if not ended:
+                time.sleep(pause)
+            for p in ended:
+                folder, log, again = running.pop(p)
+                with log:
+                    log.seek(0)
+                    text = log.read().decode("utf-8", "replace")
+                print(f"== {folder.name}\n{text}", end="" if text.endswith("\n") or not text else "\n")
+                if p.returncode in KILLED and not again:
+                    print(f"simplify_cad.py: {folder.name} was killed (exit {p.returncode}): run again alone, after the others")
+                    alone.append(folder)
+                elif p.returncode != 0:
+                    print(f"simplify_cad.py: {folder.name} failed (exit {p.returncode})")
+                    failed += 1
+                sys.stdout.flush()
+    finally:
+        for p in running:
+            p.kill()
+            p.wait()
+    return failed
+
+
 def main(argv):
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("folders", nargs="+", type=Path)
@@ -333,7 +401,10 @@ def main(argv):
     a.add_argument("--tolerance", type=float, default=0.1, help="%% of the model's longest side (default 0.1)")
     a.add_argument("--detail", type=float, default=1.0, help="solids smaller than this %% of the longest side go (default 1)")
     a.add_argument("--levels", action="store_true", help="also the lighter levels of detail and their table (S3)")
+    a.add_argument("--jobs", type=int, help="models worked on at once (default: as many as cores and free memory allow; 1 = one after another)")
     a = a.parse_args(argv)
+    if a.jobs is not None and a.jobs < 1:
+        sys.exit("simplify_cad.py: --jobs 1 or more")
     if not 0 < a.tolerance <= 5 or not 0 <= a.detail <= 20:
         sys.exit("simplify_cad.py: --tolerance 0..5, --detail 0..20 (% of the longest side)")
     folders = [f.resolve() for f in a.folders]
@@ -353,9 +424,19 @@ def main(argv):
         except import_cad.Refused as e:
             sys.exit(f"simplify_cad.py: {folders[0].name} not written: {e}")
         return 0
-    failed = 0  # one process per model: its memory goes back before the next
-    for f in folders:
-        failed += subprocess.run([sys.executable, "-I", __file__, str(f), "--dest", str(a.dest), "--tolerance", str(a.tolerance), "--detail", str(a.detail), *(["--levels"] if a.levels else [])]).returncode != 0
+    def command(f):  # one process per model: its memory goes back when it ends
+        return [sys.executable, "-I", __file__, str(f), "--dest", str(a.dest), "--tolerance", str(a.tolerance), "--detail", str(a.detail), *(["--levels"] if a.levels else [])]
+
+    jobs = min(a.jobs or os.cpu_count() or 1, len(folders))
+    if jobs == 1:
+        failed = 0
+        for f in folders:
+            failed += subprocess.run(command(f)).returncode != 0
+    else:
+        print(f"{len(folders)} models, up to {jobs} at once as memory allows; each is reported when it ends", flush=True)
+        failed = run_many(folders, jobs, {f: estimate(f, a.levels) for f in folders}, command)
+        if failed:
+            print(f"simplify_cad.py: {failed} of {len(folders)} models failed")
     return 1 if failed else 0
 
 
