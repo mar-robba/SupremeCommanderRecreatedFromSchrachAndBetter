@@ -71,4 +71,19 @@ public class CadLegRuleTests
         Assert.Contains("l_a", string.Join('\n', r.Faults));
         Assert.Contains("r_a", string.Join('\n', r.Faults));
     }
+
+    [Fact]
+    public void LegsThatReachSidewaysOnlyWalkNoFasterThanTheirForwardStride()
+    {
+        // every hinge lies along the way of travel: much reach sideways, none forward. The body walks forward, so the top speed
+        // comes from the forward stride (here the gait's floor), or the planted feet are dragged along.
+        var m = Legs(Vector3.UnitX, piston: false);
+        var manifest = CadManifest.Default("legs", m.Glb, m.Sheet, out _);
+        manifest.FallbackShape = "tank";
+        var rig = new CadPose(LegTestModels.Assemble("legs", m.Glb, m.Sheet, manifest), 1).Locomotion!;
+        float floor = CadGait.MinHalfStrideShare;
+        Assert.All(rig.Legs, l => Assert.True(l.HalfStrideZ < floor * l.LinkLength && l.HalfStrideX > 1.2f * floor * l.LinkLength));
+        float most = rig.MaxCycleRate * 2f * floor * rig.Legs.Min(l => l.LinkLength) / rig.Duty;
+        Assert.InRange(rig.MaxWalkSpeed, 0.5f * most, 1.001f * most);
+    }
 }
