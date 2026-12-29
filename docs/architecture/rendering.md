@@ -458,7 +458,10 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   points cover, a fixed share per leg, a planted foot keeps its world point. With three pairs or more the walk is a wave, but it cannot start as one
   (some legs would get their first turn long after they are out of reach): it starts as two alternating groups and each leg's turns come a little
   sooner until the wave is formed (`CadLegDef.StartOffset` / `JoinShift`, at most `JoinRate` per cycle; a long body takes about 10 cycles). Limit: `MaxWalkSpeed` is measured per rig (the joint rate cap against
-  the fastest joint and the shortest stride of all legs); faster, the cycle holds its top rate and the planted feet slip evenly by the excess.
+  the fastest joint and the shortest FORWARD stride of all legs, at least `MinHalfStrideShare`: what a leg reaches sideways adds no speed); faster,
+  the cycle holds its top rate and the planted feet slip evenly by the excess. Recognized legs (`CadRecognize.Legs.cs`): pitch axes may be tilted
+  well off the ground plane, and a side linkage (a strut with its rod, ending off the ground) is a fork, not the end of the leg; it is not
+  driven, it rides on the link it hangs from, so its two ends can part as the leg moves.
   A leg's stride is what it can walk without a break, not only reach point by point from rest: one where the solver would change pose on the way
   (error, or a joint turning far more per unit of travel than at the start of the stride) is cut short at load.
   Every threshold of the rig scales with the model (`NearAnchorM` x scale): the stage builds it at scale 1, the game at the unit's fit

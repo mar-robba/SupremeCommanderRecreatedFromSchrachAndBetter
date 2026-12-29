@@ -25,6 +25,7 @@ src/Rts.Client/Rendering/Cad/CadMotion.cs: CadShot, CadJointMotion, CadMotion --
 src/Rts.Client/Rendering/Cad/CadMuzzles.cs: CadTip, CadMuzzles -- (Track C, C4) A barrel tip of a unit as drawn this frame:
 src/Rts.Client/Rendering/Cad/CadPose.cs: CadPose -- (Track C, C3) The pose of a CAD model at one scale:
 src/Rts.Client/Rendering/Cad/CadProxy.cs: CadProxyResult, CadProxy -- (Track C, C2) The rest-pose proxy of a CAD model:
+src/Rts.Client/Rendering/Cad/CadRecognize.Legs.cs: CadRecognize -- (Track C, G2) The leg rules of CadRecognize:
 src/Rts.Client/Rendering/Cad/CadRecognize.Rules.cs: CadRecognize
 src/Rts.Client/Rendering/Cad/CadRecognize.cs: CadJointRole{Unknown TurretYaw RemoteYaw GunPitch MissilePitch Recoil BarrelSpin SensorYaw Hatch AntennaSway MountYaw TorsoYaw HeadYaw ArmPitch ArmElbow LegCoxa LegFemur LegKnee LegAnkle SpineYaw SpinePitch Wheel Steering Suspension GimbalYaw GimbalPitch}, CadConfidence{Low Medium High}, CadJointDecision, CadSectionDecision, CadRecognitionResult, CadComparison, CadRecognize -- (Track C, G2) The mechanical role recognized for a CAD joint (or a proposed virtual joint).
 src/Rts.Client/Rendering/Cad/CadRoundness.cs: CadRoundness -- (Track C, S2) Whether pieces are a surface of revolution about an axis, to the eye:
