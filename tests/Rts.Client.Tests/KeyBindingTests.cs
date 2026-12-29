@@ -100,7 +100,7 @@ public class KeyBindingTests
         Hotkeys.TrySwap(Hotkeys.Patrol, [Key.G], KeyMods.None, out _); // Patrol <-> Guard
         Hotkeys.TryBind(Hotkeys.FactorySlots, [Key.Q, Key.W, Key.E, Key.R, Key.T, Key.Y], KeyMods.Alt, out _);
         string saved = Hotkeys.ExportBindings();
-        Assert.StartsWith("v2;", saved);
+        Assert.StartsWith("v3;", saved);
         string path = Path.Combine(Path.GetTempPath(), $"rts_keys_{Guid.NewGuid():N}.json");
         try
         {

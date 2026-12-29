@@ -151,6 +151,7 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Un potenziamento per comando: la catena vive solo nel client**: la coda dei potenziamenti non è salvata; la casa giusta è la simulazione. (aperto)
 - **Un vincitore per arrotondamento**: si confronta ciò che si mostra, non il valore interno.
 - **Una stima di duello che vede solo DPS e salute**: una stima mostrata al giocatore dice che cosa ignora.
+- **Un tasto del giocatore uguale alla base dello schema**: un'assegnazione propria si scarta solo se è uguale alla base in ogni schema, e si prova con salva, ricarica e ritorno.
 
 ## 11. Audio
 - **Un filtro che parte da zero rompe la cucitura di un suono in loop**: un suono che si ripete si tratta con operazioni senza stato.

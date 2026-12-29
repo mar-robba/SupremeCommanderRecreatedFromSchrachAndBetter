@@ -11,7 +11,7 @@ The older text of this file (resume notes since October, the first plan phase by
 > long tests. They must be done in future; the list: [track R](roadmap2/track-R-render-core.md), VK8 "Not tested yet". R7 to R13, D1 and OpenGL's deletion wait for the owner.
 
 - ▶ **Wave 18** (Roadmap 2): merged M6, V9, I4, E6, E4. **A14** roster check merged 2026-12-29. Left, in order:
-  the second part of **I6a** (hotbuild, templates, grid menu; part 1, the drag shapes, merged 2026-12-29), then **V14** the client at 40 and 81 km. **E3** sim throughput
+  the third part of **I6a** (templates, grid menu; drag shapes and hotbuild merged 2026-12-29), then **V14** the client at 40 and 81 km. **E3** sim throughput
   went to track R (owner, 2026-12-29; started, branch `worktree-agent-a503471695c2d6f35`). Then the wave closing
   (WORKFLOW "Lifecycle of a wave" step 6).
 - ⛔ **AI development is not to be done** (owner, 2026-12-24): A9-A13 stay in the plan, marked. **Orchestrator and agents work on Sonnet at medium effort** (WORKFLOW "Lifecycle of a wave" step 3).
@@ -60,9 +60,10 @@ writing a brief, search here for the files it touches)
 - `src/Rts.Sim/Systems/DamageSystem.cs:31`, area damage is measured from the unit's centre while projectiles hit the long hull: a frigate firing at a ship bow-on does no damage (A14; moves the reference values).
 - `src/Rts.Sim/Systems/MovementSystem.Air.cs:95`, an aircraft given a move point inside its turning circle orbits for ever and the order never finishes (A14).
 - `ConstructionSystem.RemoveUnitSilently` is counted as `Died` by the coverage (A14).
-- `src/Rts.Client/Input/Hotkeys.cs` (MouseHelp), during placement Shift+Alt+click is no longer a ping and neither the help nor `input-ui.md` says so (I6a).
-- `tests/Rts.Client.Tests/PlacementShapesTests.cs`, only the pure functions are tested: nothing checks `CommitLine` (queue vs replace, split among builders) (I6a).
-- `src/Rts.Client/UI/Hud.cs:257`, the cost hint hides over a panel during a drag, although releasing there still builds (I6a).
+- `src/Rts.Client/Input/Hotkeys.Bindings.cs:173`, one own binding on one slot key empties the whole BuildSlots row of the other scheme, with no message (I6a hotbuild).
+- `src/Rts.Client/Input/Hotkeys.Bindings.cs:232`, a BuildGap emptied only by a Hotbuild family binding is exported as `None` and reloads as the player's own (I6a hotbuild).
+- `tests/Rts.Client.Tests/HotbuildTests.cs`, nothing exercises `BuildMenu.HandleHotkeys` / `ChooseFamily` / `Badge`; `CommitLine` is covered only through the pure `LineOrders` (I6a).
+- `docs/architecture/input-ui.md` near line 102, Reset still says "to the default"; it is the scheme's base (I6a hotbuild).
 - Ships attack-moving as a group to a point on land end up on top of each other (A14).
 - `tools/Rts.Bench/Roster.cs`, "at most 10 exceptions" is not enforced; an unknown or malformed line is ignored (A14).
 - `src/Rts.Sim/Testing/RosterCheck.cs`: `Move()` lets a plane pass when its order queue is just empty; `Shoot()` drills only the first damaging gun and only the missile of a silo unit; `RosterCheck.Battle.cs` counts spawn commands, not units (A14).
