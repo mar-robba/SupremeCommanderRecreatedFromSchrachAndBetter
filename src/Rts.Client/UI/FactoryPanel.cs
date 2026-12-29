@@ -182,7 +182,7 @@ public sealed class FactoryPanel
             var br = new RectF(MathF.Round(r.X + Pad + i * (bs + Gap)), MathF.Round(y), bs, bs);
             var st = Ui.Button(br);
             UnitIcons.Draw(br, bp);
-            string? key = i < BuildMenu.SlotNames.Length ? BuildMenu.SlotNames[i] : null;
+            string? key = Hotkeys.FactorySlots.SlotLabel(i);
             if (key != null) Ui.HotkeyBadge(br, key);
             if (counts.TryGetValue(bpi, out int n) && n > 0)
             {

@@ -168,27 +168,32 @@ public sealed unsafe class SdlInputTests : IDisposable
     /// <summary>Every action of the table fires on each of its default keys with its modifiers, and only then. <see cref="InputHabitsTests"/> plays it into raylib.</summary>
     internal static void PlayTheTable(Action<Key> down, Action<Key> up, Action nextFrame)
     {
-        Hotkeys.LoadBindings("");
         int played = 0;
-        foreach (var action in Hotkeys.All)
-            for (int i = 0; i < action.Keys.Length; i++)
-            {
-                var held = new List<Key>();
-                if ((action.Mods & KeyMods.Ctrl) != 0) held.Add(Key.LeftControl);
-                if ((action.Mods & KeyMods.Shift) != 0) held.Add(Key.RightShift);
-                if ((action.Mods & KeyMods.Alt) != 0) held.Add(Key.LeftAlt);
-                held.ForEach(down);
-                nextFrame();
-                Assert.False(action.Pressed(), action.Id);
-                down(action.Keys[i]);
-                Assert.True(action.PressedIndex() == i && action.Down(i), $"{action.Id} on {action.Keys[i]}");
-                held.ForEach(up);
-                up(action.Keys[i]);
-                nextFrame(); // a key pressed and released in one frame is down until here
-                Assert.False(action.Down(i), action.Id);
-                nextFrame();
-                played++;
-            }
+        foreach (var scheme in Enum.GetValues<KeyScheme>())
+        {
+        Hotkeys.LoadBindings("");
+        Hotkeys.SetScheme(scheme);
+            foreach (var action in Hotkeys.All.Where(h => h.Active))
+                for (int i = 0; i < action.Keys.Length; i++)
+                {
+                    var held = new List<Key>();
+                    if ((action.Mods & KeyMods.Ctrl) != 0) held.Add(Key.LeftControl);
+                    if ((action.Mods & KeyMods.Shift) != 0) held.Add(Key.RightShift);
+                    if ((action.Mods & KeyMods.Alt) != 0) held.Add(Key.LeftAlt);
+                    held.ForEach(down);
+                    nextFrame();
+                    Assert.False(action.Pressed(), action.Id);
+                    down(action.Keys[i]);
+                    Assert.True(action.PressedIndex() == i && action.Down(i), $"{action.Id} on {action.Keys[i]}");
+                    held.ForEach(up);
+                    up(action.Keys[i]);
+                    nextFrame(); // a key pressed and released in one frame is down until here
+                    Assert.False(action.Down(i), action.Id);
+                    nextFrame();
+                    played++;
+                }
+        }
+        Hotkeys.LoadBindings("");
         Assert.True(played > 80, $"{played} keys played");
     }
 

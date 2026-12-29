@@ -52,7 +52,7 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
   that would give/receive a bonus while placing a structure; Structure drags
   (`Input/BuildPlacement` = input and ghosts, `Input/PlacementShapes` = pure layout): Shift+drag a line, Shift+Alt+drag a
   rectangle (`BuildGap` = 0 / 1 free cells), a drag with a wall section (with or without Shift) every cell to the cursor,
-  4-connected. A drag never lays more than the builders' free order places (true queue length, `UnitView.OrdersQueued`; with none it sends nothing); a line goes to all builders with room, a
+  4-connected. During a placement Shift+Alt+left is this drag, never a ping. A drag never lays more than the builders' free order places (true queue length, `UnitView.OrdersQueued`; with none it sends nothing); a line goes to all builders with room, a
   rectangle or a wall is split among them, nearest first. Extractors are never dragged.
 - Commander toggles and their buttons: `Input/UnitToggles.Overcharge.cs` (O, `OverchargeSelection` of the selected
   commanders: count, armed, ready = army stores ≥ MinEnergy; sends `SetOverchargeCommand`, armed =
@@ -101,6 +101,14 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
   mods, overlapping scopes, no common `Share` tag = the old `Clashes` logic), `TrySwap` gives the clashing entries the
   old binding (refused when one is fixed, has another key count, or a third entry would clash), `Reset` (= TryBind to
   the default, refused/swappable the same way), `ResetAll`. `Hotkeys.Revision` counts changes.
+- **Key schemes** (`KeyScheme`, Keys tab): SupCom (the table as written) and Hotbuild. A scheme changes only the *base*
+  binding (`Hotkey.BaseKeys/BaseMods`; `IsDefault` and Reset mean the base): in Hotbuild the entries marked `HotbuildAlt`
+  take Alt and the family keys (scope `HotkeyScope.Hotbuild`, one per structure family) become active, live with the build
+  menu (`Overlaps` treats the scope as BuildMenu); a family letter with Alt down does not fire. The player's own
+  bindings are kept apart from the base and survive every switch and load; where one takes a key that the scheme gives
+  to another entry, the player's wins and that entry has no key. `Input/Hotbuild.cs` (pure): families come from
+  `UnitCategory` only, never unit ids; the same key again takes the next structure of the family that the selection
+  can build, highest tier first, experimentals last.
 - **Rules**: one key or alternatives (`alt: true`: = / keypad +, Enter / keypad Enter, T / Tab, F10 / `, dialog keys)
   rebind to ONE key + mods; a row of slots (arrows, PgUp/PgDn, 0-9, 1-5, Z X C V B N, Ctrl+Shift+L A N E) rebinds as a
   whole row (same number of distinct keys, one modifier set; the capture asks key 1 of N…); entries on Esc (`Menu`,
@@ -110,10 +118,11 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
 - **Shared keys** (D, E, U, M) resolve by selection only while both entries still have the same binding
   (`Hotkeys.SameBinding`): split, each key does its own action (UnitToggles capture, TransportInput unload vs upgrade,
   GameAudio mute vs move, OrdersPanel capture label).
-- **Saved** in `AppSettings.KeyBindings` (string, only non-default entries): `"v1;Stop=Ctrl+F11;FactorySlots=Alt+Q W E R T Y"`
+- **Saved** in `AppSettings.KeyBindings` (string, the player's bindings only, plus the scheme when not SupCom): `"v3;scheme=Hotbuild;Stop=Ctrl+F11"`
   (the names of `Key`, platform.md; digits also "1"). `AppSettings.Load()` → `Hotkeys.LoadBindings` (reset + apply). `ApplyBindings`
   skips unknown ids, bad keys/mods, invalid counts and fixed entries, then undoes the later-applied entry of any clash
-  pair (a saved swap loads because all are applied before the check). `--bind "Id=Spec,..."` applies on top for one
+  pair (a saved swap loads because all are applied before the check). An entry newer than the string (`Hotkey.Since`),
+  or one that depends on the scheme, gives up its key to the player's binding instead. `--bind "Id=Spec,..."` applies on top for one
   run (screenshot runs never read settings.json); the Keys tab writes `ExportBindings()` on close only when it changed.
 - **Screen**: Settings tab "Keys" (`--settings-tab keys`, also from the pause menu's Settings): the table by help
   group, scrollable; click = capture (`UserInput.NextKey`, mods held at the first key), right click / "Reset" = default,

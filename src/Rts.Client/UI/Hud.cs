@@ -254,7 +254,8 @@ public sealed class Hud : IDisposable
             Draw2D.RectangleLinesEx(br, 1, ColorUtil.WithAlpha(col, 160));
             Ui.Text(banner, br.X + Ui.P(10), br.Y + Ui.P(5) - 1, fs, col, true);
         }
-        if (cursor != null && !MouseOverPanels())
+        // A drag released over a panel still builds: its cost stays in sight there.
+        if (cursor != null && (!MouseOverPanels() || (_sel.Placement.Active && _sel.Placement.LineActive)))
         {
             int fs = Ui.F(12);
             var m = Ui.Mouse;
