@@ -61,8 +61,10 @@ net suite and the `mp` lines one at a time. Every line that runs the bench waits
 | `medium` | 15 min | on main once every 6 merges (the hook refuses the next one) | every suite whole (sim, client, picture, GPU, net), reference match, bench, soak (16 AI matches x 1 and 4 threads), 2 replays, `mp` save, `scenario all`, `coverage standard --require`, arch |
 | `mega` | none | at the end of a track, and before a push | medium (net suite x 5 instead of once, no arch review) + AI checks over seeds, 96-game NvN matrix, fuzz 50, `mp` rejoin / late / obs, `duelmatrix`, map pack, perf, shot thumbs (needs a display) |
 
-Measured 2026-12-28 (16 threads, machine shared with another test run): `merge --all` (every area, the worst case)
-2:16, `medium` 8:00.
+Measured 2026-12-29 (16 threads, performance profile on mains, start load below 2 through `machine.sh measure`):
+`merge --all` (every area, the worst case) 2:18 after deleting `bin`/`obj`, 1:46 built; `merge` after a sim change 1:11;
+`medium` 8:04 (longest lines: client tests 8:01, sim tests 7:17, picture tests 4:17, side by side). A run that starts
+on a loaded machine can be far slower: a `merge` of 6:06 was seen before the per-process core cap (2026-12-28).
 
 - **The merge tables** (`tools/test/tiers.py`): areas (path patterns -> test classes), a core that always runs, and `UP`
   (tests never run at merge: slow, with a quick test beside them, e.g. `LeanBlueprintSpawnTests` for the per-blueprint
