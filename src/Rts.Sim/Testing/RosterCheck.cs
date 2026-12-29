@@ -204,13 +204,13 @@ public static partial class RosterCheck
             var from = _w.Units.Pos[_unit.Index];
             var to = new Vector2(_n / 2 + (_sails ? 28 : -28), _n / 2 + (from.Y > _n / 2 ? -_moveDist : _moveDist));
             float near = MathF.Max(4, _bp.Radius * 2);
-            int limit = (int)(Vector2.Distance(from, to) / speed * 30) + 200;
+            int limit = (int)(DMath.Distance(from, to) / speed * 30) + 200;
             Send(new IssueOrderCommand(0, [_unit], Order.MoveTo(to), false));
             float best = float.MaxValue;
             bool there = Until(limit, () =>
             {
                 if (!_w.Units.IsActive(_unit)) return true;
-                best = MathF.Min(best, Vector2.Distance(_w.Units.Pos[_unit.Index], to));
+                best = MathF.Min(best, DMath.Distance(_w.Units.Pos[_unit.Index], to));
                 // a plane cannot stop on a point: it has arrived when the sim says its order is done
                 return best <= near || (_bp.Movement.Layer == MotionLayer.Air && _w.Units.Orders[_unit.Index].IsEmpty);
             });
@@ -250,7 +250,7 @@ public static partial class RosterCheck
             var coverage = SimCoverage.Of(_w);
             bool hit = Until(limit, () => coverage.Kills[_bp.Index] > 0 || !_w.Units.IsActive(enemy) || _w.Units.Health[enemy.Index] < full);
             if (hit && _w.Units.IsActive(_unit)) return null;
-            return hit ? "lost while shooting" : $"{gun.Name} did no damage to {_db[target].Id} at {Vector2.Distance(from, at):0} in {limit} ticks";
+            return hit ? "lost while shooting" : $"{gun.Name} did no damage to {_db[target].Id} at {DMath.Distance(from, at):0} in {limit} ticks";
         }
 
         /// <summary>Missile defence fires at missiles only: an enemy silo of the kind it stops launches at it.</summary>

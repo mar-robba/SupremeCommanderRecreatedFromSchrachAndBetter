@@ -132,7 +132,7 @@ public static partial class RosterCheck
         float d = float.MaxValue;
         foreach (var o in placed)
         {
-            float x = Vector2.Distance(o.Pos, average);
+            float x = DMath.Distance(o.Pos, average);
             if (x < d && !o.Air && w.Terrain.CanTraverse(MotionLayer.Water, (int)o.Pos.X, (int)o.Pos.Y)) { best = o.Pos; d = x; }
         }
         return best;
@@ -155,7 +155,7 @@ public static partial class RosterCheck
                 if (!CommandValidation.DebugSpawnSpot(w, b, p)) continue;
                 bool free = true;
                 foreach (var o in placed)
-                    if (o.Air == air && Vector2.Distance(o.Pos, p) < o.Radius + b.Radius + 0.6f) { free = false; break; }
+                    if (o.Air == air && DMath.Distance(o.Pos, p) < o.Radius + b.Radius + 0.6f) { free = false; break; }
                 if (!free) continue;
                 placed.Add((p, b.Radius, air));
                 return p;
