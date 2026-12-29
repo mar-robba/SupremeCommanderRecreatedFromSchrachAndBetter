@@ -81,6 +81,7 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Lo sterzo di E5 ha tolto lo schiacciamento agli sperimentali che camminano**: una regola generale di movimento elenca le unità a cui non si applica; il corpus di replay mostra gli effetti laterali.
 - **Un riquadro misto con due capi**: un gruppo ha un solo passo; ogni pezzo che si muove per conto suo va legato agli altri.
 - **Una manovra non può dipendere dal bersaglio dell'arma che la manovra stessa perde**: lo stato di una manovra si lega all'ordine, mai a uno stato che un altro sistema azzera durante la manovra.
+- **Ordini che nessuna unità può completare**: ogni ordine di movimento deve poter finire anche quando il punto non è raggiungibile. **(aperto)**
 
 ## 5. Combattimento e nebbia
 - **Antiaerea contro aerei che girano in cerchio**: la previsione d'anticipo tiene conto della virata, non solo della linea retta.
@@ -88,6 +89,7 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Esplosioni alla morte**: un danno nato mentre si scorre la lista dei danni si mette in coda per un tick successivo.
 - **Avvicinamento a 0,9 × gittata contro una difesa con gittata simile**: una regola in frazione della propria gittata si controlla contro le gittate dei bersagli.
 - **Riquadri d'impatto e bocche da fuoco hanno la X opposta**: un errore di lato non si vede su una forma simmetrica; il test usa un pezzo fuori centro su ogni asse.
+- **Danno ad area misurato dal centro, colpi sullo scafo lungo**: colpo e danno ad area devono usare la stessa sagoma. **(aperto)**
 
 ## 6. IA
 - **Partite che non finivano mai**: una partita finisce quando muore un comandante; a fine partita l'IA spinge verso l'ultima posizione nota di quello nemico.
@@ -189,6 +191,9 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Quello che nessuna immagine dice di tasti e mouse**: prima di cambiare uno strato si scrive, sul codice vecchio, il test di ciò che la prova scelta non vede.
 
 - **Un attributo di assembly in un file collegato**: `[assembly: CollectionBehavior(DisableTestParallelization)]` in un file compilato anche da un altro progetto ha reso seriale la suite del client per settimane (da 72db8a51) senza un test rosso; gli attributi di assembly stanno in un file non collegato (`Rts.Gpu.Tests/OneAtATime.cs`), e il parallelismo si vede dai tempi sovrapposti del trx, non dalla configurazione.
+- **Un test che cambia uno stato di tutto il programma mentre altri lo leggono**: chi scrive `ShapeSwaps` o `CadCli` sta in `[Collection(ModelSwitches.Name)]`; `finally` non basta.
+- **Un'uscita anticipata che salta un controllo**: azzera ciò che il controllo deve notare, in ogni ramo speciale.
+- **Una rimozione silenziosa contata come morte**: una chiave di copertura si accende solo per il fatto che nomina. **(aperto)**
 
 ## 14. Strumenti di prova
 - **Lo strumento di prova con regole sue**: uno strumento che crea stato usa le stesse regole del gioco, tolta solo quella che deve togliere.

@@ -57,8 +57,8 @@ net suite and the `mp` lines one at a time. Every line that runs the bench waits
 
 | Tier | Budget | When | What runs |
 |---|---|---|---|
-| `merge` | 4 min | every merge into main | build; `sim key` and `client key` (the MAIN tests of the areas the change touches, `tools/test/tiers.py`); reference match; bench `2000 300` hash; `soak lean` (2 AI games x 1 and 4 threads, invariants); `scenario all`; `mp` save; GPU and net suites; `arch.py check` and `review` |
-| `medium` | 15 min | on main once every 6 merges (the hook refuses the next one) | every suite whole (sim, client, picture, GPU, net), reference match, bench, soak (16 AI matches x 1 and 4 threads), 2 replays, `mp` save, `scenario all`, `coverage standard --require`, arch |
+| `merge` | 4 min | every merge into main | build; `sim key` and `client key` (the MAIN tests of the areas the change touches, `tools/test/tiers.py`); reference match; bench `2000 300` hash; `soak lean` (2 AI games x 1 and 4 threads, invariants); `scenario all`; `roster`; `mp` save; GPU and net suites; `arch.py check` and `review` |
+| `medium` | 15 min | on main once every 6 merges (the hook refuses the next one) | every suite whole (sim, client, picture, GPU, net), reference match, bench, soak (16 AI matches x 1 and 4 threads), 2 replays, `mp` save, `scenario all`, `roster`, `coverage standard --require`, arch |
 | `mega` | none | at the end of a track, and before a push | medium (net suite x 5 instead of once, no arch review) + AI checks over seeds, 96-game NvN matrix, fuzz 50, `mp` rejoin / late / obs, `duelmatrix`, map pack, perf, shot thumbs (needs a display) |
 
 Measured 2026-12-29 (16 threads, performance profile on mains, start load below 2 through `machine.sh measure`):

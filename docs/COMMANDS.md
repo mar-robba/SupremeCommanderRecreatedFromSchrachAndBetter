@@ -36,7 +36,8 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
 - Fuzz (A3, architecture/testing.md "Fuzz run"): `dotnet run -c Release --project tools/Rts.Bench -- fuzz <seed> <ticks> [players] [map] [threads] [mixed|plausible|invalid] [--coverage]`
   (random valid and invalid commands of every type, invariants every 50 ticks, save/load and replay hash checks; exit 1 = crash / broken invariant / mismatch, with a replay in `/tmp/rts-fuzz/`);
   `... -- fuzz replay FILE [threads] [--trace UNIT[@TICK]]` re-simulates it with the invariants; `ai ... --invariants` checks them in an AI match
-- Scenarios (A2, architecture/scenario.md; files `data/scenarios/*.txt` = header, `at T: ...` lines, `expect ...`): `dotnet run -c Release --project tools/Rts.Bench -- scenario <name|file|all> [--notes]` (exit 1 = a failed expectation);
+- Roster check (A14, architecture/testing.md "Roster check"): `dotnet run -c Release --project tools/Rts.Bench -- roster [uef|cybran] [--only ID]` (every buildable unit is built, moves, shoots, dies; without filters also the battle; exit 1 = a failure)
+- Scenarios (A2, architecture/scenario.md; files `data/scenarios/*.txt` = header, `at T: ...` lines, `expect ...`): `dotnet run -c Release --project tools/Rts.Bench -- scenario <name|file|all> [--notes]` (exit 1 = a failed expectation, or with `all` a scenario-only coverage key that never fired);
   client scene `dotnet run --project src/Rts.Client -- --scenario NAME [--at TICK] [--live TICKS] --screenshot screenshots/<name>.png` (plays the file to TICK and holds there; `--live` = the last ticks played in the client, default 10: 80+ to see shots, recoil, dust)
 
 ## Map files
@@ -149,6 +150,9 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
 - `--cad-dir DIR` = a second folder of CAD models for a game or a sandbox too (`cad:NAME` finds them). A model of DIR that has levels of detail wins over
   one of `data/` without (S3): `--sandbox --cad-dir cadlight --cad-test carro_hover` draws the light hover tank with its levels (made by `simplify_cad.py --levels`,
   above); `--unit-lod off` = level 1 at every distance, `--perf-log` shows the CAD triangles drawn.
+- **Try a model of the laboratory, with its images** (TX1): put `NAME.glb` (plus, if wanted, `NAME.cinematica.txt`, `model.json`, `test.json`) in a folder `DIR/NAME/`. Turntable and joints:
+  `--stage DIR/NAME`. In the game: `-- --sandbox --cad-dir DIR --cad-test NAME --exec "spawn cadtest_NAME 2 at 128,128" --camera 128,128,10` (`... 1 enemy at ...` for the other army's colour).
+  Images are PNG inside the glb, drawn under Vulkan only; what the glb may hold: rendering.md "CAD models".
 - `--cad-test NAME[,NAME...]|all` (track C, G1b; with `--sandbox`, direct start only) = test units made from CAD models: they move, aim, shoot, are hit
   and die. Place them from the sandbox's CAD tab (F9) or by console: `-- --sandbox --cad-dir cadlab --cad-test zampa,carro_hover
   --exec "spawn cadtest_zampa 1 at 126,128; spawn cadtest_carro_hover 1 enemy at 134,128" --camera 130,128,12`; to see them drive, give them to the enemy AI:

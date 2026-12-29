@@ -83,6 +83,7 @@ public sealed class CadAsset
     /// a pad stands on its belt's parent, as in the model itself.</summary>
     public CadAsset WithPieces(GlbModel glb)
     {
+        CadSurface.Decode(glb); // a level of detail brings its own images
         var node = new int[glb.Pieces.Length];
         var team = new bool[glb.Pieces.Length];
         foreach (var p in glb.Pieces)
@@ -91,9 +92,10 @@ public sealed class CadAsset
             string on = slash < 0 ? "" : p.Path[..slash];
             int pad = on.LastIndexOf("/pattino_", StringComparison.Ordinal);
             if (pad >= 0) on = Sheet.Belts.FirstOrDefault(b => b.Name == on[..pad])?.Parent ?? "";
-            int n = NodeIndex(on);
+            // (TX1) a hand-made level names its objects freely: the binding of the model itself (by name, the object's own first)
+            int n = Glb.General && (slash < 0 || NodeIndex(on) < 0) ? BoundNode(p) : NodeIndex(on);
             if (n < 0) throw new CadFormatException(glb.File, p.NodeName, $"no joint '{on}'");
-            (node[p.Index], team[p.Index]) = (n, p.Path.EndsWith("_squadra", StringComparison.Ordinal));
+            (node[p.Index], team[p.Index]) = (n, TeamColour && p.Path.EndsWith("_squadra", StringComparison.Ordinal));
         }
         var nodes = Nodes.Select((n, k) => new CadNode
         {
@@ -102,6 +104,23 @@ public sealed class CadAsset
         }).ToArray();
         return new CadAsset { Name = Name, Folder = Folder, Glb = glb, Sheet = Sheet, Manifest = Manifest, Nodes = nodes, NodeOfPiece = node, TeamPiece = team };
     }
+
+    /// <summary>The node a hand-made model puts an object of this name and these parents on: the first of them that is a piece
+    /// of the model (its node, virtual joints and all) or has an <c>oggetto</c> line; the root without one.</summary>
+    int BoundNode(GlbPiece piece)
+    {
+        foreach (string name in piece.Chain)
+        {
+            foreach (var own in Glb.Pieces) if (own.NodeName == name) return NodeOfPiece[own.Index];
+            if (Sheet.ObjectJoint.TryGetValue(name, out var joint)) return NodeIndex(joint);
+        }
+        return 0;
+    }
+
+    /// <summary>Owner's decision (2026-12-29): a CAD or laboratory model is drawn as the laboratory defines it, with no team
+    /// colour, until textured and playable models exist. The manifest's <c>team</c> and the levels' <c>_squadra</c> names are
+    /// still read; true brings the team pieces back.</summary>
+    public static readonly bool TeamColour = false;
 
     /// <summary>Index of the node named <paramref name="name"/>, −1 = none ("" = the root, 0).</summary>
     public int NodeIndex(string name)
@@ -149,7 +168,7 @@ public sealed class CadAsset
         var sw = Stopwatch.StartNew();
         dir ??= Dir(name);
         var glb = GlbReader.Read(System.IO.Path.Combine(dir, name + ".glb"));
-        var sheet = KinematicSheet.Load(System.IO.Path.Combine(dir, name + ".cinematica.txt"), glb.Pieces.Length);
+        var sheet = KinematicSheet.Of(dir, name, glb);
         string json = System.IO.Path.Combine(dir, "model.json");
         string[] unknown = [];
         var manifest = System.IO.File.Exists(json) ? CadManifest.Load(json) : CadManifest.Default(name, glb, sheet, out unknown); // (G1)
@@ -157,6 +176,7 @@ public sealed class CadAsset
         if (sheet.Belts.Length > 0) Console.WriteLine($"cad: '{name}' has {sheet.Belts.Length} tracks ({sheet.Belts.Sum(b => b.Pads.Length)} pads): they stand still until module G4");
         if (manifest.Name != name) throw new CadFormatException(manifest.File, "name", $"'{manifest.Name}', the folder is '{name}'");
         manifest.Check(glb, sheet);
+        CadSurface.Decode(glb);
         var a = new CadAsset { Name = name, Folder = dir, Glb = glb, Sheet = sheet, Manifest = manifest };
         a.BuildTree();
         a.LoadMs = sw.Elapsed.TotalMilliseconds;
@@ -201,7 +221,7 @@ public sealed class CadAsset
             if (at.Length != 1) throw new CadFormatException(Manifest.File, $"virtualJoints '{n.Name}'", $"the pivot '{n.Pivot}' has {at.Length} points, one expected");
             n.PivotMm = at[0];
         }
-        TeamPiece = Glb.Pieces.Select(p => Manifest.Team.Any(g => CadManifest.GlobMatch(g, p.Path))).ToArray();
+        TeamPiece = Glb.Pieces.Select(p => TeamColour && Manifest.Team.Any(g => CadManifest.GlobMatch(g, p.Path))).ToArray();
     }
 
     // ------------------------------------------------------------------ the session cache
@@ -270,7 +290,7 @@ public sealed class CadAsset
     /// <summary>The model folders of <see cref="Root"/> (those with a <c>model.json</c>) and of <see cref="ExtraRoot"/>, by name.</summary>
     public static string[] Names() => Names(Root, ExtraRoot);
 
-    /// <summary>The model folders of <paramref name="root"/> with a <c>model.json</c> and those of <paramref name="extra"/> with a glb and a sheet.</summary>
+    /// <summary>The model folders of <paramref name="root"/> with a <c>model.json</c> and those of <paramref name="extra"/> with a glb.</summary>
     public static string[] Names(string root, string? extra)
     {
         var names = Directory.Exists(root) ? Directory.GetDirectories(root).Where(d => File.Exists(System.IO.Path.Combine(d, "model.json"))) : [];
@@ -278,11 +298,11 @@ public sealed class CadAsset
         return names.Select(d => System.IO.Path.GetFileName(d)).Distinct().Order(StringComparer.Ordinal).ToArray();
     }
 
-    /// <summary>(G1) <c>NAME/</c> holds <c>NAME.glb</c> and <c>NAME.cinematica.txt</c>.</summary>
+    /// <summary>(G1) <c>NAME/</c> holds <c>NAME.glb</c> (the only file a model must have).</summary>
     public static bool IsModelFolder(string dir)
     {
         string name = System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(dir));
-        return File.Exists(System.IO.Path.Combine(dir, name + ".glb")) && File.Exists(System.IO.Path.Combine(dir, name + ".cinematica.txt"));
+        return File.Exists(System.IO.Path.Combine(dir, name + ".glb"));
     }
 
     // ------------------------------------------------------------------ the visible surface

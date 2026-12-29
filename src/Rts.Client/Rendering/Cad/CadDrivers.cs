@@ -107,7 +107,7 @@ public sealed class CadDrivers
     }
 
     /// <summary>L2: what the recoil or the sway of joint <paramref name="n"/> (it has an <see cref="Added"/> driver) adds this frame, mm or
-    /// degrees. A recoil slides from rest to the joint's upper limit.</summary>
+    /// degrees. A recoil slides from rest by <see cref="RecoilTravel"/>.</summary>
     /// <param name="at">The joint's pivot in the world; <paramref name="arm"/> = <see cref="CadMotion.SwayArm"/> in game units.</param>
     public float Add(int n, ref CadJointMotion m, in MotionSignals s, Vector3 at, in Matrix4x4 parent, float arm, double tick)
     {
@@ -115,8 +115,14 @@ public sealed class CadDrivers
         if (d.Kind == CadDriverKind.Sway) return CadMotion.Sway(ref m, at, _axes[n], parent, s.Unit, arm, d.A, tick * UnitRig.TickSeconds);
         if ((uint)d.Weapon >= (uint)s.Aims.Length) return 0;
         var shot = s.Aims[d.Weapon].Shot;
-        return CadMotion.Recoil(ref m, CadMotion.Uses(shot, d.Barrel, _barrels[d.Weapon]), shot.Tick, tick, _nodes[n].Max - _nodes[n].Rest);
+        float travel = RecoilTravel(_nodes[n]);
+        return MathF.CopySign(CadMotion.Recoil(ref m, CadMotion.Uses(shot, d.Barrel, _barrels[d.Weapon]), shot.Tick, tick, MathF.Abs(travel)), travel);
     }
+
+    /// <summary>How far a recoil joint kicks from rest, signed: to the limit that leaves it the longer way (a sheet may draw its
+    /// slide's axis forwards, with the travel below rest, or backwards, with it above).</summary>
+    public static float RecoilTravel(CadNode node) =>
+        node.Max - node.Rest >= node.Rest - node.Min ? node.Max - node.Rest : node.Min - node.Rest;
 
     /// <summary>The heading (degrees about model up, from model +Z) node <paramref name="node"/> is modelled at: the rests of
     /// the vertical joints from it down to the hull. A turret on a spine curved at rest does not have "ahead" along +Z.</summary>

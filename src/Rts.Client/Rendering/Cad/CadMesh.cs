@@ -6,7 +6,13 @@ namespace Rts.Client.Rendering.Cad;
 
 /// <summary>(Track C, C2) One chunk of a CAD model before upload: the pieces of one pose node, in the model frame at
 /// rest, at most <see cref="CadMesh.MaxChunkVertices"/> vertices (the 16-bit indices of <see cref="MeshBuilder"/>).</summary>
-public sealed record CadChunkData(int Node, MeshBuilder Builder, int[] Pieces);
+public sealed record CadChunkData(int Node, MeshBuilder Builder, int[] Pieces)
+{
+    /// <summary>(TX1) By corner: the glTF material the Vulkan unit shaders read there (null = the corner's own colour) and its place
+    /// on the images. Both null when no corner of the chunk has a material.</summary>
+    public CadSurface?[]? Surfaces { get; init; }
+    public Vector2[]? Uvs { get; init; }
+}
 
 /// <summary>(Track C, C2) A chunk on the GPU: its pose node and its instanced mesh (the unit shader's layout; null = the chunk stands in <see cref="CadMesh.Kept"/>).</summary>
 public sealed record CadChunk(int Node, InstancedMesh Mesh, int Vertices, int Triangles);
@@ -63,9 +69,72 @@ public sealed class CadMesh : IDisposable
         {
             MeshBuilder? cur = null;
             var curPieces = new List<int>();
+            var surfaces = new List<CadSurface?>();
+            var uvs = new List<Vector2>();
+            bool any = false;
+            void Materials(GlbPiece p, int firstFace, int faces)
+            {
+                for (int f = firstFace; f < firstFace + faces; f++)
+                {
+                    int m = f < p.FaceMaterial.Length ? p.FaceMaterial[f] : -1;
+                    CadSurface? s = m >= 0 && Drawn(a, m) ? a.Glb.Surfaces[m] : null;
+                    any |= s != null;
+                    for (int v = p.FaceVertexStart[f]; v < p.FaceVertexStart[f + 1]; v++) Corner(p, s, v);
+                }
+            }
+            void Corner(GlbPiece p, CadSurface? s, int v)
+            {
+                surfaces.Add(s);
+                uvs.Add(s != null && v < p.Uvs.Length ? p.Uvs[v] : default);
+            }
+            // a face with more vertices than a chunk holds (a hand-made glb: one face = one material of an object) goes in by
+            // triangles, each chunk with its own copy of the vertices its triangles use
+            void ByTriangles(GlbPiece p, int pi, int f, Colour colour, in Matrix4x4 xf)
+            {
+                int v0 = p.FaceVertexStart[f], i1 = p.FaceIndexStart[f + 1];
+                int m = f < p.FaceMaterial.Length ? p.FaceMaterial[f] : -1;
+                CadSurface? s = m >= 0 && Drawn(a, m) ? a.Glb.Surfaces[m] : null;
+                var at = new int[p.FaceVertexStart[f + 1] - v0];
+                Array.Fill(at, -1);
+                var used = new List<int>();
+                var local = new List<int>();
+                for (int t = p.FaceIndexStart[f]; t < i1; t += 3)
+                {
+                    int fresh = 0;
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int v = p.Indices[t + k];
+                        if (at[v - v0] < 0 && (k < 1 || v != p.Indices[t]) && (k < 2 || v != p.Indices[t + 1])) fresh++;
+                    }
+                    if ((cur?.VertexCount ?? 0) + used.Count + fresh > MaxChunkVertices) { Emit(colour, xf); Flush(); }
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int v = p.Indices[t + k];
+                        if (at[v - v0] < 0) { at[v - v0] = used.Count; used.Add(v); }
+                        local.Add(at[v - v0]);
+                    }
+                }
+                Emit(colour, xf);
+
+                void Emit(Colour col, in Matrix4x4 to)
+                {
+                    if (used.Count == 0) return;
+                    cur ??= MeshBuilder.Unskinned();
+                    cur.AddIndexed(used.Select(v => p.Positions[v]).ToArray(), used.Select(v => p.Normals[v]).ToArray(), local.ToArray(), col, to);
+                    if (!curPieces.Contains(pi)) curPieces.Add(pi);
+                    any |= s != null;
+                    foreach (int v in used) { Corner(p, s, v); at[v - v0] = -1; }
+                    used.Clear();
+                    local.Clear();
+                }
+            }
             void Flush()
             {
-                if (cur != null && cur.VertexCount > 0) chunks.Add(new CadChunkData(n, cur, curPieces.ToArray()));
+                if (cur != null && cur.VertexCount > 0)
+                    chunks.Add(new CadChunkData(n, cur, curPieces.ToArray()) { Surfaces = any ? surfaces.ToArray() : null, Uvs = any ? uvs.ToArray() : null });
+                surfaces.Clear();
+                uvs.Clear();
+                any = false;
                 cur = null;
                 curPieces = new List<int>();
             }
@@ -79,6 +148,7 @@ public sealed class CadMesh : IDisposable
                     cur ??= MeshBuilder.Unskinned();
                     cur.AddIndexed(p.Positions, p.Normals, p.Indices, pieceColors[pi], xf);
                     curPieces.Add(pi);
+                    Materials(p, 0, p.Faces);
                     continue;
                 }
                 // a piece past the limit goes in by its faces (each face of the glb has its own vertices)
@@ -86,19 +156,25 @@ public sealed class CadMesh : IDisposable
                 {
                     int v0 = p.FaceVertexStart[f], v1 = p.FaceVertexStart[f + 1];
                     int i0 = p.FaceIndexStart[f], i1 = p.FaceIndexStart[f + 1];
-                    if (v1 - v0 > MaxChunkVertices) throw new CadFormatException(a.Glb.File, p.NodeName, $"face {f} has {v1 - v0} vertices, more than one chunk holds");
+                    if (v1 - v0 > MaxChunkVertices) { ByTriangles(p, pi, f, pieceColors[pi], xf); continue; }
                     if (cur != null && cur.VertexCount + (v1 - v0) > MaxChunkVertices) Flush();
                     cur ??= MeshBuilder.Unskinned();
                     var local = new int[i1 - i0];
                     for (int k = 0; k < local.Length; k++) local[k] = p.Indices[i0 + k] - v0;
                     cur.AddIndexed(p.Positions.AsSpan(v0, v1 - v0), p.Normals.AsSpan(v0, v1 - v0), local, pieceColors[pi], xf);
                     if (!curPieces.Contains(pi)) curPieces.Add(pi);
+                    Materials(p, f, 1);
                 }
             }
             Flush();
         }
         return chunks;
     }
+
+    /// <summary>(TX1) A material that is read per pixel: one with images, or any of a hand-made glb that model.json gives no
+    /// palette name (its own numbers count). The CAD exporter's plain materials stay corner colours.</summary>
+    static bool Drawn(CadAsset a, int material) => material < a.Glb.Surfaces.Length &&
+        (a.Glb.Surfaces[material].Textured || a.Glb.General && a.Manifest.PaletteOf(a.Glb.Surfaces[material].Name) == null);
 
     /// <summary>Builds and uploads the chunks (needs the GL context); with <paramref name="keep"/> they stay in <see cref="Kept"/> instead.</summary>
     public static CadMesh Build(CadAsset a, float scale, Colour[] pieceColors, bool keep = false,

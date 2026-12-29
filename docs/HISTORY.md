@@ -4716,3 +4716,11 @@ No history to move: the file had a "Files" table (file → the mode it runs) and
 The table became one section per mode (dispatch, benchmark, AI matches, duels, multiplayer self-test, saves and
 replays, map export), `MpSelfTest.Rejoin.cs` (missing from the table) was added, and a table of the other `tools/`
 folders points to their docs.
+
+## A14 Roster check (merged 2026-12-29, e83bd5ae)
+
+Every buildable unit (162) is built, moves, shoots and dies without the AI (`Rts.Bench -- roster`), then a UEF against Cybran battle is
+equal on 1 and 4 threads, after save/load and in replay. `scenario all` now fails on a scenario-only key that never fires
+(`data/scenarios/player_keys.txt`, verb `silo-auto`). Line `roster` in the merge, medium and mega tiers. No exceptions, reference values
+unchanged. The review found that six missile-defence units never had their guns fired: repaired before the merge. Gate: merge 13/13,
+1:50. Open findings: ROADMAP "Later".

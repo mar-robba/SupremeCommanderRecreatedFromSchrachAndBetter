@@ -86,7 +86,7 @@ public sealed class UnitPass : IDisposable
         /// <summary><see cref="Looks"/>: the patterns of the detail atlas (<c>--detail</c>), surface classes and automatic skins (<c>--materials</c>).</summary>
         public const uint Patterns = 1, Surfaces = 2;
 
-        public ulong Frame, Before, Now, OfFrame, Bones, Seen, Models, Vertices, Skins, Armies, Materials, Lights;
+        public ulong Frame, Before, Now, OfFrame, Bones, Seen, Models, Vertices, Skins, Armies, Materials, Lights, CadMaterials;
         public uint ShadowMap, ShadowSampler;
         public float Time, Shown, Emissive;
         public uint Looks;
@@ -235,6 +235,7 @@ public sealed class UnitPass : IDisposable
         if (_bonesRoom > 0) pass.Reads(_bones);
         if (fromSun) return pass;
         if (_skins != null) pass.Reads(_skins.Block);
+        if (Pool.Materials.Count > 0) pass.Reads(Pool.Materials.Rows);
         return pass.Reads(_armies).Reads(Pool.Skins);
     }
 
@@ -292,6 +293,7 @@ public sealed class UnitPass : IDisposable
         if (!fromSun)
         {
             (given.Skins, given.Armies, given.Lights) = (commands.AddressOf(Pool.Skins), commands.AddressOf(_armies), frame.Lights);
+            given.CadMaterials = Pool.Materials.Count > 0 ? commands.AddressOf(Pool.Materials.Rows) : 0;
             (given.ShadowMap, given.ShadowSampler, given.Shown, given.Emissive) = (shadow.Map, shadow.Sampler, Shown, PostFx.Enabled ? PostFx.Emissive : 1);
             if (_skins != null)
                 (given.Materials, given.Looks) = (commands.AddressOf(_skins.Block), (DetailTextures.Enabled ? UnitsParameters.Patterns : 0) | (UnitRenderer.MaterialsOn ? UnitsParameters.Surfaces : 0));

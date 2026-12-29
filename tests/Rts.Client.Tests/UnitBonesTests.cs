@@ -265,6 +265,13 @@ public class UnitBonesTests
         Assert.Contains(true, raised);
         Assert.Contains(false, raised);
     });
+}
+
+/// <summary>The tests of <see cref="UnitBonesTests"/> that set what a model is drawn from: they run alone (<see cref="ModelSwitches"/>).</summary>
+[Collection(ModelSwitches.Name)]
+public class UnitBonesSwapTests
+{
+    static readonly BlueprintDb Db = PoseTableTests.Db;
 
     /// <summary>The mouth of every barrel in the pose of the frame against the matrices of <see cref="UnitRig"/>: raised, sliding back, on the turret as built from afar; and
     /// none where the weapon aims elsewhere than the turret.</summary>

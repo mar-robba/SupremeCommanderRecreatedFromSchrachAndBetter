@@ -18,6 +18,7 @@ tools/Rts.Bench/ParBench.cs: ParBench -- Rts.Bench parbench [threads] [calls]:
 tools/Rts.Bench/Program.cs: 
 tools/Rts.Bench/ReplayBench.cs: ReplayBench -- Save/replay tools:
 tools/Rts.Bench/ReplayCorpusBench.cs: ReplayCorpusBench -- (A6) The golden replay corpus in the bench (docs/architecture/tools.md "Replay corpus";
+tools/Rts.Bench/Roster.cs: RosterBench -- (A14) roster [faction] [--only ID]:
 tools/Rts.Bench/ScaleProbe.cs: ScaleProbe, MemWalker -- (E1) Scale probe:
 tools/Rts.Bench/Scenario.cs: ScenarioBench -- (A2) Scenario players in the bench (docs/architecture/tools.md "Scenario"):
 tools/Rts.Bench/SpendTracker.cs: SpendTracker -- Diagnostics for AI matches:

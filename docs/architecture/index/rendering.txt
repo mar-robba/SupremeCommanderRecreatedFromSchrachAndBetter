@@ -33,6 +33,7 @@ src/Rts.Client/Rendering/Cad/CadSkeleton.cs: CadJointFate{Kept Merged Welded Sha
 src/Rts.Client/Rendering/Cad/CadSkeletonReport.cs: CadSkeletonReport -- (Track C, S2) --cad-skeleton NAME|all [--cad-dir DIR]:
 src/Rts.Client/Rendering/Cad/CadSpine.cs: CadSpineState, CadSpine -- (Track C, G3) The bend of one unit's spine between two frames:
 src/Rts.Client/Rendering/Cad/CadStage.cs: StageError, CadStage -- (Track C, G1) What the user of the stage got wrong (arguments, files, ffmpeg):
+src/Rts.Client/Rendering/Cad/CadSurface.cs: GlbImage, CadImage, CadSurface -- (TX1) An image as it sits in the glb (PNG bytes), its side checked from its header.
 src/Rts.Client/Rendering/Cad/CadTestUnits.cs: CadTestUnits -- (Track C, G1b) A unit of the simulation made in memory from any CAD model folder, to watch the model live:
 src/Rts.Client/Rendering/Cad/CadTestValues.cs: CadTestValues -- (Track C, G1b) The test values of a CAD model:
 src/Rts.Client/Rendering/Cad/CadTurnPace.cs: CadTurnPace -- (Track C, G3) Whether a rig's legs can follow a body that walks forward and turns at once, asked before it moves (the Choreography sets the pace of its turn by it).
@@ -51,6 +52,7 @@ src/Rts.Client/Rendering/Cad/StageShader.cs: StageShader -- (Track C, G1) The st
 src/Rts.Client/Rendering/Cad/StageVulkan.cs: StageOnCard, StageVulkan -- (VK7) A model of the stage on the card:
 src/Rts.Client/Rendering/CinematicCamera.cs: CinematicCamera -- (V11) Cinematic camera for replays and observers (key F3, flag --cinematic):
 src/Rts.Client/Rendering/CinematicMath.cs: CinematicMath, ActionScorer, CinematicDirector -- (V11) Pure maths of the cinematic camera (no raylib;
+src/Rts.Client/Rendering/Core/CadMaterialPool.cs: CadMaterialRow, CadMaterialPool -- (TX1) One glTF material as the shaders read it (cad-material.glsl).
 src/Rts.Client/Rendering/Core/CargoPlaces.cs: CargoPlaces -- (R5) Where the units a carrier holds are on it, in the space of its model:
 src/Rts.Client/Rendering/Core/FrameUnits.cs: FrameUnits -- The frame's own table:
 src/Rts.Client/Rendering/Core/JointedModels.cs: JointedModel, JointedModels -- A blueprint's jointed CAD model:

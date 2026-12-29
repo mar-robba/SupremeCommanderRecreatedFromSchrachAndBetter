@@ -23,6 +23,8 @@ public enum ScenarioVerb : byte
     Select, Order, Stop, Formation, FireState, Submerge, Paused, GiveUnits, GiveResources, Ping, Enqueue, Dequeue,
     Repeat, SelfDestruct, Enhance, Unenhance, Upgrade, CancelUpgrade, WaypointMove, WaypointDelete, Cheats, Leave,
     Return, DebugSpawn,
+    /// <summary>(A14) `silo-auto ARMY on|off [sel=WHAT]` (Flag; a silo's auto-build).</summary>
+    SiloAuto,
     /// <summary>(M2) `priority ARMY high|normal|low [sel=WHAT]` (Value = <see cref="Systems.EcoPriority"/>) and
     /// `fabpolicy ARMY T` (Mass = threshold, 0 = off).</summary>
     Priority, FabPolicy,

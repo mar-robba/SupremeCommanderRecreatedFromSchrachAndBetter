@@ -20,6 +20,7 @@ bool Skinned(uint skin) {
     return (skin & 0xffu) != 0 && (looks & needed) == needed;
 }
 // What a pixel must know of a skin: the number of the pattern in the table of textures (GpuDevice.MaxTextures: under 4096), and what it does.
+const uint TexturedBit = 1u << 31, TeamBit = 1u << 30; // of a textured CAD model: the rest is the material's number
 const uint AutomaticBit = 1u << 14, OfArmyBit = 1u << 15, HolesBit = 1u << 16;
 uint PatternBits(uint skin, SkinLayer layer, bool ofArmy) {
     return layer.pattern | uint(layer.mode) << 12 | ((skin & 0x8000u) != 0 ? AutomaticBit : 0) | (ofArmy ? OfArmyBit : 0) | (unpackHalf2x16(skin).y < 0 ? HolesBit : 0);

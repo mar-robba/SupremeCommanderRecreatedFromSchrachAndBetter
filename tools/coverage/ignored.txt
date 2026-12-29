@@ -15,3 +15,5 @@ order:TransportTo:finished  # issue-only order: TransportOrders.IssueTransportTo
 event:NoRushTargetDropped  # (M8) no-rush weapon rule: zones rarely in weapon reach; LobbyRulesTests.NoRushDropsWeaponTargetsInForeignZones
 event:BeamPulse  # (U4) only the Monkeylord and the Novax satellite beam (experimentals: the matrix AI builds none); BlueprintSchemaV2Tests, WallTests, NovaxTests
 event:UnitDeployed  # (U1) no unit has a Deploy block until U4 copies FAF numbers (BlueprintSchemaV2Tests)
+event:CongestionDetour  # (E5) needs a standing jam (>= 10 units of one 16x16 sector without progress for 0.5 s): no scenario packs a sector; CongestionTests proves the detour
+event:CongestionReplan  # (E5) as CongestionDetour: a stuck unit ahead of a packed sector; CongestionTests

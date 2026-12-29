@@ -1,0 +1,44 @@
+# (A14) The player commands and the satellite beam no other scenario fires: a factory's queue is shortened and set to
+# repeat, an upgrade is cancelled, a queued waypoint deleted, an enhancement removed, a silo's auto-build switched off,
+# and a Novax Center's satellite burns an enemy power generator.
+name: player_keys
+description: factory dequeue and repeat, cancelled upgrade, deleted waypoint, removed enhancement, silo auto off, Novax beam
+map: 256
+seed: 7
+armies: 2
+factions: uef,cybran
+mass: 100000
+energy: 100000
+camera: 120,120,120
+shot: 300
+ticks: 2000
+
+at 0: money army1 on
+at 0: spawn uef:land_factory_t1 1 army1 at 80,80
+at 0: spawn uef:land_factory_t1 1 army1 at 100,80
+at 0: spawn uef:engineer_t1 1 army1 at 80,110
+at 0: spawn uef:nuke_silo 1 army1 at 60,60
+at 0: spawn uef:exp_satellite 1 army1 at 130,130
+at 0: spawn cybran:pgen_t1 2 army2 at 170,130
+at 2: enqueue army1 sel=land_factory_t1 near=80,80,6 tank_t1 4
+at 3: dequeue army1 sel=land_factory_t1 near=80,80,6 tank_t1 2
+at 3: repeat army1 on sel=land_factory_t1 near=80,80,6
+at 3: upgrade army1 sel=land_factory_t1 near=100,80,6
+at 10: cancelupgrade army1 sel=land_factory_t1 near=100,80,6
+at 3: order army1 sel=engineer_t1 move 110,110
+at 4: order army1 queue sel=engineer_t1 move 120,100
+at 6: waypoint-delete army1 sel=engineer_t1 120,100
+at 3: enhance army1 AdvancedEngineering sel=commander
+at 1800: unenhance army1 right sel=commander
+at 3: silo-auto army1 off sel=nuke_silo
+at 1200: order army1 sel=orbital_satellite attack-move 170,130
+
+expect coverage FactoryDequeueCommand
+expect coverage FactoryRepeatCommand
+expect coverage CancelUpgradeCommand
+expect coverage DeleteWaypointCommand
+expect coverage RemoveEnhancementCommand
+expect coverage SetSiloAutoCommand
+expect coverage NovaxShot
+expect invariants
+

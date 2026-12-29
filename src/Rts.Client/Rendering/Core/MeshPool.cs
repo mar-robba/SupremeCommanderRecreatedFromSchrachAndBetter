@@ -34,10 +34,14 @@ public sealed class MeshPool : IDisposable
         Indices = device.CreateBuffer("units", "model indices", _indexRoom * sizeof(uint));
         _modelRoom = _rows.Length + 16; // some for jointed models
         Models = device.CreateBuffer("units", "models", _modelRoom * Unsafe.SizeOf<ModelRow>());
+        Materials = new CadMaterialPool(device);
         device.Upload<ModelRow>(Models, 0, _rows);
     }
 
     public BlueprintDb Blueprints => _blueprints;
+
+    /// <summary>(TX1) The materials and images of the textured CAD models that are here.</summary>
+    public CadMaterialPool Materials { get; }
 
     /// <summary>How many models there can be: one a blueprint under its number, then <see cref="Drone"/> and <see cref="Rubble"/>, then the extra ones, then the jointed ones there are so far.</summary>
     public int Count => _rows.Length;
@@ -135,7 +139,7 @@ public sealed class MeshPool : IDisposable
             _indexRoom = room;
         }
         _device.Upload(Vertices, UsedVertices * Unsafe.SizeOf<UnitVertex>(), mesh.Vertices);
-        _device.Upload(Skins, UsedVertices * Unsafe.SizeOf<SkinVertex>(), mesh.Skins);
+        _device.Upload(Skins, UsedVertices * Unsafe.SizeOf<SkinVertex>(), mesh.Surfaces.Count == 0 ? mesh.Skins : Materials.Numbered(mesh));
         _device.Upload(Indices, UsedIndices * sizeof(uint), mesh.Indices);
         ModelRow row = mesh.Row;
         for (int i = 0; i < row.LevelCount; i++)
@@ -167,5 +171,6 @@ public sealed class MeshPool : IDisposable
     public void Dispose()
     {
         foreach (BufferHandle buffer in (BufferHandle[])[Vertices, Skins, Indices, Models]) _device.Destroy(buffer);
+        Materials.Dispose();
     }
 }

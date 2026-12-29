@@ -42,7 +42,7 @@ class SelectByChangeTests(unittest.TestCase):
     def test_client_only_skips_the_sim_and_bench_lines(self):
         all_, keep, skipped, _ = self.pick(["src/Rts.Client/GameApp.cs", "tests/Rts.Client.Tests/CameraZoomMathTests.cs"])
         names = [ln.name for ln in keep]
-        for n in ("sim key", "net tests", "reference match", "bench hash", "soak lean", "mp save", "scenario all", "gpu tests"):
+        for n in ("sim key", "net tests", "reference match", "bench hash", "soak lean", "mp save", "scenario all", "roster", "gpu tests"):
             self.assertIn(n, skipped)
         for n in ("build", "client key", "arch check", "arch review", "source checks"):
             self.assertIn(n, names)

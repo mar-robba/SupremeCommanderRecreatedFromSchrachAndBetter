@@ -58,6 +58,7 @@ public sealed class CadClipDef
 /// <code>
 /// giunto  NAME  PARENT|-  rotazione|traslazione  "PX PY PZ"  "DX DY DZ"  REST  MIN  MAX
 /// pezzo   INDEX  JOINT
+/// oggetto NAME   JOINT   (the glb object NAME and the objects below it, unless bound themselves)
 /// clip    NAME  DURATION  CYCLIC(0|1)
 /// chiave  CLIP  JOINT|TRACK  TIME  VALUE  lineare|morbida
 /// cingolo NAME  PARENT|-  "OX OY OZ"  "AX AY AZ"  "SX SY SZ"  X0,Z0;X1,Z1;...  REST  MIN  MAX
@@ -75,6 +76,8 @@ public sealed class KinematicSheet
     public CadJoint[] Joints = [];
     /// <summary>Piece index → its innermost joint's name; pieces not listed are static (on the hull).</summary>
     public Dictionary<int, string> PieceJoint = new();
+    /// <summary>(TX1) The <c>oggetto</c> lines, object name → joint: what a level of detail with its own objects is bound by.</summary>
+    public Dictionary<string, string> ObjectJoint = new(StringComparer.Ordinal);
     public CadClipDef[] Clips = [];
     /// <summary>(G1) The caterpillar tracks, in sheet order.</summary>
     public CadBelt[] Belts = [];
@@ -92,9 +95,21 @@ public sealed class KinematicSheet
     public static KinematicSheet Load(string path, int? pieceCount = null) =>
         Parse(System.IO.File.ReadAllText(path), System.IO.Path.GetFileName(path), pieceCount);
 
-    /// <param name="pieceCount">The glb's piece count: a <c>pezzo</c> line outside 0..pieceCount−1 is refused.</param>
-    public static KinematicSheet Parse(string text, string file, int? pieceCount = null)
+    /// <summary>The sheet <c>NAME.cinematica.txt</c> of the folder <paramref name="dir"/> for its glb; no file = an empty
+    /// sheet, a still model.</summary>
+    public static KinematicSheet Of(string dir, string name, GlbModel glb)
     {
+        string path = System.IO.Path.Combine(dir, name + ".cinematica.txt");
+        return System.IO.File.Exists(path)
+            ? Parse(System.IO.File.ReadAllText(path), System.IO.Path.GetFileName(path), glb.Pieces.Length, glb)
+            : Parse("", System.IO.Path.GetFileName(path), glb.Pieces.Length, glb);
+    }
+
+    /// <param name="pieceCount">The glb's piece count: a <c>pezzo</c> line outside 0..pieceCount−1 is refused.</param>
+    /// <param name="glb">The model, for the <c>oggetto</c> lines (objects by name); without it such a line is refused.</param>
+    public static KinematicSheet Parse(string text, string file, int? pieceCount = null, GlbModel? glb = null)
+    {
+        var objects = new Dictionary<string, (int Line, string Joint)>(StringComparer.Ordinal);
         var sheet = new KinematicSheet { File = file };
         var joints = new List<CadJoint>();
         var clips = new List<CadClipDef>();
@@ -154,6 +169,16 @@ public sealed class KinematicSheet
                     sheet.PieceJoint[idx] = Name(f[2], file, where);
                     break;
                 }
+                case "oggetto":
+                {
+                    Fields(f, 3, file, where, "oggetto NAME JOINT");
+                    string obj = Name(f[1], file, where);
+                    if (glb == null || !glb.ObjectNames.Contains(obj))
+                        throw new CadFormatException(file, where, $"object '{obj}' is not in {glb?.File ?? "a glb"}");
+                    if (!objects.TryAdd(obj, (ln, Name(f[2], file, where))))
+                        throw new CadFormatException(file, where, $"object '{obj}' listed twice (first on line {objects[obj].Line})");
+                    break;
+                }
                 case "clip":
                 {
                     Fields(f, 4, file, where, "clip NAME DURATION CYCLIC");
@@ -195,13 +220,17 @@ public sealed class KinematicSheet
                     pads.Add((ln, f[1], CadBelt.ParsePad(f, file, where, pieceCount)));
                     break;
                 default:
-                    throw new CadFormatException(file, where, $"unknown record '{f[0]}' (giunto, pezzo, clip, chiave, cingolo, pattino)");
+                    throw new CadFormatException(file, where, $"unknown record '{f[0]}' (giunto, pezzo, oggetto, clip, chiave, cingolo, pattino)");
             }
         }
 
         sheet.Joints = Topological(joints, file);
         var names = sheet.Joints.Select(j => j.Name).ToHashSet();
         PlaceBelts(sheet, belts, pads, names, pieceLine, file);
+        foreach (var (obj, (line, joint)) in objects.OrderBy(o => o.Value.Line))
+            if (!names.Contains(joint))
+                throw new CadFormatException(file, $"line {line}", $"object '{obj}' names the unknown joint '{joint}'");
+        if (objects.Count > 0) BindObjects(sheet, glb!, objects, pieceLine, file);
         var beltNames = belts.Select(b => b.Name).ToHashSet();
         foreach (var (idx, joint) in sheet.PieceJoint.OrderBy(p => p.Key))
             if (!names.Contains(joint))
@@ -228,6 +257,27 @@ public sealed class KinematicSheet
         }
         sheet.Clips = clips.ToArray();
         return sheet;
+    }
+
+    /// <summary>Each piece goes to the joint of the nearest bound name of its chain. A <c>pezzo</c> or pad line is the
+    /// piece's own binding: it wins over one inherited from above, and an <c>oggetto</c> of the piece itself beside it is refused.</summary>
+    private static void BindObjects(KinematicSheet sheet, GlbModel glb, Dictionary<string, (int Line, string Joint)> objects,
+        Dictionary<int, int> pieceLine, string file)
+    {
+        foreach (var (name, bound) in objects) sheet.ObjectJoint[name] = bound.Joint;
+        foreach (var p in glb.Pieces)
+            for (int i = 0; i < p.Chain.Length; i++)
+            {
+                if (!objects.TryGetValue(p.Chain[i], out var bound)) continue;
+                if (!pieceLine.TryGetValue(p.Index, out int first))
+                {
+                    pieceLine[p.Index] = bound.Line;
+                    sheet.PieceJoint[p.Index] = bound.Joint;
+                }
+                else if (i == 0 && p.Chain[i] == p.NodeName)
+                    throw new CadFormatException(file, $"line {bound.Line}", $"object '{p.NodeName}' is piece {p.Index}, already listed on line {first}");
+                break;
+            }
     }
 
     /// <summary>(G1) The tracks with their pads; a pad's pieces go to the track's parent joint, where they stand still.</summary>

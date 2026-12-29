@@ -77,7 +77,7 @@ public class CadLightModelTests(ITestOutputHelper output)
             Assert.Equal(2, pads[k].Pieces.Length); // rubber and metal
             Assert.All(pads[k].Pieces, i => Assert.Equal($"nastro/pattino_{k}/guscio", b.Glb.Pieces[i].Path));
         }
-        Assert.Equal("guscio_squadra", Assert.Single(b.Glb.Pieces, p => b.TeamPiece[p.Index]).Path);
+        Assert.Equal("guscio_squadra", Assert.Single(b.Glb.Pieces, p => b.Manifest.Team.Any(g => CadManifest.GlobMatch(g, p.Path))).Path);
         Assert.All(b.Glb.Pieces.Where(p => p.Path.StartsWith("torre", StringComparison.Ordinal)), p => Assert.Equal(p.Path[..p.Path.LastIndexOf('/')], b.Nodes[b.NodeOfPiece[p.Index]].Name));
 
         // the spring that gives the recoil its pivot is a detail and goes; the joint keeps its place, axis and limits (SameMotion)

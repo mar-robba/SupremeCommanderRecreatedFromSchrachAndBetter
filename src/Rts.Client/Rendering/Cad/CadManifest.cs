@@ -120,16 +120,17 @@ public sealed class CadManifest
     public const string NeutralPalette = "hull";
 
     /// <summary>(G1) The manifest of a model folder without <c>model.json</c>: the library's materials, the fit box = the static
-    /// pieces (all, if none is static), no team pieces, no drivers. <paramref name="unknown"/> = the materials it had to guess.</summary>
+    /// pieces (all, if none is static), no team pieces, no drivers. <paramref name="unknown"/> = the materials it had to guess. A
+    /// hand-made glb's own materials get no entry: its names are free and it is drawn with its own numbers and images.</summary>
     public static CadManifest Default(string name, GlbModel glb, KinematicSheet sheet, out string[] unknown)
     {
         var extra = glb.Pieces.Select(p => p.Material).Distinct().Where(s => !LibrarySlots.Contains(s)).Order(StringComparer.Ordinal).ToArray();
-        unknown = extra.Where(s => FamilyPalette(s) == null).ToArray();
+        unknown = glb.General ? [] : extra.Where(s => FamilyPalette(s) == null).ToArray(); // free names: nothing to know
         return new CadManifest
         {
             File = name + " (default manifest)", Format = FormatVersion, Name = name,
             FitBox = glb.Pieces.Any(p => !sheet.PieceJoint.ContainsKey(p.Index)) ? "static" : "all",
-            Materials = LibrarySlots.Zip(DefaultPalette).Concat(extra.Select(s => (s, FamilyPalette(s) ?? NeutralPalette))).ToList(),
+            Materials = LibrarySlots.Zip(DefaultPalette).Concat(extra.Where(_ => !glb.General).Select(s => (s, FamilyPalette(s) ?? NeutralPalette))).ToList(),
         };
     }
 
@@ -280,7 +281,7 @@ public sealed class CadManifest
     {
         var used = glb.Pieces.Select(p => p.Material).Distinct().ToArray();
         foreach (var slot in used)
-            if (PaletteOf(slot) == null) throw new CadFormatException(File, "materials", $"no palette entry for the material '{slot}' the pieces use");
+            if (PaletteOf(slot) == null && !glb.General) throw new CadFormatException(File, "materials", $"no palette entry for the material '{slot}' the pieces use");
         foreach (var (slot, _) in Materials)
             if (!used.Contains(slot) && !LibrarySlots.Contains(slot)) throw new CadFormatException(File, "materials." + slot, "neither a material of the pieces nor a slot of the CAD library");
         var paths = glb.Pieces.Select(p => p.Path).ToArray();
