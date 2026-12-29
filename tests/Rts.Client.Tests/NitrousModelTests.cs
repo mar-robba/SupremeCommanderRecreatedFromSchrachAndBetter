@@ -90,7 +90,12 @@ public class NitrousModelTests
         foreach (var m in new[] { hull, turret })
             for (int i = 0; i < m.VertexCount; i++) Assert.Equal(Vector2.Zero, m.SkinData(i).Skin);
     }
+}
 
+/// <summary>The tests of <see cref="NitrousModelTests"/> that set what a model is drawn from: they run alone (<see cref="ModelSwitches"/>).</summary>
+[Collection(ModelSwitches.Name)]
+public class NitrousModelSwapTests
+{
     [Fact]
     public void ModelSwapParsesAndChangesOnlyTheNamedBlueprint()
     {

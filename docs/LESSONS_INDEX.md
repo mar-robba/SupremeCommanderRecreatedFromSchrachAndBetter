@@ -189,6 +189,7 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Quello che nessuna immagine dice di tasti e mouse**: prima di cambiare uno strato si scrive, sul codice vecchio, il test di ciò che la prova scelta non vede.
 
 - **Un attributo di assembly in un file collegato**: `[assembly: CollectionBehavior(DisableTestParallelization)]` in un file compilato anche da un altro progetto ha reso seriale la suite del client per settimane (da 72db8a51) senza un test rosso; gli attributi di assembly stanno in un file non collegato (`Rts.Gpu.Tests/OneAtATime.cs`), e il parallelismo si vede dai tempi sovrapposti del trx, non dalla configurazione.
+- **Un test che cambia uno stato di tutto il programma mentre altri lo leggono**: chi scrive `ShapeSwaps` o `CadCli` sta in `[Collection(ModelSwitches.Name)]`; `finally` non basta.
 
 ## 14. Strumenti di prova
 - **Lo strumento di prova con regole sue**: uno strumento che crea stato usa le stesse regole del gioco, tolta solo quella che deve togliere.

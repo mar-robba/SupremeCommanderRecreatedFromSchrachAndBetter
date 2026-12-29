@@ -12,7 +12,7 @@ namespace Rts.Client.Tests;
 /// <summary>The jointed CAD models as models of the pool: pose nodes as bones. Over the models of the game; with <c>RTS_CAD_DIR</c> also over those of that folder.</summary>
 public class JointedModelsTests
 {
-    static readonly BlueprintDb Blueprints = BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir);
+    internal static readonly BlueprintDb Blueprints = BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir);
 
     static IEnumerable<CadAsset> AtHand()
     {
@@ -80,6 +80,36 @@ public class JointedModelsTests
             foreach (ref readonly UnitVertex v in mesh.Vertices) Assert.True(Vector3.Distance(v.Position + new Vector3(0, 0.5f, 0), middle) <= mesh.Row.Radius * 1.0001f);
         }
     }
+
+    /// <summary>The picture and the shadow draw only triangles that go against the clock, seen from where their normals point.</summary>
+    [Fact]
+    public void TrianglesFaceWhereTheirNormalsPoint()
+    {
+        foreach (CadAsset asset in AtHand())
+        {
+            double away = 0, all = 0;
+            foreach (CadChunkData chunk in CadMesh.BuildChunks(asset, 1, UnitModels.CadColors(asset)))
+            {
+                var part = chunk.Builder.Build();
+                for (int i = 0; i < part.Indices!.Length; i += 3)
+                {
+                    var (a, b, c) = (part.Indices[i], part.Indices[i + 1], part.Indices[i + 2]);
+                    Vector3 face = Vector3.Cross(part.Positions[b] - part.Positions[a], part.Positions[c] - part.Positions[a]);
+                    double area = face.Length();
+                    all += area;
+                    if (Vector3.Dot(face, part.Normals![a] + part.Normals[b] + part.Normals[c]) < 0) away += area;
+                }
+            }
+            Assert.True(away <= 1e-3 * all, $"{asset.Name}: {100 * away / all:0.00}% of the surface faces inwards");
+        }
+    }
+}
+
+/// <summary>The tests of <see cref="JointedModelsTests"/> that set what a model is drawn from: they run alone (<see cref="ModelSwitches"/>).</summary>
+[Collection(ModelSwitches.Name)]
+public class JointedModelsSwapTests
+{
+    static BlueprintDb Blueprints => JointedModelsTests.Blueprints;
 
     /// <summary>A unit in the picture is a row of the frame with the animator's matrices of this frame as bones, whoever asks for its pose first; and a swap or the
     /// switch shows at once, in a pause too.</summary>
@@ -161,27 +191,4 @@ public class JointedModelsTests
             return frame.Count;
         }
     });
-
-    /// <summary>The picture and the shadow draw only triangles that go against the clock, seen from where their normals point.</summary>
-    [Fact]
-    public void TrianglesFaceWhereTheirNormalsPoint()
-    {
-        foreach (CadAsset asset in AtHand())
-        {
-            double away = 0, all = 0;
-            foreach (CadChunkData chunk in CadMesh.BuildChunks(asset, 1, UnitModels.CadColors(asset)))
-            {
-                var part = chunk.Builder.Build();
-                for (int i = 0; i < part.Indices!.Length; i += 3)
-                {
-                    var (a, b, c) = (part.Indices[i], part.Indices[i + 1], part.Indices[i + 2]);
-                    Vector3 face = Vector3.Cross(part.Positions[b] - part.Positions[a], part.Positions[c] - part.Positions[a]);
-                    double area = face.Length();
-                    all += area;
-                    if (Vector3.Dot(face, part.Normals![a] + part.Normals[b] + part.Normals[c]) < 0) away += area;
-                }
-            }
-            Assert.True(away <= 1e-3 * all, $"{asset.Name}: {100 * away / all:0.00}% of the surface faces inwards");
-        }
-    }
 }
