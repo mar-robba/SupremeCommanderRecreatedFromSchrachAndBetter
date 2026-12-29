@@ -41,6 +41,23 @@ G4 = tracks / wheels / torso stand still (paused module, "does not move here", n
    which the gun rule needs (G2).
 6. centipiede_eroe strikes nothing in the stage fight: 1.
 
+## Repairs, look and weapons (2026-12-29, general rules)
+
+Faults 1, 2 and 5 below the table are repaired: team colour on all 17 (visible share, %), the name families have their shade,
+antiaerea_mk3 and flapjack have a weapon, castoro's crane is none, fennec's wheels are no longer four extra guns.
+
+| model | team % | weapon markers | model | team % | weapon markers |
+|---|---|---|---|---|---|
+| antiaerea_mk3 | 18 | 1 | fennec | 18 | 1 |
+| archer | 23 | 2 | flapjack | 16 | 2 |
+| bastione | 17 | 4 | maglio | 20 | 1 |
+| busto_marine | 16 | 2 | medusa | 24 | 1 |
+| carro_hover | 22 | 7 | striker | 19 | 1 |
+| castoro | 19 | 0 | tarantola | 19 | 3 |
+| centipiede | 18 | 10 | vedova | 25 | 2 |
+| centipiede_eroe | 23 | 20 | vespro | 24 | 1 |
+| centipiede_tronco | 23 | 4 | | | |
+
 ## Not covered
 
 **The light copy and levels of 16 models** (all but antiaerea_mk3): the run was stopped at the session's context cap (vedova was
