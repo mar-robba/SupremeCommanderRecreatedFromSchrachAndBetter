@@ -9,7 +9,8 @@ namespace Rts.Client.UI;
 
 /// <summary>
 /// Engineer / commander construction menu: the union of the selected builders' buildable structures, grouped in
-/// tabs (Economy, Factory, Defense, Intel). Click or hotkey (Z X C V B N) starts placement; Tab / Shift+Tab
+/// tabs (Economy, Factory, Defense, Intel). Click or hotkey (the slot keys, or the family key of the Hotbuild scheme,
+/// see <see cref="Hotbuild"/>) starts placement; Tab / Shift+Tab
 /// switches tab. T2/T3 builders get tier pills (T1/T2/T3/EXP, T / Shift+T cycles, default = highest non-experimental
 /// tier) that filter the items so the hotkeys stay on six slots. Tooltips show cost, build time and description.
 /// Mobile experimentals (Fatboy) are placed like structures; mobile factories get the factory panel instead.
@@ -17,7 +18,12 @@ namespace Rts.Client.UI;
 public sealed class BuildMenu
 {
     public static Key[] SlotKeys => Hotkeys.BuildSlots.Keys;
-    public static readonly string[] SlotNames = ["Z", "X", "C", "V", "B", "N"];
+    /// <summary>(I6a) The key badge of an item: its family key in the Hotbuild scheme, else its slot's key.</summary>
+    private static string? Badge(UnitBlueprint bp, int slot)
+    {
+        if (Hotkeys.Scheme != KeyScheme.Hotbuild) return Hotkeys.BuildSlots.SlotLabel(slot);
+        return Hotbuild.FamilyOf(bp) is BuildFamily f && Hotbuild.KeyOf(f) is { Keys.Length: > 0 } k ? k.Label : null;
+    }
     /// <summary>Cycles the tech tier filter (T1/T2/T3) in the build menu and factory panel.</summary>
     public static Key TierKey => Hotkeys.BuildTier.Key;
     private static readonly BuildTab[] MainTabs = [BuildTab.Economy, BuildTab.Factory, BuildTab.Defense, BuildTab.Intel];
@@ -135,11 +141,27 @@ public sealed class BuildMenu
                 _tab = tabs[((i < 0 ? 0 : i) + (Ui.Shift ? tabs.Count - 1 : 1)) % tabs.Count];
             }
         }
-        if (Ui.Ctrl || Ui.Alt) return;
-        if (Hotkeys.BuildTier.Pressed()) CycleTier(Ui.Shift ? -1 : 1);
+        if (Ui.Ctrl) return;
+        // Alt + letter is an order or a camera key unless the binding itself has Alt (Hotbuild moves tier and slots there).
+        bool Free(Hotkey h) => !Ui.Alt || (h.Mods & KeyMods.Alt) != 0;
+        if (Free(Hotkeys.BuildTier) && Hotkeys.BuildTier.Pressed()) CycleTier(Ui.Shift ? -1 : 1);
         var items = _byTab[_tab];
-        for (int k = 0; k < SlotKeys.Length && k < items.Count; k++)
-            if (Hotkeys.BuildSlots.PressedIndex() == k) Choose(items[k]);
+        int slot = Free(Hotkeys.BuildSlots) ? Hotkeys.BuildSlots.PressedIndex() : -1;
+        if (slot >= 0 && slot < items.Count) Choose(items[slot]);
+        for (int f = 0; f < Hotbuild.Keys.Length; f++)
+            if (Hotbuild.Keys[f].Pressed()) ChooseFamily((BuildFamily)f);
+    }
+
+    /// <summary>(I6a) A family key: places the family's next structure and shows its tier and tab.</summary>
+    private void ChooseFamily(BuildFamily family)
+    {
+        int placing = _sel.Placement.Active ? _sel.Placement.BpIndex : -1;
+        int bp = Hotbuild.Next(Hotbuild.Cycle(_all, _ctx.Db, family), placing);
+        if (bp < 0) return;
+        var ob = _ctx.Db[bp];
+        _tier = ob.Tech;
+        _tab = UnitIcons.TabOf(ob);
+        Choose(bp);
     }
 
     private void Choose(int bp)
@@ -170,11 +192,11 @@ public sealed class BuildMenu
             Ui.Text(name, tx, ty, fs, count > 0 ? (t == _tab ? Colour.White : Ui.TextColor) : Ui.TextFaint, true);
             Ui.Text(count.ToString(), tx + w, ty, fs, count > 0 ? Ui.Accent : Ui.TextFaint, true);
             if (st.Left) _tab = t;
-            if (st.Hover) Ui.Tooltip(tr, $"{UnitIcons.TabName(t)} structures", "Tab / Shift+Tab: next / previous category");
+            if (st.Hover) Ui.Tooltip(tr, $"{UnitIcons.TabName(t)} structures", $"{Hotkeys.BuildCategory.Label} (Shift: previous): next category");
             x += tr.Width + Gap;
         }
         float hintX = x + Ui.P(4);
-        string hint = "Tab: category";
+        string hint = Hotkeys.BuildCategory.Label + ": category";
         if (_tiers.Count > 1)
         {
             // Tier pills, right-aligned.
@@ -188,7 +210,7 @@ public sealed class BuildMenu
                 var ps = Ui.Button(pr, true, on, tint);
                 Ui.TextCentered(TierLabel(t), pr, Ui.F(11.5f), on ? Colour.White : Ui.TextDim, true);
                 if (ps.Left) _tier = t;
-                if (ps.Hover) Ui.Tooltip(pr, t >= 4 ? "Experimental" : $"Tech {t}", "T / Shift+T: next / previous tier");
+                if (ps.Hover) Ui.Tooltip(pr, t >= 4 ? "Experimental" : $"Tech {t}", $"{Hotkeys.BuildTier.Label} (Shift: previous): next tier");
                 px += PillWidth(t) + Ui.P(3);
             }
             hint = "";
@@ -210,14 +232,14 @@ public sealed class BuildMenu
             if (br.Y + br.Height > r.Y + r.Height - Ui.P(2)) break;
             var st = Ui.Button(br, true, bpi == placing);
             UnitIcons.Draw(br, bp);
-            string? key = i < SlotNames.Length ? SlotNames[i] : null;
+            string? key = Badge(bp, i);
             if (key != null) Ui.HotkeyBadge(br, key);
             if (st.Left) Choose(bpi);
             if (st.Hover)
             {
                 var (rate, n) = BuildRate(snap, bpi);
                 UnitCard.Request(_ctx.Db, br, bpi, key, rate, n, // (I4) the unit card
-                    "Click to place · Shift+click on the map queues more · Shift+drag lays a line · R rotates · right-click / Esc cancels");
+                    "Click to place · Shift+click on the map queues more · Shift+drag lays a line · " + Hotkeys.Rotate90.Label + " rotates · right-click / Esc cancels");
             }
         }
     }

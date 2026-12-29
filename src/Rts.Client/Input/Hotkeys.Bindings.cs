@@ -13,12 +13,20 @@ public enum BindResult : byte { Ok, Clash, Fixed, Invalid }
 /// ONE key + modifiers; a row of slots (arrows, 0-9, 1-5, Z X C V B N, Ctrl+Shift+L A N E) rebinds as a whole row (the
 /// same number of distinct keys, one modifier set); entries on Esc stay fixed. The table is kept clash-free
 /// (<see cref="Clashes"/>: same key + mods in overlapping scopes without a common Share tag). Persisted as one string in
-/// <c>AppSettings.KeyBindings</c>: <c>"v2;Stop=Ctrl+X;BuildSlots=Q W E R T Y"</c> (only non-default entries; names of
+/// <c>AppSettings.KeyBindings</c>: <c>"v3;scheme=Hotbuild;Stop=Ctrl+X;BuildSlots=Q W E R T Y"</c> (the player's bindings only; names of
 /// <see cref="Key"/>, digits also "1"); unknown ids, bad keys and clashing entries are ignored, never a crash.
 /// </summary>
 public static partial class Hotkeys
 {
-    public const int BindingsVersion = 2;
+    public const int BindingsVersion = 3;
+    private const string SchemeItem = "scheme";
+
+    /// <summary>(I6a) The current key scheme.</summary>
+    public static KeyScheme Scheme { get; private set; }
+
+    /// <summary>The player's own bindings, whatever the scheme (empty keys = "None"). The effective bindings are
+    /// rebuilt from the scheme's base and this.</summary>
+    private static readonly Dictionary<Hotkey, (Key[] Keys, KeyMods Mods)> Own = [];
     private const string NoKey = "None";
 
     /// <summary>Keyboard source of <see cref="Hotkey.Pressed"/> (tests inject a fake).</summary>
@@ -67,7 +75,7 @@ public static partial class Hotkeys
 
     private static bool Clash(Hotkey other, Key[] keys, KeyMods mods, Hotkey h)
     {
-        if (other.Mods != mods || !Overlaps(other.Scope, h.Scope)) return false;
+        if (!other.Active || other.Mods != mods || !Overlaps(other.Scope, h.Scope)) return false;
         if (h.Share != null && h.Share == other.Share) return false;
         foreach (var k in keys) if (other.Keys.Contains(k)) return true;
         return false;
@@ -90,7 +98,8 @@ public static partial class Hotkeys
         if (!ValidBinding(h, keys)) return BindResult.Invalid;
         clashes = ClashesWith(h, keys, mods);
         if (clashes.Count > 0) return BindResult.Clash;
-        Set(h, keys, mods);
+        Keep(h, keys, mods);
+        Rebuild();
         return BindResult.Ok;
     }
 
@@ -119,22 +128,58 @@ public static partial class Hotkeys
             why = $"{left[0].A.Action} / {left[0].B.Action} would clash on {KeyName(left[0].Key)}";
             return false;
         }
-        Revision++;
+        Keep(h, keys, mods);
+        foreach (var c in clashes) Keep(c, oldKeys, oldMods);
+        Rebuild();
         return true;
     }
 
-    /// <summary>Back to the table's default (refused like <see cref="TryBind"/> when another entry took that key).</summary>
-    public static BindResult Reset(Hotkey h, out List<Hotkey> clashes) => TryBind(h, h.DefaultKeys, h.DefaultMods, out clashes);
+    /// <summary>Back to the scheme's binding (refused like <see cref="TryBind"/> when another entry took that key).</summary>
+    public static BindResult Reset(Hotkey h, out List<Hotkey> clashes) => TryBind(h, h.BaseKeys, h.BaseMods, out clashes);
 
+    /// <summary>Forgets every binding of the player's; the scheme stays.</summary>
     public static void ResetAll()
     {
-        foreach (var h in All) if (!h.IsDefault) h.SetBinding(h.DefaultKeys, h.DefaultMods);
-        Revision++;
+        Own.Clear();
+        Rebuild();
     }
 
-    private static void Set(Hotkey h, Key[] keys, KeyMods mods)
+    /// <summary>(I6a) Switches the key scheme; the player's bindings stay. Where one of them takes a key the new scheme
+    /// gives to another entry, the player's wins and that entry has no key.</summary>
+    public static void SetScheme(KeyScheme scheme)
     {
-        h.SetBinding(keys, mods);
+        Scheme = scheme;
+        Rebuild();
+    }
+
+    private static void Keep(Hotkey h, Key[] keys, KeyMods mods)
+    {
+        if (mods == h.BaseMods && keys.AsSpan().SequenceEqual(h.BaseKeys)) Own.Remove(h);
+        else Own[h] = (keys, mods);
+    }
+
+    private static void Overlay()
+    {
+        foreach (var h in All)
+        {
+            h.SetScheme(Scheme);
+            if (Own.TryGetValue(h, out var o)) h.SetBinding(o.Keys, o.Mods);
+            else h.SetBinding(h.BaseKeys, h.BaseMods);
+        }
+    }
+
+    /// <summary>Of two entries of the player's, which one is left without a key: the family key, else the later one.</summary>
+    private static Hotkey Loser(Hotkey a, Hotkey b) => a.SchemeOnly ? a : b;
+
+    private static void Rebuild()
+    {
+        Overlay();
+        for (var cl = Clashes(All); cl.Count > 0; cl = Clashes(All))
+        {
+            var (a, b, _) = cl[0];
+            var lose = !Own.ContainsKey(a) ? a : !Own.ContainsKey(b) ? b : Loser(a, b);
+            lose.SetBinding([], lose.BaseMods);
+        }
         Revision++;
     }
 
@@ -178,24 +223,34 @@ public static partial class Hotkeys
         return Enum.TryParse(t, ignoreCase: true, out k) && Bindable(k);
     }
 
-    /// <summary>The non-default bindings as the settings string (empty = all defaults).</summary>
+    /// <summary>The scheme and the player's bindings as the settings string (empty = SupCom, all defaults).</summary>
     public static string ExportBindings()
     {
-        var parts = All.Where(h => !h.IsDefault).Select(h => h.Id + "=" + (h.Keys.Length == 0 ? NoKey : Spec(h.Keys, h.Mods))).ToList();
+        var parts = new List<string>();
+        if (Scheme != KeyScheme.SupCom) parts.Add(SchemeItem + "=" + Scheme);
+        foreach (var h in All)
+        {
+            if (Own.TryGetValue(h, out var o)) parts.Add(h.Id + "=" + (o.Keys.Length == 0 ? NoKey : Spec(o.Keys, o.Mods)));
+            // A newer entry that gave its key to an older binding of the player's (the file now says the newer version).
+            else if (h.Keys.Length == 0 && h.Since > 1 && !h.SchemeDependent) parts.Add(h.Id + "=" + NoKey);
+        }
         return parts.Count == 0 ? "" : "v" + BindingsVersion + ";" + string.Join(";", parts);
     }
 
-    /// <summary>Settings file: resets every entry, then applies the saved bindings (see <see cref="ApplyBindings"/>).</summary>
+    /// <summary>Settings file: SupCom and no binding of the player's, then applies the saved string.</summary>
     public static int LoadBindings(string? saved)
     {
-        ResetAll();
+        Own.Clear();
+        Scheme = KeyScheme.SupCom;
+        Rebuild();
         return ApplyBindings(saved, out _);
     }
 
     /// <summary>
-    /// Applies "Id=Spec" items (separated by ';' or ','; a "vN" item = format version) on top of the current bindings.
-    /// Unknown ids, unparsable or invalid keys and fixed entries are skipped (<paramref name="skipped"/>); then, while
-    /// the table has a clash, the later-applied entry of the pair goes back to its default. Returns the entries applied.
+    /// Applies "Id=Spec" items (separated by ';' or ','; a "vN" item = format version, "scheme=Hotbuild" = the scheme)
+    /// on top of the current bindings. Unknown ids, unparsable or invalid keys and fixed entries are skipped
+    /// (<paramref name="skipped"/>); of two clashing bindings the later-applied one is dropped, except between entries
+    /// that depend on the scheme in a v3 string, where it is kept and only left without a key. Returns the entries applied.
     /// </summary>
     public static int ApplyBindings(string? text, out List<string> skipped)
     {
@@ -212,6 +267,12 @@ public static partial class Hotkeys
                 else skipped.Add(raw);
                 continue; // versions > 1 are read best-effort (same item format)
             }
+            if (raw[..eq].Trim().Equals(SchemeItem, StringComparison.OrdinalIgnoreCase))
+            {
+                if (Enum.TryParse(raw[(eq + 1)..].Trim(), ignoreCase: true, out KeyScheme sc) && Enum.IsDefined(sc)) Scheme = sc;
+                else skipped.Add(raw);
+                continue;
+            }
             var h = ById(raw[..eq].Trim());
             Key[] keys = [];
             var mods = KeyMods.None;
@@ -222,28 +283,35 @@ public static partial class Hotkeys
                 skipped.Add(raw);
                 continue;
             }
-            h.SetBinding(keys, mods);
+            h.SetScheme(Scheme);
+            if (none) mods = h.BaseMods;
+            Keep(h, keys, mods);
             applied.Remove(h);
-            applied.Add(h);
+            if (Own.ContainsKey(h)) applied.Add(h);
         }
+        Overlay();
         for (var cl = Clashes(All); cl.Count > 0; cl = Clashes(All))
         {
             var (a, b, _) = cl[0];
-            int ia = applied.IndexOf(a), ib = applied.IndexOf(b);
-            // The one applied later; an entry still on its default is never the one to undo (defaults never clash).
-            // An older string cannot know an entry added after it: that entry gives up its key, never the player's one.
-            var newer = a.IsDefault && a.Since > version ? a : b.IsDefault && b.Since > version ? b : null;
+            bool ownA = Own.ContainsKey(a), ownB = Own.ContainsKey(b);
+            // An older string cannot know an entry added after it, and a v3 string was written knowing that the other
+            // scheme's base may clash: the entry on its base gives up its key, never the player's one.
+            var newer = !ownA && Yields(a, version) ? a : !ownB && Yields(b, version) ? b : null;
+            if (newer == null && ownA && ownB && version >= 3 && (a.SchemeDependent || b.SchemeDependent)) newer = Loser(a, b);
             if (newer != null)
             {
-                newer.SetBinding([], newer.DefaultMods);
+                newer.SetBinding([], newer.BaseMods);
                 continue;
             }
-            var undo = a.IsDefault ? b : b.IsDefault ? a : ia > ib ? a : b;
+            var undo = !ownA ? b : !ownB ? a : applied.IndexOf(a) > applied.IndexOf(b) ? a : b;
             skipped.Add(undo.Id + "=" + Spec(undo.Keys, undo.Mods));
-            undo.SetBinding(undo.DefaultKeys, undo.DefaultMods);
+            Own.Remove(undo);
+            undo.SetBinding(undo.BaseKeys, undo.BaseMods);
             applied.Remove(undo);
         }
         Revision++;
         return applied.Count;
     }
+
+    private static bool Yields(Hotkey h, int version) => h.Since > version || (version >= 3 && h.SchemeDependent);
 }

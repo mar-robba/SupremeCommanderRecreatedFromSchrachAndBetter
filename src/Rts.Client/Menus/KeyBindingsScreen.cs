@@ -32,8 +32,19 @@ public sealed class KeyBindingsScreen
     private Colour _statusColor = Ui.TextDim;
     private float _scroll;
 
-    private static readonly (string? Group, Hotkey? Key)[] Items =
-        Hotkeys.Groups.SelectMany(g => new (string?, Hotkey?)[] { (g, null) }.Concat(Hotkeys.All.Where(h => h.Group == g).Select(h => ((string?)null, (Hotkey?)h)))).ToArray();
+    private (string? Group, Hotkey? Key)[] _items = [];
+    private KeyScheme? _itemsOf;
+
+    /// <summary>Group headers and the entries of the current scheme.</summary>
+    private (string? Group, Hotkey? Key)[] Items()
+    {
+        if (_itemsOf != Hotkeys.Scheme)
+        {
+            _itemsOf = Hotkeys.Scheme;
+            _items = Hotkeys.Groups.SelectMany(g => new (string?, Hotkey?)[] { (g, null) }.Concat(Hotkeys.All.Where(h => h.Group == g && h.Active).Select(h => ((string?)null, (Hotkey?)h)))).ToArray();
+        }
+        return _items;
+    }
 
     public KeyBindingsScreen()
     {
@@ -45,7 +56,20 @@ public sealed class KeyBindingsScreen
     {
         float pad = Ui.P(14);
         int fs = Ui.F(12);
-        Ui.Text("Click a key to change it (hold Shift / Ctrl / Alt for a combination). Right click: default.", panel.X + pad, panel.Y + Ui.P(12), Ui.F(11.5f), Ui.TextDim);
+        Ui.Text("Scheme", panel.X + pad, panel.Y + Ui.P(12), Ui.F(12), Ui.TextColor, true);
+        float sx = panel.X + pad + Ui.P(60);
+        foreach (var scheme in Enum.GetValues<KeyScheme>())
+        {
+            bool on = Hotkeys.Scheme == scheme;
+            if (MenuUi.BigButton(Ui.R(sx, panel.Y + Ui.P(7), Ui.P(90), Ui.P(24)), scheme.ToString(), !Capturing, on, 12) && !Capturing && !on)
+            {
+                Hotkeys.SetScheme(scheme);
+                Changed = true;
+                SetStatus(scheme == KeyScheme.Hotbuild ? "Hotbuild: one key per structure family, again for the next one." : "SupCom keys.", Ui.Good);
+            }
+            sx += Ui.P(96);
+        }
+        Ui.Text("Click a key to change it (Shift / Ctrl / Alt: combination). Right click: default.", sx + Ui.P(10), panel.Y + Ui.P(12), Ui.F(11), Ui.TextDim);
         var resetAll = Ui.R(panel.X + panel.Width - pad - Ui.P(100), panel.Y + Ui.P(7), Ui.P(100), Ui.P(24));
         if (MenuUi.BigButton(resetAll, "Reset all", !Capturing, false, 12) && !Capturing)
         {
@@ -56,18 +80,19 @@ public sealed class KeyBindingsScreen
 
         var list = Ui.R(panel.X + Ui.P(6), panel.Y + Ui.P(38), panel.Width - Ui.P(12), panel.Height - Ui.P(38) - Ui.P(30));
         float rowH = Ui.P(23);
-        float content = Items.Length * rowH;
+        var items = Items();
+        float content = items.Length * rowH;
         if (!Capturing && Ui.Hover(list)) _scroll -= UserInput.Wheel() * rowH * 3;
         _scroll = Math.Clamp(_scroll, 0, MathF.Max(0, content - list.Height));
 
         Draw2D.BeginScissor((int)list.X, (int)list.Y, (int)list.Width, (int)list.Height);
         bool inList = Ui.Hover(list) && !Capturing;
         float keyX = list.X + list.Width - Ui.P(300), keyW = Ui.P(210);
-        for (int i = 0; i < Items.Length; i++)
+        for (int i = 0; i < items.Length; i++)
         {
             float y = list.Y + i * rowH - _scroll;
             if (y + rowH < list.Y || y > list.Y + list.Height) continue;
-            var (group, h) = Items[i];
+            var (group, h) = items[i];
             if (group != null)
             {
                 Ui.Text(group.ToUpperInvariant(), list.X + Ui.P(8), y + Ui.P(6), Ui.F(11), Ui.Accent, true);
@@ -172,7 +197,7 @@ public sealed class KeyBindingsScreen
     private void ResetOne(Hotkey h)
     {
         if (h.IsDefault) return;
-        Finish(h, h.DefaultKeys, h.DefaultMods);
+        Finish(h, h.BaseKeys, h.BaseMods);
     }
 
     private void ClashPrompt(RectF panel)
@@ -219,7 +244,7 @@ public sealed class KeyBindingsScreen
 
     private static string Preview(Key[] keys, KeyMods mods) => Hotkeys.ModsPrefix(mods) + string.Join(" ", keys.Select(Hotkeys.KeyName));
 
-    private static string DefaultLabel(Hotkey h) => Preview(h.DefaultKeys, h.DefaultMods);
+    private static string DefaultLabel(Hotkey h) => Preview(h.BaseKeys, h.BaseMods);
 
     private void SetStatus(string s, Colour c) => (_status, _statusColor) = (s, c);
 }
