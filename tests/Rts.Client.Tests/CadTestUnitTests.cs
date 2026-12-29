@@ -104,10 +104,10 @@ public class CadTestUnitTests
     }
 
     [Fact]
-    public void AModelWithoutDriversAimsWithItsHull()
+    public void AModelWithoutAYawJointAimsWithItsHull() // (G6) drivers or not: a box has no joints
     {
-        Assert.All(Box("a", 5).Weapons, w => Assert.True(w.HullAimed));
-        Assert.All(Box("a", 5, drivers: true).Weapons, w => Assert.False(w.HullAimed));
+        foreach (bool drivers in new[] { false, true })
+            Assert.All(Box("a", 5, drivers).Weapons, w => Assert.True(w.HullAimed && w.YawMin == 0 && w.YawMax == 0));
     }
 
     /// <summary>A model whose origin is not under it (the hip of a leg) is raised to stand on the ground; one drawn above it hovers.</summary>

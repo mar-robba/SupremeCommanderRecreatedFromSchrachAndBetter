@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Merge checks (WORKFLOW "Lifecycle of a wave"): a wrapper of `python3 -I tools/test/check.py merge` (Roadmap 2 A4),
+# Merge checks (WORKFLOW "Lifecycle of a wave"): a wrapper of `python3 -I tools/test/check.py merge` (Roadmap 2 A4; 4 min, the main tests of what changed),
 # run in the checkout this script lives in. The 20-30 line summary goes to <log>; exit 1 when a line fails.
 # usage: bash tools/agents/merge-check.sh <log> [screenshot args...]
 #   screenshot args (optional) = client arguments of one visual check, e.g. --demo --screenshot screenshots/m.png

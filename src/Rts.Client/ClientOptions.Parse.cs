@@ -29,7 +29,7 @@ public sealed partial class ClientOptions
                 or "--nofog" or "--nosound" or "--sound" or "--volume" or "--sfx-volume" or "--music-volume" or "--nomusic" or "--name"
                 or "--perf-log" or "--perf-plain" or "--fixed-clock" or "--hidden" or "--mouse" or "--terrain-lod" or "--settings-tab" or "--render-scale" or "--postfx"
                 or "--terrain-shadows" or "--strata" or "--unit-lod" or "--sun-elevation" or "--minimap" or "--hud" or "--detail"
-                or "--materials" or "--anim" or "--icons" or "--model-swap" or "--lights" or "--damage" or "--trails" or "--soft" or "--buildfx" or "--watersky"
+                or "--materials" or "--anim" or "--icons" or "--model-swap" or "--lights" or "--damage" or "--trails" or "--soft" or "--buildfx" or "--labfx" or "--watersky"
                 or "--bind" or "--keys-capture" or "--ui-gallery" or "--ai-intent" or "--unit-db" or "--hitboxes"
                 or "--cad" or "--cad-info" or "--cad-pose" or "--cad-clip" or "--cad-joints" or "--cad-dir" or "--cad-test")) { gameArg = true; playArg |= a is not ("--screenshot" or "--frames"); }
             switch (a)
@@ -89,6 +89,7 @@ public sealed partial class ClientOptions
                 case "--studio-views": ModelStudio.ViewsCli = Next(); break; // (owner session) ModelStudio.cs
                 case "--studio-build": ModelStudio.BuildCli = Next().ToLowerInvariant(); break;
                 case "--model-swap": UnitModels.ParseSwaps(Next()); break; // (owner session 2026-12-12) UnitModels.Swap.cs
+                case "--labfx": Rendering.Fx.FxLibrary.Cli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // the effects of the owner's laboratory on|off
                 case "--cad": Rendering.UnitRenderer.CadCli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (track C, C2) CAD models on|off
                 case "--cad-dir": Rendering.Cad.CadAsset.ExtraRoot = ExistingDir(Next(), a); break; // (track C, G1) a second folder of CAD models
                 case "--cad-test": o.CadTest = Next(); break; // (track C, G1b)

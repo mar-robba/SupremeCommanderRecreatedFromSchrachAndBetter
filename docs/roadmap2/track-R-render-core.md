@@ -451,8 +451,10 @@ feature is not added to the OpenGL path.**
   Sim 1,006); of the join with R5 (b) only the build was tried. Missing: the review of 78c06554 and 67e4c9ed; `check.py merge` and `nightly` on main; the packages for Linux and Windows (a window
   under Wine stopped after 17 pictures at VK2); the whole reference set and the thumbnails on Vulkan; a two-hour game and a one-hour replay (validation messages, memory that grows); `--validation`
   seen red once in a Release build, and the layer missing there; `perf.py --client` with the Vulkan loads; the repaired `gfx_options.py` and `UiGallery`; cards other than the owner's.
-  **Jointed CAD models** (`owner/cad-vk` 657fdf0e, base R5 (b)): written, its last code and its tests never compiled, no picture seen, its docs already say that it works: not to be
-  merged before that is true.
+  **Jointed CAD models** on Vulkan: done 2026-12-27 (studio and fights on the 780M, beside gl). Open: a crowd of the heaviest models is slower than on gl
+  (rendering.md "CAD models"); the way out if it matters is section 5's: one final transform a visible unit instead of the table reads at every corner. Measure again
+  when track C's S3 draws the light models (the tank: 32.5k triangles for 739.5k): no work on it before (owner, 2026-12-27). Not tried: the
+  sandbox's clip buttons with a mouse, a loaded game.
 
 ### R3 Tick poses and unit lists (M, ~1,500)
 - **Goal**: a unit's pose is computed once per tick, and a frame visits only the units it needs. The largest CPU gain of the track, before any GPU

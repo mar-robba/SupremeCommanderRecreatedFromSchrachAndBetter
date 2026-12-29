@@ -10,18 +10,19 @@ The older text of this file (resume notes since October, the first plan phase by
 > engine since 94c9eaa4; `--gfx gl` = OpenGL, kept. ⚠ **The engine has NOT finished being tested**: by the owner's word the switch went in without its review, its merge gate and the
 > long tests. They must be done in future; the list: [track R](roadmap2/track-R-render-core.md), VK8 "Not tested yet". R7 to R13, D1 and OpenGL's deletion wait for the owner.
 
-- ▶ **Wave 18** (Roadmap 2): merged M6, V9, I4, E6, E4. Left, in order: **A14** roster check (new, 2026-12-24: every unit tested without the AI)
-  beside **I6a** build input (started, branch `worktree-agent-a7126b974a1c8ec48`), then **E3** sim throughput (started, branch
-  `worktree-agent-a503471695c2d6f35`; needs a quiet machine), then **V14** the client at 40 and 81 km. Then the wave closing
+- ▶ **Wave 18** (Roadmap 2): merged M6, V9, I4, E6, E4. **A14** roster check merged 2026-12-29. Left, in order:
+  **I6a** build input (started, branch `worktree-agent-a7126b974a1c8ec48`), then **V14** the client at 40 and 81 km. **E3** sim throughput
+  went to track R (owner, 2026-12-29; started, branch `worktree-agent-a503471695c2d6f35`). Then the wave closing
   (WORKFLOW "Lifecycle of a wave" step 6).
 - ⛔ **AI development is not to be done** (owner, 2026-12-24): A9-A13 stay in the plan, marked. **Orchestrator and agents work on Sonnet at medium effort** (WORKFLOW "Lifecycle of a wave" step 3).
-- ⏸ **Track C** (CAD models, its own session): C1-C4 merged (2026-12-22); the owner corrected the goal (a general method that gives motion to any model, no playable unit: plan section 0a), C5 cancelled; G1 part a merged (neutral signals, the stage `--stage`: any model folder shown moving). G1 part b merged (`--cad-test`: any model folder as a unit that fights in the sandbox). In progress: the last step of G1 (a small simulation on the stage) and S1 (the shell tool). Simplification planned 2026-12-22 (S1 shell per joint, S2 game bones, S3 LODs, S4 checks in RTS; L1 declarations in modelli3dRTS, only after the owner's yes): [track-C-simplify.md](roadmap2/track-C-simplify.md).
+- ⏸ **Track C** (CAD models, its own session): C1-C4 merged (2026-12-22); the owner corrected the goal (a general method that gives motion to any model, no playable unit: plan section 0a), C5 cancelled; G1 part a merged (neutral signals, the stage `--stage`: any model folder shown moving). G1 part b merged (`--cad-test`: any model folder as a unit that fights in the sandbox). **G1 complete, merged 2026-12-27** (2d0455ae: the stage ends with a small simulation). S1 (the shell tool, `tools/models/simplify_cad.py`: a light copy of a model) merged 2026-12-27. **G2 merged 2026-12-27** (00be9c47: `CadRecognize` and headless `--cad-recognize` CLI classify joints and draft `model.json`). **S2 merged 2026-12-28** (39410a94: the game skeleton, one channel a belt, `--cad-skeleton`). **G3 merged 2026-12-28** (fe6d7668: legs walk, spines bend). In progress: G6 and S3. Next: G4 (tracks, wheels, spinning barrels, torso); G6 (added 2026-12-28: a shot waits until the barrel points at the enemy). Simplification planned 2026-12-22 (S1 shell per joint, S2 game bones, S3 LODs, S4 checks in RTS; L1 declarations in modelli3dRTS, only after the owner's yes): [track-C-simplify.md](roadmap2/track-C-simplify.md).
+  **Textures: T1-T5 planned 2026-12-29, to do** ([track-C-textures.md](roadmap2/track-C-textures.md)): first T1, when the light copies of the 17 models are final.
 - ▶ **Track R** (render core **on Vulkan**, owner's decision of 2026-12-22; its own session): **R1 (a)** merged 2026-12-23 (reference pictures, instruments;
   the ground now takes the light of explosions), **VK2** merged 2026-12-23 (the Vulkan layer `src/Rts.Gpu`; the game does not use it yet). **R1 (b)** merged 2026-12-23 (the
   numbers every later module must beat), **VK3** merged 2026-12-23 (shaders, passes, the proof scene), **VK1** merged 2026-12-23 (the doors: raylib
   stands behind interfaces of the game), **R3** merged 2026-12-23 (poses and unit lists once per tick), **VK4** merged 2026-12-23
   (`--gfx vk`: window, input and interface on Vulkan), **VK5** merged 2026-12-24 (the empty map: ground, shadow, fog, sky, lights),
-  **VK6** merged 2026-12-24 (effects, projectiles, shields; water). **R4** merged 2026-12-24 (units from tables). **VK7 (a)** trees, rocks and wrecks, **R6** (strategic zoom), **R5 (a)** (special looks of a unit) and **VK6 (c)** (what is near the water) merged 2026-12-24. **VK7 (b)** (gallery, studio, CAD stage, every option) and **VK8's sound** (through SDL3) merged 2026-12-24. **R5 (b)** (moving parts) and **VK8's switch** (Vulkan is the default) merged 2026-12-24, the switch not tested to the end. Stopped, kept on its branch: jointed CAD models on Vulkan (`owner/cad-vk`, 657fdf0e, never tried), needed before OpenGL is deleted: [track-R-render-core.md](roadmap2/track-R-render-core.md).
+  **VK6** merged 2026-12-24 (effects, projectiles, shields; water). **R4** merged 2026-12-24 (units from tables). **VK7 (a)** trees, rocks and wrecks, **R6** (strategic zoom), **R5 (a)** (special looks of a unit) and **VK6 (c)** (what is near the water) merged 2026-12-24. **VK7 (b)** (gallery, studio, CAD stage, every option) and **VK8's sound** (through SDL3) merged 2026-12-24. **R5 (b)** (moving parts) and **VK8's switch** (Vulkan is the default) merged 2026-12-24, the switch not tested to the end. Jointed CAD models on Vulkan merged 2026-12-27: [track-R-render-core.md](roadmap2/track-R-render-core.md).
 - ⏸ **Owner session "tests that use the cores"**: paused, `owner/test-parallel`, nothing committed.
 - Owed: `perf.py --record --plot` on a quiet machine (no row since E6).
 
@@ -54,6 +55,16 @@ something out adds its line here; who does one deletes it.
 **Review findings left open** (WORKFLOW "Lifecycle of a wave" step 6; one line each: `file:line`, the defect, the module reviewed. Before
 writing a brief, search here for the files it touches)
 
+- `src/Rts.Client/Rendering/Cad/CadCheck.cs:130`, a Fallback `spin` also raises the cap, so aim / clip jumps of 720-2700 deg/s pass on such a joint (track C, rotor and recoil).
+- `src/Rts.Client/Rendering/Cad/CadDrivers.cs:119`, no test covers the recoil kick in `CadDrivers.Add` for negative travel (track C, rotor and recoil).
+- `src/Rts.Sim/Systems/DamageSystem.cs:31`, area damage is measured from the unit's centre while projectiles hit the long hull: a frigate firing at a ship bow-on does no damage (A14; moves the reference values).
+- `src/Rts.Sim/Systems/MovementSystem.Air.cs:95`, an aircraft given a move point inside its turning circle orbits for ever and the order never finishes (A14).
+- `ConstructionSystem.RemoveUnitSilently` is counted as `Died` by the coverage (A14).
+- Ships attack-moving as a group to a point on land end up on top of each other (A14).
+- `tools/Rts.Bench/Roster.cs`, "at most 10 exceptions" is not enforced; an unknown or malformed line is ignored (A14).
+- `src/Rts.Sim/Testing/RosterCheck.cs`: `Move()` lets a plane pass when its order queue is just empty; `Shoot()` drills only the first damaging gun and only the missile of a silo unit; `RosterCheck.Battle.cs` counts spawn commands, not units (A14).
+- `tools/coverage/ignored.txt`, `CongestionReplan` names `CongestionTests`, which asserts the detour only (A14).
+- `data/scenarios/player_keys.txt`: a command key fires on receipt, so a command with no effect still counts (A14).
 - `src/Rts.Gpu/GpuDevice.Pipelines.cs:51`, the file of pipelines never drops those of changed shaders and grows (VK3, plausible; for VK5).
 - `tools/Rts.GpuLab/ProofRun.cs:54`, `--frames 0` ends in an exception (VK3; whoever edits it next).
 - `src/Rts.Client/Backend/Draw3D.cs:38`, `WorldToScreenEx` has no caller but tests (VK1; for VK5).
@@ -70,7 +81,6 @@ writing a brief, search here for the files it touches)
 - `tests/Rts.Client.Tests/PropRowsTests.cs`, the list of visible cells is checked with the sphere of `Choose` itself: one too small stays green; and a tall tree felled outward at a cell's corner may lose its tip at the screen's edge (VK7, plausible; for R9).
 - `wrecks-shadow.vert`: a wreck that fades in throws its whole shadow from 1 % on (VK7; for VK8).
 - Wrecks, no test for: the smoke and light of `SceneWrecks.Smoulder`, the far models, the real link to `DeathAnimator`, a change of the player shown (VK7; for VK8).
-- `src/Rts.Client/Rendering/Core/UnitBones.cs:126` against `UnitSelection.cs`, `SetLevels`: a ship ashore has its bones at any distance, `TryMuzzle` asks only for the 110 units: beyond them the Salem's shots start at the turret as built, off the drawn barrel (R5 b; the jointed CAD models, `owner/cad-vk`, make it one question).
 - `src/Rts.Client/Shaders/units-lit.glsl:60` with `UnitRig.TreadPhase`: the run wraps at 256, no multiple of the wide links (0.9 x `trackMiddle`): they jump by part of a link every 256 units and when the run crosses 0, for one frame (R5 b; R7).
 - `src/Rts.Client/Rendering/Core/UnitSelection.cs`, `SetLevels`: near or small is chosen with a sphere that holds `Slack`, against the comment of `ModelRow.Slack`: walkers and the Salem stay longer in the dearer pipeline (R5 b; R7).
 - `docs/architecture/gpu.md`, "Units": the push block has 8 bytes free, not 16; `Shaders/UnitTables.cs`, header of `BoneRow`: there is one table, of the frame (R5 b; whoever edits them next).

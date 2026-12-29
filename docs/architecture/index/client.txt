@@ -18,6 +18,7 @@ src/Rts.Client/Ending.cs: Ending -- (VK4) The ends of the game that are no fault
 src/Rts.Client/ExperimentalScene.cs: ExperimentalScene -- --scene experimental[:mavor|:fog]:
 src/Rts.Client/FaScene.cs: FaScene -- --scene fa[:air|:land|:megalith]:
 src/Rts.Client/FrameClock.cs: FrameClock, FixedPump -- (R1) The one clock of everything drawn:
+src/Rts.Client/FxScene.cs: FxScene -- --scene effects[:NAME]:
 src/Rts.Client/GameApp.Demo.cs: GameApp
 src/Rts.Client/GameApp.cs: GameApp -- Application shell:
 src/Rts.Client/GameContext.cs: GameContext, FeedbackMarkers -- Shared client-side services passed to UI/input/render modules.

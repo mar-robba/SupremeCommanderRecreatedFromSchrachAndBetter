@@ -3637,6 +3637,36 @@ same as main's. Never tried: mouse in the CAD tab, a sandbox restart, heavy mode
 **Try it:** a fight: `dotnet run --project src/Rts.Client -- --sandbox --cad-dir cadlab --cad-test all` → F9, CAD tab. The stage: `dotnet run --project src/Rts.Client -- --stage zampa,torretta_binata,carro_hover` (models from `cadlab/`, gitignored:
 plan section 3.5). In a game: `dotnet run --project src/Rts.Client -- --sandbox` → CAD tab, or `--model-swap
 uef_t2_amphibious_tank=cad:carro_hover --scene studio:uef_t2_amphibious_tank --screenshot screenshots/cad/studio.png`.
+- 2026-12-27: module G1 complete and merged (2d0455ae): the simulation on the stage. After one review, the repair of three points (Q1: shots after a
+  jump in time; Q2: the tick of the flash; Q9: why only the cube lights up) and the port of the step to Vulkan; the gate then found the stage's
+  shader structure named unlike its C# twin (17caf74f). Gate: 15 pass, 0 fail.
+- 2026-12-27: module S1 (the shell tool) merged (921e36ef). After one review only the repairs of the serious defects were verified: overwriting another
+  source folder, pieces or materials vanishing, zero-area triangles; minor defects of that check are left (the Python check skips the rules of
+  `CadManifest.Parse`). The light tank seen on the stage beside the original: 32,504 triangles against 739,500, no difference to the eye. Gate: 15 pass, 0 fail.
+- 2026-12-27: module G2 (joint-role recognition) merged (00be9c47). `CadRecognize` (`CadRecognize.cs`, `CadRecognize.Rules.cs`) and the headless
+  `--cad-recognize` CLI classify every joint and draft a validated `model.json`; `FindTeamCandidates` and `FindThrusterGlob` were fixed so drafted globs do not
+  match unrelated pieces (9a7f0850, regression test `TeamAndThrusterGlobsAvoidUnrelatedPieces`). All 611 joints of the 10 `cadlab/` models classify with 0 `Unknown`;
+  against `carro_hover/model.json`: 20/20 drivers exact, 9/9 virtual joints, 4/4 weapon markers, 1/1 effects, 1/1 team; stage checked on `torretta_binata` and `minigun`.
+  Gate: 15 pass, 0 fail (sim 1006, client 1641, gpu 94, net 51) at 9fadd7ad.
+
+### Sessione straordinaria del proprietario, 2026-12-25: the owner's laboratory of effects in the game (branch `owner/fx-lab`)
+**Asked** (owner, in Italian): "nello stesso paradigma degli altri laboratori istituiscine uno nuovo per gli effetti speciali (spari,
+esplosioni, laser, etc) con il proprio porting nel gioco"; then, with the branch ready, "implementa quelli che hai già fatto nel gioco".
+
+**Done** (rendering.md "Effects of the laboratory"): 23 effects and 3 books of simulated fire and smoke, written in the laboratory
+(modelli3dRTS/effetti-speciali, its own repository), come in by `tools/effects/import_fx.py`; `data/effects/bindings.json` says which weapon,
+explosion or death uses which. Vulkan, Medium and up; `--labfx on|off`. Not taken over: nukes, strategic missiles, building, naval,
+Overcharge, the teleporter.
+
+**Found on the way:** the heat of the army's colour was drawn white in the game (`FxParticles.Birth` mixed it by the layer's `Army`, 0 there),
+and `FxGoldenTests` did not look at that colour: both repaired. Two tests of a book passed no book at all, because `FxLibrary.On` needs `Gfx.Vulkan`.
+
+**Cost** (Release, 1920x1080, `--scene crowd:fight`, about 4,600 units, `--fixed-clock --novsync`, three runs each, in turn): a frame 12.2 -> 12.7 ms,
+the processor 6.3 -> 7.3 ms (nearly all in fx:build), the card 10.5 -> 10.8 ms; the longest frame is the same (42-49 ms off, 46-47 ms on).
+
+**Not checked:** a long match, the stored thumbnails on Vulkan (they are OpenGL's), the first load on a slow disk.
+
+**Try it:** `dotnet run --project src/Rts.Client -- --scene effects` (`:NAME` for one), or `--scene crowd:fight --labfx on`, then `off`.
 
 ## Wave 17 of Roadmap 2: units at FAF numbers, builder look, crowds, top bar (started 2026-12-02)
 The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 17"; each module's brief is its section in `docs/roadmap2/track-*.md`
@@ -4501,6 +4531,11 @@ compared for every kind of unit. OpenGL's reference run: no difference that was 
 **Numbers** (integrated card, 1080p, Release, under load, from gpu.md): 16,000 units cost the processor 0.29 to 0.44 ms a frame; the card 6.9 to 7.7 ms with 14,244 in view, 3.6 to 4.1 with 2,402, 1.9 to 2.1 with
 120 near. A pattern's number that went from corner to pixel as a float came out as another texture on thin triangles; the repair (`flat`, a fifth place) made "world" about 17 % longer with all in view.
 
+### (CAD on Vulkan) Jointed models drawn by the new engine — report (merged 2026-12-27)
+Written 2026-12-24 by two agents and stopped before it had run; finished 2026-12-27 by one session on Sonnet. A unit with a `cad:` model is one more model of the pool with its pose nodes as
+bones (gpu.md "Jointed CAD models"). Found by the first runs: two faults of the new tests, and one of the picture (the models much darker: the dirt toward the foot did not know the lift of
+node 0, and gl has none on unskinned faces). Seen beside gl: studio, a fight, joints, clip, pose, `--cad off`, the ten models of `cadlab/`. Open: speed of a crowd (rendering.md "CAD models").
+
 ### (VK8, the switch) Vulkan is the game's normal engine — report (merged 2026-12-24, 94c9eaa4)
 Part of VK8 (its sound was merged before): two agent runs on Opus, stopped by the owner before the long tests. 38 files, +291 -100, tests and docs included.
 **By the owner's word it went in without a review and without the merge gate** (WORKFLOW "Owner decisions"). The four suites were green on the branch alone (67e4c9ed); of its join with R5 (b) only the build was tried.
@@ -4681,3 +4716,11 @@ No history to move: the file had a "Files" table (file → the mode it runs) and
 The table became one section per mode (dispatch, benchmark, AI matches, duels, multiplayer self-test, saves and
 replays, map export), `MpSelfTest.Rejoin.cs` (missing from the table) was added, and a table of the other `tools/`
 folders points to their docs.
+
+## A14 Roster check (merged 2026-12-29, e83bd5ae)
+
+Every buildable unit (162) is built, moves, shoots and dies without the AI (`Rts.Bench -- roster`), then a UEF against Cybran battle is
+equal on 1 and 4 threads, after save/load and in replay. `scenario all` now fails on a scenario-only key that never fires
+(`data/scenarios/player_keys.txt`, verb `silo-auto`). Line `roster` in the merge, medium and mega tiers. No exceptions, reference values
+unchanged. The review found that six missile-defence units never had their guns fired: repaired before the merge. Gate: merge 13/13,
+1:50. Open findings: ROADMAP "Later".

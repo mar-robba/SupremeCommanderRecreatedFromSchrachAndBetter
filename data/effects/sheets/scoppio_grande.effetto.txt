@@ -1,0 +1,239 @@
+# Grande scoppio: più palle di fuoco, onda d'urto, colonna di fumo, detriti
+effetto	scoppio_grande	1	esplosione
+taglie	4	1.5	14
+strato	arso	particelle
+voce	arso	forma	bruciatura
+voce	arso	modo	piatto
+voce	arso	miscela	suolo
+voce	arso	quanti	1	1
+voce	arso	passo	0
+voce	arso	ritmo	0
+voce	arso	esponenti	1	0.5	0	0
+voce	arso	ritardo	0	0
+voce	arso	durata	40	48
+voce	arso	posto	0	0	0
+voce	arso	asse	su
+voce	arso	apertura	180
+voce	arso	velocita	0	0
+voce	arso	misura	2.6	3.1
+voce	arso	crescita	0:1
+voce	arso	colore	0:0.05,0.04,0.035,0.85	0.7:0.05,0.04,0.035,0.7	1:0.05,0.04,0.035,0
+voce	arso	esercito	0
+voce	arso	tono	1	1
+voce	arso	attrito	0
+voce	arso	gravita	0
+voce	arso	giro	0	360
+voce	arso	rotazione	0	0
+voce	arso	stira	2	0
+voce	arso	urta	0
+voce	arso	dettaglio	0
+voce	arso	fotogrammi	0	1
+voce	arso	calore	1	0
+strato	polvere	particelle
+voce	polvere	forma	fumo
+voce	polvere	modo	cartellone
+voce	polvere	miscela	copre
+voce	polvere	quanti	9	12
+voce	polvere	passo	0
+voce	polvere	ritmo	0
+voce	polvere	esponenti	1	0.5	0.25	0.4
+voce	polvere	ritardo	0	0
+voce	polvere	durata	1.1	1.8
+voce	polvere	posto	0	0.1	0
+voce	polvere	asse	piano
+voce	polvere	apertura	10
+voce	polvere	velocita	5	8.5
+voce	polvere	misura	0.7	1.1
+voce	polvere	crescita	0:0.6	1:2.6
+voce	polvere	colore	0:0.55,0.48,0.38,0.5	0.4:0.56,0.5,0.42,0.35	1:0.6,0.55,0.48,0
+voce	polvere	esercito	0
+voce	polvere	tono	1	1
+voce	polvere	attrito	2.4
+voce	polvere	gravita	0
+voce	polvere	giro	0	360
+voce	polvere	rotazione	-30	30
+voce	polvere	stira	2	0
+voce	polvere	urta	0
+voce	polvere	dettaglio	1
+voce	polvere	fotogrammi	0	1
+voce	polvere	calore	1	0
+strato	colonna	particelle
+voce	colonna	forma	libro:fumo
+voce	colonna	modo	cartellone
+voce	colonna	miscela	copre
+voce	colonna	quanti	2	3
+voce	colonna	passo	0
+voce	colonna	ritmo	0
+voce	colonna	esponenti	1	0.5	0.3	0.3
+voce	colonna	ritardo	0.25	0.8
+voce	colonna	durata	1.7	2.6
+voce	colonna	posto	0.4	1	0
+voce	colonna	asse	su
+voce	colonna	apertura	15
+voce	colonna	velocita	0.9	1.7
+voce	colonna	misura	2.2	3
+voce	colonna	crescita	0:0.7	1:1.6
+voce	colonna	colore	0:0.24,0.23,0.22,0	0.12:0.24,0.23,0.22,0.8	1:0.4,0.39,0.38,0.3
+voce	colonna	esercito	0
+voce	colonna	tono	1	1
+voce	colonna	attrito	0.5
+voce	colonna	gravita	0
+voce	colonna	giro	0	360
+voce	colonna	rotazione	0	0
+voce	colonna	stira	2	0
+voce	colonna	urta	0
+voce	colonna	dettaglio	1
+voce	colonna	fotogrammi	0	1
+voce	colonna	calore	1	0
+strato	palle	particelle
+voce	palle	forma	libro:esplosione
+voce	palle	modo	cartellone
+voce	palle	miscela	copre
+voce	palle	quanti	3	4
+voce	palle	passo	0
+voce	palle	ritmo	0
+voce	palle	esponenti	1	0.5	0.3	0.25
+voce	palle	ritardo	0	0.12
+voce	palle	durata	0.8	1.15
+voce	palle	posto	0.55	0.6	0
+voce	palle	asse	fuori
+voce	palle	apertura	20
+voce	palle	velocita	0.6	1.6
+voce	palle	misura	2.7	3.9
+voce	palle	crescita	0:1
+voce	palle	colore	0:0.3,0.27,0.25,1	0.6:0.33,0.31,0.29,0.85	1:0.42,0.4,0.38,0
+voce	palle	esercito	0
+voce	palle	tono	1	1
+voce	palle	attrito	2.5
+voce	palle	gravita	0
+voce	palle	giro	-40	40
+voce	palle	rotazione	0	0
+voce	palle	stira	2	0
+voce	palle	urta	0
+voce	palle	dettaglio	1
+voce	palle	fotogrammi	0	1
+voce	palle	calore	1.35	0
+strato	lampo	particelle
+voce	lampo	forma	bagliore
+voce	lampo	modo	cartellone
+voce	lampo	miscela	luce
+voce	lampo	quanti	1	1
+voce	lampo	passo	0
+voce	lampo	ritmo	0
+voce	lampo	esponenti	1	0.5	0	0
+voce	lampo	ritardo	0	0
+voce	lampo	durata	0.16	0.16
+voce	lampo	posto	0	0.5	0
+voce	lampo	asse	su
+voce	lampo	apertura	180
+voce	lampo	velocita	0	0
+voce	lampo	misura	6	6
+voce	lampo	crescita	0:1	1:0.5
+voce	lampo	colore	0:1,0.88,0.66,1	1:1,0.55,0.2,0
+voce	lampo	esercito	0
+voce	lampo	tono	1	1
+voce	lampo	attrito	0
+voce	lampo	gravita	0
+voce	lampo	giro	0	360
+voce	lampo	rotazione	0	0
+voce	lampo	stira	2	0
+voce	lampo	urta	0
+voce	lampo	dettaglio	1
+voce	lampo	fotogrammi	0	1
+voce	lampo	calore	1	0
+strato	onda	particelle
+voce	onda	forma	anello
+voce	onda	modo	piatto
+voce	onda	miscela	luce
+voce	onda	quanti	1	1
+voce	onda	passo	0
+voce	onda	ritmo	0
+voce	onda	esponenti	1	0.5	0.2	0
+voce	onda	ritardo	0	0
+voce	onda	durata	0.45	0.45
+voce	onda	posto	0	0.05	0
+voce	onda	asse	su
+voce	onda	apertura	180
+voce	onda	velocita	0	0
+voce	onda	misura	6.5	6.5
+voce	onda	crescita	0:0.1	0.5:0.75	1:1
+voce	onda	colore	0:1,0.85,0.65,0.45	1:1,0.75,0.5,0
+voce	onda	esercito	0
+voce	onda	tono	1	1
+voce	onda	attrito	0
+voce	onda	gravita	0
+voce	onda	giro	0	360
+voce	onda	rotazione	0	0
+voce	onda	stira	2	0
+voce	onda	urta	0
+voce	onda	dettaglio	1
+voce	onda	fotogrammi	0	1
+voce	onda	calore	1	0
+strato	scintille	particelle
+voce	scintille	forma	scia
+voce	scintille	modo	allungato
+voce	scintille	miscela	luce
+voce	scintille	quanti	12	18
+voce	scintille	passo	0
+voce	scintille	ritmo	0
+voce	scintille	esponenti	0.3	0.5	0.25	0.5
+voce	scintille	ritardo	0	0
+voce	scintille	durata	0.5	1.1
+voce	scintille	posto	0	0	0
+voce	scintille	asse	su
+voce	scintille	apertura	75
+voce	scintille	velocita	7	14
+voce	scintille	misura	0.1	0.17
+voce	scintille	crescita	0:1
+voce	scintille	colore	0:1,0.88,0.6,1	0.5:1,0.55,0.2,0.9	1:0.8,0.2,0.06,0
+voce	scintille	esercito	0
+voce	scintille	tono	1	1
+voce	scintille	attrito	0.8
+voce	scintille	gravita	11
+voce	scintille	giro	0	360
+voce	scintille	rotazione	0	0
+voce	scintille	stira	2	0.05
+voce	scintille	urta	0
+voce	scintille	dettaglio	1
+voce	scintille	fotogrammi	0	1
+voce	scintille	calore	1	0
+strato	detriti	particelle
+voce	detriti	forma	scheggia
+voce	detriti	modo	cartellone
+voce	detriti	miscela	copre
+voce	detriti	quanti	4	7
+voce	detriti	passo	0
+voce	detriti	ritmo	0
+voce	detriti	esponenti	0.35	0.4	0	0.4
+voce	detriti	ritardo	0	0
+voce	detriti	durata	1.2	2.1
+voce	detriti	posto	0	0.2	0
+voce	detriti	asse	su
+voce	detriti	apertura	55
+voce	detriti	velocita	6	11
+voce	detriti	misura	0.14	0.3
+voce	detriti	crescita	0:1
+voce	detriti	colore	0:0.2,0.19,0.18,1	0.8:0.18,0.17,0.16,1	1:0.18,0.17,0.16,0
+voce	detriti	esercito	0
+voce	detriti	tono	1	1
+voce	detriti	attrito	0.3
+voce	detriti	gravita	14
+voce	detriti	giro	0	360
+voce	detriti	rotazione	-460	460
+voce	detriti	stira	2	0
+voce	detriti	urta	1
+voce	detriti	dettaglio	1
+voce	detriti	fotogrammi	0	1
+voce	detriti	calore	1	0
+strato	vampa	luce
+voce	vampa	raggio	7.5	1
+voce	vampa	colore	2.5	1.9	1.2
+voce	vampa	esercito	0
+voce	vampa	durata	0.25
+voce	vampa	alzata	0.9
+strato	fuoco	luce
+voce	fuoco	raggio	6	1
+voce	fuoco	colore	1.9	0.9	0.3
+voce	fuoco	esercito	0
+voce	fuoco	durata	1.1
+voce	fuoco	alzata	1

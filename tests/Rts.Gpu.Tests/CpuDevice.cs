@@ -1,8 +1,5 @@
 using Rts.Gpu;
 
-// The devices share the processor's threads, and a driver's memory is large: one test at a time.
-[assembly: CollectionBehavior(DisableTestParallelization = true)]
-
 namespace Rts.Gpu.Tests;
 
 /// <summary>

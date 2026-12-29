@@ -17,11 +17,11 @@ public sealed class MeshPool : IDisposable
 
     readonly GpuDevice _device;
     readonly BlueprintDb _blueprints;
-    readonly ModelRow[] _rows;
-    readonly ModelRig?[] _rigs;
-    readonly (MuzzleTip[] OfOne, int Turrets)[] _muzzles;
+    ModelRow[] _rows;
+    ModelRig?[] _rigs;
+    (MuzzleTip[] OfOne, int Turrets)[] _muzzles;
     readonly UnitBlueprint[] _extra;
-    long _vertexRoom, _indexRoom;
+    long _vertexRoom, _indexRoom, _modelRoom;
 
     /// <param name="extra">Models that no blueprint of the game has (<see cref="UnitGallery"/>): their numbers begin at <see cref="FirstExtra"/>.</param>
     public MeshPool(GpuDevice device, BlueprintDb blueprints, int vertices = StartVertices, int indices = StartIndices, UnitBlueprint[]? extra = null)
@@ -32,13 +32,14 @@ public sealed class MeshPool : IDisposable
         Vertices = device.CreateBuffer("units", "model vertices", _vertexRoom * Unsafe.SizeOf<UnitVertex>());
         Skins = device.CreateBuffer("units", "model skins", _vertexRoom * Unsafe.SizeOf<SkinVertex>());
         Indices = device.CreateBuffer("units", "model indices", _indexRoom * sizeof(uint));
-        Models = device.CreateBuffer("units", "models", (long)_rows.Length * Unsafe.SizeOf<ModelRow>());
+        _modelRoom = _rows.Length + 16; // some for jointed models
+        Models = device.CreateBuffer("units", "models", _modelRoom * Unsafe.SizeOf<ModelRow>());
         device.Upload<ModelRow>(Models, 0, _rows);
     }
 
     public BlueprintDb Blueprints => _blueprints;
 
-    /// <summary>How many models there can be: one a blueprint under its number, then <see cref="Drone"/> and <see cref="Rubble"/>, then the extra ones.</summary>
+    /// <summary>How many models there can be: one a blueprint under its number, then <see cref="Drone"/> and <see cref="Rubble"/>, then the extra ones, then the jointed ones there are so far.</summary>
     public int Count => _rows.Length;
 
     /// <summary>The model of the Kennel's drones, which have no blueprint.</summary>
@@ -48,6 +49,9 @@ public sealed class MeshPool : IDisposable
     public int Rubble => RubbleOf(_blueprints);
 
     public int FirstExtra => CountOf(_blueprints);
+
+    /// <summary>From here on: jointed CAD models (<see cref="JointedModels"/>), each with the next number when it comes. Their blueprints keep the stand-in under their own.</summary>
+    public int FirstJointed => FirstExtra + _extra.Length;
 
     /// <summary><see cref="Rubble"/> and <see cref="Count"/> (without extra ones) for who has no pool.</summary>
     public static int RubbleOf(BlueprintDb blueprints) => blueprints.Count + 1;
@@ -60,7 +64,7 @@ public sealed class MeshPool : IDisposable
     public BufferHandle Indices { get; private set; }
 
     /// <summary>Its rows are zero where the model is not here yet.</summary>
-    public BufferHandle Models { get; }
+    public BufferHandle Models { get; private set; }
 
     public long UsedVertices { get; private set; }
     public long UsedIndices { get; private set; }
@@ -87,6 +91,28 @@ public sealed class MeshPool : IDisposable
     {
         int[] missing = models.Distinct().Where(m => !Has(m)).ToArray();
         foreach (var (model, mesh) in missing.AsParallel().AsOrdered().Select(m => (m, Make(m)))) Place(model, mesh);
+    }
+
+    /// <summary>One more model behind all others, its number is the answer.</summary>
+    public int AddJointed(ModelMesh mesh)
+    {
+        int model = _rows.Length;
+        if (model >= _modelRoom)
+        {
+            Models = Grown(Models, "models", model, _modelRoom * 2, Unsafe.SizeOf<ModelRow>());
+            _modelRoom *= 2;
+        }
+        Array.Resize(ref _rows, model + 1);
+        Array.Resize(ref _rigs, model + 1);
+        Array.Resize(ref _muzzles, model + 1);
+        Place(model, mesh);
+        return model;
+    }
+
+    /// <summary>A blueprint has another shape now (a model swap): its model is made again under the same number. The old one stays in the buffers, nobody draws it.</summary>
+    public void Remake(int model)
+    {
+        if (Has(model)) Place(model, Make(model));
     }
 
     /// <summary>The models of some factions, those that a game between them can show.</summary>

@@ -24,6 +24,11 @@ public struct EffectRow
 
     /// <summary>A mode after those of <see cref="PMode"/>: a square laid over the ground as a net of cells.</summary>
     public const uint Net = 3;
+    /// <summary>Of a book (<see cref="PShape.Book"/>): from this bit on which one of the atlas (3 bits), then the bit of a mirrored page. What else a page needs
+    /// stands where its mode leaves room: the page (0..1 of the book) in <see cref="Stretch"/>, along a way in <see cref="Rot"/>; its heat in <see cref="Seed"/>;
+    /// the colour of that heat, when it is not a fire's, in <see cref="Dir"/> (only of a page that faces the camera).</summary>
+    public const int BookShift = 17;
+    public const uint Mirrored = 1u << 20;
     /// <summary>The row adds its light to the picture; without it the row covers what lies behind.</summary>
     public const uint AddsLight = 1u << 16;
 }
@@ -67,6 +72,16 @@ public sealed class EffectRows(bool addsLight) : EffectQuads
     /// <paramref name="cells"/> x <paramref name="cells"/> cells: the vertex shader reads the heights.</summary>
     public void Net(Vector3 c, float half, int cells, float lift, Colour col, float shape, float seed) =>
         Next(ref _nets, ref _netCount) = new EffectRow { Pos = c, Size = half * 2f, Dir = new Vector3(lift, 0, 0), Stretch = cells, Kind = KindOf(shape, EffectRow.Net), Seed = seed, Col = col };
+
+    /// <summary>A page of a book that faces the camera. <paramref name="army"/> = the colour of its heat, zero = a fire's.</summary>
+    public void Book(Vector3 c, float size, float rot, float page, Colour col, int book, bool mirrored, float heat, Vector3 army) =>
+        Next(ref _rows, ref _count) = new EffectRow { Pos = c, Size = size, Dir = army, Stretch = page, Kind = BookKind(PMode.Billboard, book, mirrored), Seed = heat, Rot = rot, Col = col };
+
+    /// <summary>A page whose foot is at the tail and whose top is at the head (a flame out of a barrel).</summary>
+    public void BookAlong(Vector3 head, Vector3 dir, float length, float width, float page, Colour col, int book, bool mirrored, float heat) =>
+        Next(ref _rows, ref _count) = new EffectRow { Pos = head, Size = width, Dir = dir, Stretch = length, Kind = BookKind(PMode.Streak, book, mirrored), Seed = heat, Rot = page, Col = col };
+
+    private static uint BookKind(PMode mode, int book, bool mirrored) => (uint)PShape.Book | (uint)mode << 8 | (uint)book << EffectRow.BookShift | (mirrored ? EffectRow.Mirrored : 0);
 
     private uint KindOf(float shape, uint mode) => (uint)(shape + 0.5f) | mode << 8 | _light;
 

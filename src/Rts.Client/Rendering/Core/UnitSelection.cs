@@ -52,9 +52,9 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     readonly float _lowest = terrain == null ? 0 : terrain.Heights.Min(); // no shadow falls below it
     readonly List<(int Slot, UnitLook Look)> _special = [];
     PoseTable? _from;
-    int _writes;
+    int _writes, _changes;
 
-    /// <summary>The units of the tick that this class puts into lists: all but those that warp in (a row of the frame's table) and the jointed models.</summary>
+    /// <summary>The units of the tick that this class puts into lists: all but those that warp in (a row of the frame's table).</summary>
     public int Count { get; private set; }
 
     /// <summary>Found once a tick for <see cref="SpecialUnits"/>, as sim slots: who warps in, so that no list has it until the next tick, whenever its sequence
@@ -75,7 +75,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
         if (WarpsIn != null && WarpsIn(unit.Index, unit.Gen)) return UnitLook.WarpingIn;
         if (terrain != null && unit.Pos.Y < terrain.WaterLevel - Depth && !blueprint.IsStructure && !PoseRules.IsAir(blueprint)) return UnitLook.Submerged;
         if ((unit.Status & UnitStatus.Cloaked) != 0) return UnitLook.Cloaked;
-        if (UnitRenderer.CadOn && UnitModels.IsCadShape(UnitModels.ShapeOf(blueprint), out _)) return UnitLook.Cad;
+        if (Bones?.Joints.Of(unit.Bp) != null) return UnitLook.Cad;
         return UnitLook.Solid;
     }
 
@@ -86,22 +86,31 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     /// <summary>After <see cref="PoseTable.Build"/> for <paramref name="cur"/>, before a pass is declared: it brings models into the pool.</summary>
     public void Update(PoseTable poses, SimSnapshot cur)
     {
-        if (ReferenceEquals(poses, _from) && poses.Writes == _writes) return;
-        (_from, _writes) = (poses, poses.Writes);
+        int changes = Bones?.Joints.Changes ?? 0;
+        if (ReferenceEquals(poses, _from) && poses.Writes == _writes && changes == _changes) return;
+        (_from, _writes, _changes) = (poses, poses.Writes, changes);
         Room(cur.UnitCount);
         if (_levels.Length < poses.Now.Length) Array.Resize(ref _levels, poses.Now.Length);
         Count = 0;
         _special.Clear();
+        Bones?.Hovering.Clear();
         for (int k = 0; k < cur.UnitCount; k++)
         {
             ref readonly UnitView unit = ref cur.Units[k];
             UnitLook look = LookOf(unit);
             if (look == UnitLook.WarpingIn || look == UnitLook.Submerged && Deep(unit) > 0) _special.Add((unit.Index, look));
-            if (look is UnitLook.WarpingIn or UnitLook.Cad) continue;
+            if (look == UnitLook.WarpingIn) continue;
+            int model = unit.Bp;
+            if (Bones?.Joints.Of(unit.Bp) is { } jointed)
+            {
+                if (look == UnitLook.Building) Bones.Animator.SeenBuilding(unit.Index, unit.Gen); // its clip for the moment it is finished
+                if (look == UnitLook.Cad) model = jointed.Number;
+                if (look == UnitLook.Cad && jointed.Mesh.Jets.Count > 0) Bones.Hovering.Add(unit.Index);
+            }
             _ways[Count] = look switch { UnitLook.Building => UnitWay.Rising, UnitLook.Cloaked => UnitWay.Cloaked, _ => UnitWay.Near };
-            _spheres[Count] = Around(pool[unit.Bp], poses.Before[unit.Index], poses.Now[unit.Index]);
+            _spheres[Count] = Around(pool[model], poses.Before[unit.Index], poses.Now[unit.Index]);
             _slots[Count] = (uint)unit.Index;
-            _models[Count++] = (ushort)unit.Bp;
+            _models[Count++] = (ushort)model;
         }
         _all = Count;
     }
@@ -135,7 +144,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     ref byte LevelOf(uint entry) => ref (entry & UnitEntry.FrameRow) == 0 ? ref _levels[entry] : ref _frameLevels[entry & ~UnitEntry.FrameRow];
 
     /// <summary>The model moves on a line and turns on an arc: half of what each does in the tick is the farthest it is from the middle.</summary>
-    static Vector4 Around(in ModelRow model, in UnitRow before, in UnitRow now)
+    internal static Vector4 Around(in ModelRow model, in UnitRow before, in UnitRow now)
     {
         ref readonly UnitRow from = ref (now.Flags & UnitRow.NoPreviousPose) != 0 ? ref now : ref before;
         Vector3 a = from.Placed(model.Middle), b = now.Placed(model.Middle), moved = now.Position - from.Position;
@@ -173,21 +182,19 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     {
         // How large a pixel is hangs on the depth along the view (w on the screen), not on the distance: that is up to 1.3 times as long at the edge of the picture.
         var deep = new Vector4(view.ToScreen.M14, view.ToScreen.M24, view.ToScreen.M34, view.ToScreen.M44);
-        bool parts = Bones is { On: true };
         for (int i = 0; i < _all; i++)
         {
             Vector4 sphere = _spheres[i];
             ref byte level = ref LevelOf(_slots[i]);
             Vector3 middle = view.FromCamera(new(sphere.X, sphere.Y, sphere.Z));
             level = !far ? (byte)0 : (byte)LevelAt(pool[_models[i]], level, middle.Length(), pixels);
-            _drawn[i] = parts && level == 0 && i < Count && (_ways[i] is UnitWay.Near or UnitWay.Small or UnitWay.Cloaked)
-                && pool.RigOf(_models[i]) is { } rig // a ship ashore stands on its legs as far as they can be seen
-                && (rig.Ship != default || middle.LengthSquared() <= UnitRenderer.AnimNearDistance * UnitRenderer.AnimNearDistance) ? Moving : _slots[i];
+            // A jointed model is drawn from its bones on every level.
+            _drawn[i] = (level == 0 || _models[i] >= pool.FirstJointed) && i < Count && (_ways[i] is UnitWay.Near or UnitWay.Small or UnitWay.Cloaked) && Bones != null && Bones.Moves(_models[i], middle.LengthSquared()) ? Moving : _slots[i];
             if (_ways[i] <= UnitWay.Small) _ways[i] = level > 0 || Vector4.Dot(deep, new(middle, 1)) - sphere.W >= SmallPixel * pixels ? UnitWay.Small : UnitWay.Near;
         }
     }
 
-    uint Drawn(int i) => _drawn[i] != Moving ? _drawn[i] : _drawn[i] = Bones!.Take((int)_slots[i]);
+    uint Drawn(int i) => _drawn[i] != Moving ? _drawn[i] : _drawn[i] = Bones!.Take((int)_slots[i], _models[i]);
 
     /// <summary>The units whose sphere touches the picture, by model and level. The groups stand in the order of <see cref="UnitWay"/>.</summary>
     public void Select(in View view, UnitDraws into)
@@ -201,7 +208,10 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
             var middle = new Vector4(view.FromCamera(new(sphere.X, sphere.Y, sphere.Z)), 1);
             bool seen = true;
             foreach (ref readonly Vector4 plane in planes) seen &= Vector4.Dot(plane, middle) >= -sphere.W;
-            if (seen) into.Add(Drawn(i), _models[i], LevelOf(_slots[i]), _ways[i]);
+            if (!seen) continue;
+            int level = LevelOf(_slots[i]);
+            if (i < Count && _models[i] >= pool.FirstJointed) UnitRenderer.CadTriangles += pool[_models[i]].Levels[level].IndexCount / 3;
+            into.Add(Drawn(i), _models[i], level, _ways[i]);
         }
         into.End(pool);
     }

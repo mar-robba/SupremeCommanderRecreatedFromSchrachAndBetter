@@ -1,0 +1,61 @@
+# Granata pesante in volo: ogiva rovente e un velo di fumo
+effetto	cannone_pesante_colpo	1	proiettile
+taglie	1	1	1
+strato	scia	corpo
+voce	scia	forma	scia
+voce	scia	modo	allungato
+voce	scia	dove	punta
+voce	scia	misura	0.46	2.4
+voce	scia	colore	1	0.5	0.16	0.9
+voce	scia	esercito	0
+voce	scia	palpito	0	0
+strato	nucleo	corpo
+voce	nucleo	forma	scia
+voce	nucleo	modo	allungato
+voce	nucleo	dove	punta
+voce	nucleo	misura	0.2	1.2
+voce	nucleo	colore	1	0.92	0.72	1
+voce	nucleo	esercito	0
+voce	nucleo	palpito	0	0
+strato	alone	corpo
+voce	alone	forma	bagliore
+voce	alone	modo	cartellone
+voce	alone	dove	punta
+voce	alone	misura	1.1	0
+voce	alone	colore	1	0.52	0.2	0.7
+voce	alone	esercito	0
+voce	alone	palpito	0.12	21
+strato	velo	particelle
+voce	velo	forma	fumo
+voce	velo	modo	cartellone
+voce	velo	miscela	copre
+voce	velo	quanti	1	1
+voce	velo	passo	0.8
+voce	velo	ritmo	0
+voce	velo	esponenti	1	0.5	0	0
+voce	velo	ritardo	0	0
+voce	velo	durata	0.5	0.8
+voce	velo	posto	0	0	0
+voce	velo	asse	su
+voce	velo	apertura	180
+voce	velo	velocita	0.05	0.3
+voce	velo	misura	0.2	0.3
+voce	velo	crescita	0:1	1:3
+voce	velo	colore	0:0.6,0.57,0.54,0.22	1:0.6,0.58,0.56,0
+voce	velo	esercito	0
+voce	velo	tono	1	1
+voce	velo	attrito	0
+voce	velo	gravita	0
+voce	velo	giro	0	360
+voce	velo	rotazione	0	0
+voce	velo	stira	2	0
+voce	velo	urta	0
+voce	velo	dettaglio	1
+voce	velo	fotogrammi	0	1
+voce	velo	calore	1	0
+strato	luce	luce
+voce	luce	raggio	4	1
+voce	luce	colore	1.3	0.8	0.35
+voce	luce	esercito	0
+voce	luce	durata	0
+voce	luce	alzata	0

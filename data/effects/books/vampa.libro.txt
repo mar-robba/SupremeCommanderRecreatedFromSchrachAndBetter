@@ -1,0 +1,4 @@
+# Fiammata di una bocca da fuoco, di lato, lungo l'asse verticale
+libro	vampa	1
+griglia	8	8	128
+canali	luce_alta	calore	luce_lati	opacita

@@ -61,6 +61,10 @@ These are the owner's instructions so far. They are binding. Add new ones here, 
 | 2026-12-24 | **Vulkan takes OpenGL's place at once, without the long tests; the engine is noted as not tested to the end, and the project goes on with other work** ("finisci le parti mobili poi segnati l'intenzione è quella per ora di evitare tale parte di testing massiccio e ripiazzare direttamente openGL (il motore tienilo non buttarlo ) quindi segnati che il motore non ha finito di essere testato e passiamo ad altro"; then "B: Vulkan prende subito il posto di OpenGL, senza le prove lunghe. OpenGL resta come riserva con --gfx gl"; then, on the review and the gate of the switch: "non farli quei testi, segna che devono essere fatti in futuro e basta"). So R5 (b) went in with its gate, the switch (94c9eaa4) **without a review and without the merge gate**, by the owner's word: an exception for this merge, the rule stays. What has to be tested in future: track file, VK8 "Not tested yet". Deleting OpenGL still needs their yes. The R modules (R7 to R13) and D1 are paused since the same evening ("per ora mettiamo in pausa lo sviluppo dei moduli R, completa solo il VK8"). |
 | 2026-12-24 | **Orchestrator and agents on Sonnet at medium effort** ("sia l'orchestratore che i sottoagenti ora dovranno essere sonnet a medio sforzo quindi sotituisci la regola precedente"): it replaces the models and efforts of 2026-11-10 and 2026-11-12, for every orchestrator of the project and for every agent, sub-agent and review agent. How: "Lifecycle of a wave" step 3. |
 | 2026-12-24 | **No AI development; another, simple testing system in its place** ("lo sviluppo dell'ai verrà ignorato: non cancellarla dal piano semplicemente segna che non deve essere fatta. in più devi compensare con un altro sistema di testing (non deve essere troppo complicato )"): A9-A13 stay in the plan marked ⛔ and nobody starts them; the AI of today and its matches in the gate stay as they are. The testing system, chosen by the orchestrator, is module A14, the roster check: every unit built, moving, shooting and dying without AI, then one battle with all of them (ROADMAP2 section 3, [track A](roadmap2/track-A-ai-tests.md)). |
+| 2026-12-27 | **No full second review** ("Se la revisione trova difetti seri: si verificano solo quelle correzioni, senza rileggere tutto. impostala come regola"): one review for each module; when it finds serious defects, only their repairs are verified, the branch is not reviewed again as a whole. The rule: "Lifecycle of a wave" step 6. |
+| 2026-12-28 | **Up to 4 agents at a time for track C's orchestrator** ("spowna fino a quattro agenti contemporaneamente se ti servono"): one a worktree, sub-agents and review agents counted. The other orchestrators stay at 2. Heavy test runs share one lock and only one gate runs at a time: the machine has 14 GB. |
+| 2026-12-28 | **A faster merge gate**: `merge` runs only the lines the changed files can affect; the full set (`--all`) at wave close and before a push; a green run leaves a receipt of its tree that the git hooks ask for on a merge into main and a push (DEV_GUIDE "Tests"). |
+| 2026-12-28 | **Three test tiers** (owner: "la fase del merge non deve durare più di 4 minuti e deve avere i test più importanti del modulo o della traccia, se supera la soglia allora alcuni test devono essere spostati nella fascia superiore; testing medio massimo 15 minuti ogni 6 moduli mergiati; il megatest, limite nessuno, alla fine della traccia"; "per il merge test custom più snelli che testano solo le cose principali"). Replaces the full set at wave close of the row above: `merge` / `medium` / `mega` (DEV_GUIDE "Tests", tables `tools/test/tiers.py`). |
 
 ## Waves
 
@@ -105,7 +109,7 @@ state: ROADMAP "NEXT STEPS".
      determinism, saves or threads is left open;
    - an agent whose check fails for a cause that is not obvious stops and reports; a fresh agent takes over with the diagnosis so far in its prompt. When the second one
      stops at the same point, the orchestrator tells the owner what is stuck and asks, for that piece only, whether a stronger model may try.
-   At most 2 agents run at a time for each orchestrator (5 for track R until the restart point), sub-agents counted; other sessions' agents do not count (owner,
+   At most 2 agents run at a time for each orchestrator (5 for track R until the restart point, 4 for track C since 2026-12-28), sub-agents counted; other sessions' agents do not count (owner,
    2026-12-22; what they share: "Usage limits"). One agent per module with `isolation: "worktree"`: it gets its own
    branch and folder under `.claude/worktrees/`. The worktree may be created from `origin/main`, which is stale,
    so the agent's first step is `git merge main` (the local branch).
@@ -123,14 +127,18 @@ state: ROADMAP "NEXT STEPS".
    a broken hard rule) and one that makes a **check unreliable** (a test, comparison or gate that can pass without having checked). For these the
    branch goes back. Every other defect that holds (rare error paths, misuse, stale words) gets one line in ROADMAP "Later", "Review findings
    left open", and no repair agent of its own: **the brief of the next module that touches the file carries it**, and that module deletes the line.
-   The review agent sorts its defects in these two groups. The merge commit runs the same check through the git hook, plus `arch.py check`. Then
-   `git merge --no-ff <branch>`, then run `python3 -I tools/test/check.py merge` (or `bash tools/agents/merge-check.sh
-   <log> [screenshot args]`, its wrapper: build, the three suites including `SimulationIsDeterministicAcrossThreadCounts`,
-   `SaveCoverageTests`, `PersistenceTests`, the soak matrix, replays, mp save, the coverage gate, `arch.py check`, the
-   reference hashes; 3-4 min, a 20-30 line summary; DEV_GUIDE "Tests") and take a screenshot of the feature. At each
-   wave closing it also runs `check.py nightly --record` (~12 min; a command, never a timer on the machine: owner
-   decision 2026-11-16); its `shot thumbs` line (A6) runs the V13 shot list against the stored thumbnails: on a fail,
-   Read its `sheet.png` (failing tiles framed in red) and, for an intended look change, re-bless with `--shotlist --bless`. If the merge has many conflicts, don't resolve them in the orchestrator: start a **merge agent** in the
+   **No full second review** (owner, 2026-12-27): when a branch goes back, what follows is a check of those repairs only, not a new review of the whole diff.
+   The review agent sorts its defects in these two groups. The merge commit runs the same check through the git hook, plus `arch.py check`, and asks
+   for the green receipt of exactly the merge's tree (DEV_GUIDE "Tests"). So the gate comes first: in the branch's
+   worktree (merge main into it if main moved) or in main after `git merge --no-ff --no-commit <branch>`; then the merge
+   commit. The gate is `python3 -I tools/test/check.py merge` (or `bash tools/agents/merge-check.sh
+   <log> [screenshot args]`, its wrapper: at most 4 minutes, the main tests of the areas the change touches and two short
+   AI games; DEV_GUIDE "Tests") and take a screenshot of the feature. **Every 6 merges** run `check.py medium` on main
+   (at most 15 minutes, everything but the longest; the hook refuses the 7th merge without it). **At the end of a track**
+   and before any push run `check.py mega --record` (no limit; the pre-push hook asks for it): a command, never a timer
+   on the machine (owner decision 2026-11-16); its `shot thumbs` line (A6) runs the V13 shot list against the stored
+   thumbnails: on a fail, Read its `sheet.png` (failing tiles framed in red) and, for an intended look change, re-bless
+   with `--shotlist --bless`. If the merge has many conflicts, don't resolve them in the orchestrator: start a **merge agent** in the
    branch's worktree. It merges main into the branch there and resolves the conflicts. Then main merges the
    branch with no conflicts.
 7. **After the merge.** Copy the agent's report into [HISTORY.md](HISTORY.md) (its own section), mark the module in its ROADMAP2 wave table and

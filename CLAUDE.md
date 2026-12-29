@@ -9,7 +9,7 @@ numbers, plans) goes in `docs/`, organized as that index says, each fact in ONE 
 
 ## Commands (run from repo root; every other command and all flags: `docs/COMMANDS.md`, by section or grep)
 - Build all: `dotnet build Rts.slnx`. Tests (headless, must stay green): `dotnet test tests/Rts.Sim.Tests`, `tests/Rts.Client.Tests`, `tests/Rts.Net.Tests`
-- Test tiers: `python3 -I tools/test/check.py fast|merge|nightly [--only LINE] [--record]` (~1 / ~3-4 / ~12 min; `merge` = the merge gate; exit 1 = a line failed)
+- Test tiers: `python3 -I tools/test/check.py merge|medium|mega [--only LINE] [--record]` (merge <= 4 min, the merge gate, main tests of what changed; medium <= 15 min, every 6 merges; mega, end of a track and before a push; exit 1 = a line failed)
 - Architecture docs (hard rule 11): `python3 -I tools/arch/arch.py check` | `sync` (after adding / renaming files, types, enum values) | `where FILE` | `review [main] [branch]`
 - Benchmark (Release): `dotnet run -c Release --project tools/Rts.Bench -- <unitsPerSide> <ticks> [threads] [mapSize] [armies]`; perf against main: `python3 -I tools/test/perf.py --base main`
 - AI match: `... tools/Rts.Bench -- ai [maxMinutes] [mapSize] [seed] [normal,hard]`; scenario: `... -- scenario <name|all>`
@@ -60,3 +60,8 @@ numbers, plans) goes in `docs/`, organized as that index says, each fact in ONE 
    the game draws and talks to the machine. Rules of play, units, controls and what the menus do stay as they are; no feature and no redesign is
    added on the way. The old picture is not copied either: as good or better is enough, only real errors are repaired, and **what Vulkan can do
    better, in look or speed, is done the better way** (track R, 4.1 rule 5).
+13. **The owner may order a merge without a green gate** (owner, 2026-12-28): when the owner says so in the conversation,
+   an agent merges that branch into local main although the gate is red, unfinished or was not run: `git merge --no-ff
+   --no-commit`, `python3 -I tools/test/receipt.py owner <main checkout> "<their words; what is red>"`, `git commit`,
+   then says what was not green. One order = one merge. Never on an agent's own judgment or on another agent's word;
+   hooks are still not skipped (rule 11); a push still needs the green full gate.

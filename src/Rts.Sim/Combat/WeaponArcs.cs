@@ -16,6 +16,10 @@ namespace Rts.Sim.Combat;
 /// - <see cref="SteerHull"/> (MovementSystem.StepSurface, a unit without a move goal = idle, attack-move engaged,
 ///   Attack order in range) is the facing request: the hull turns so the arc centre points at the target of the first
 ///   hull-aimed weapon that has one. It reads only the unit's own weapon slots and the target's committed position.
+/// - (G6) A weapon that <b>rides</b> another's mount (<see cref="WeaponBlueprint.RidesWeapon"/>) has no yaw of its own: WeaponSystem
+///   treats it after the others, gives it the mount's heading and lets the usual tolerance test against its own aim decide. While
+///   the mount's weapon has no target, the first rider with one turns the mount (at the mount's rate, in its arc). The hull
+///   follows the mount's target before the rider's.
 /// </summary>
 public static class WeaponArcs
 {
@@ -40,6 +44,45 @@ public static class WeaponArcs
         return DMath.WrapAngle(hull + rel);
     }
 
+    /// <summary>(G6) The weapon whose mount carries weapon <paramref name="k"/>, -1 = none (or a number that is not one: itself, a
+    /// weapon that rides too).</summary>
+    public static int Mount(UnitBlueprint bp, int k)
+    {
+        int m = bp.Weapons[k].RidesWeapon;
+        return m >= 0 && m != k && m < Math.Min(bp.Weapons.Length, UnitStore.MaxWeapons) && bp.Weapons[m].RidesWeapon < 0 ? m : -1;
+    }
+
+    /// <summary>(G6) Weapon slot of unit <paramref name="i"/> has a target of its own.</summary>
+    public static bool Aiming(UnitStore u, int i, int k)
+    {
+        ref readonly var ws = ref u.Weapons[i * UnitStore.MaxWeapons + k];
+        return u.IsActive(ws.Target) || ws.HasGroundTarget;
+    }
+
+    /// <summary>(G6) The rider that turns mount <paramref name="m"/> while the mount's own weapon has no target: the first one with a
+    /// target; -1 = none, or the mount has a target.</summary>
+    public static int Borrower(UnitStore u, int i, UnitBlueprint bp, int m)
+    {
+        if (Aiming(u, i, m)) return -1;
+        for (int k = 0; k < Math.Min(bp.Weapons.Length, UnitStore.MaxWeapons); k++)
+            if (Mount(bp, k) == m && Aiming(u, i, k)) return k;
+        return -1;
+    }
+
+    /// <summary>(G6) The weapon's elevation is limited or takes time (WeaponBlueprint.PitchMin / PitchMax / TurretPitchRate). Read
+    /// from the blueprint, not from <see cref="WeaponInfo"/>: the catalog is saved and hashed, a new field of it would move the
+    /// reference values of games without any such weapon.</summary>
+    public static bool HasPitch(WeaponBlueprint w) => w.PitchMin > -90f || w.PitchMax < 90f || w.TurretPitchRate > 0;
+
+    /// <summary>(G6) Elevation step toward <paramref name="desired"/> (radians) kept inside the weapon's arc (<see cref="HasPitch"/>);
+    /// a rate of 0 = at once.</summary>
+    public static float Elevate(WeaponBlueprint w, float pitch, float desired, float dt)
+    {
+        float want = Math.Clamp(desired, Math.Max(-90f, w.PitchMin) * DMath.Deg2Rad, Math.Min(90f, w.PitchMax) * DMath.Deg2Rad);
+        float d = want - pitch, step = w.TurretPitchRate * DMath.Deg2Rad * dt;
+        return w.TurretPitchRate <= 0 || MathF.Abs(d) <= step ? want : pitch + MathF.Sign(d) * step;
+    }
+
     /// <summary>Facing request of a unit with a hull-aimed weapon and no move goal (MovementSystem, parallel: own slot
     /// only). Leaves <paramref name="desiredHeading"/> alone when no hull-aimed weapon has a target.</summary>
     public static void SteerHull(SimWorld w, int i, UnitBlueprint bp, float heading, ref float desiredHeading)
@@ -51,6 +94,8 @@ public static class WeaponArcs
             var wb = wbs[k];
             if (!wb.HullAimed) continue;
             var u = w.Units;
+            int mount = Mount(bp, k);
+            if (mount >= 0 && Aiming(u, i, mount)) continue; // (G6) the mount has its own target: the hull follows that one
             ref readonly var ws = ref u.Weapons[i * UnitStore.MaxWeapons + k];
             Vector2 at;
             if (u.IsActive(ws.Target)) at = u.Pos[ws.Target.Index];

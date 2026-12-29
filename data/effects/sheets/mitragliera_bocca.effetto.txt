@@ -1,0 +1,93 @@
+# Bocca di arma leggera: fiammella e lampo, un velo di fumo
+effetto	mitragliera_bocca	1	bocca
+taglie	0.5	0.3	1
+strato	velo	particelle
+voce	velo	forma	fumo
+voce	velo	modo	cartellone
+voce	velo	miscela	copre
+voce	velo	quanti	1	1
+voce	velo	passo	0
+voce	velo	ritmo	0
+voce	velo	esponenti	1	0.5	0	0
+voce	velo	ritardo	0	0
+voce	velo	durata	0.3	0.5
+voce	velo	posto	0	0	0.4
+voce	velo	asse	verso
+voce	velo	apertura	20
+voce	velo	velocita	0.8	1.4
+voce	velo	misura	0.6	0.8
+voce	velo	crescita	0:0.6	1:1.7
+voce	velo	colore	0:0.62,0.6,0.57,0.22	1:0.62,0.6,0.58,0
+voce	velo	esercito	0
+voce	velo	tono	1	1
+voce	velo	attrito	2
+voce	velo	gravita	0
+voce	velo	giro	0	360
+voce	velo	rotazione	0	0
+voce	velo	stira	2	0
+voce	velo	urta	0
+voce	velo	dettaglio	1
+voce	velo	fotogrammi	0	1
+voce	velo	calore	1	0
+strato	fiammella	particelle
+voce	fiammella	forma	libro:vampa
+voce	fiammella	modo	allungato
+voce	fiammella	miscela	copre
+voce	fiammella	quanti	1	1
+voce	fiammella	passo	0
+voce	fiammella	ritmo	0
+voce	fiammella	esponenti	1	0.5	0	0
+voce	fiammella	ritardo	0	0
+voce	fiammella	durata	0.08	0.1
+voce	fiammella	posto	0	0	0.75
+voce	fiammella	asse	verso
+voce	fiammella	apertura	5
+voce	fiammella	velocita	0.3	0.4
+voce	fiammella	misura	0.9	1.2
+voce	fiammella	crescita	0:1
+voce	fiammella	colore	0:0.45,0.4,0.36,1	1:0.45,0.4,0.36,0
+voce	fiammella	esercito	0
+voce	fiammella	tono	1	1
+voce	fiammella	attrito	0
+voce	fiammella	gravita	0
+voce	fiammella	giro	0	360
+voce	fiammella	rotazione	0	0
+voce	fiammella	stira	1.6	0
+voce	fiammella	urta	0
+voce	fiammella	dettaglio	1
+voce	fiammella	fotogrammi	0.05	0.6
+voce	fiammella	calore	1.45	0
+strato	lampo	particelle
+voce	lampo	forma	bagliore
+voce	lampo	modo	cartellone
+voce	lampo	miscela	luce
+voce	lampo	quanti	1	1
+voce	lampo	passo	0
+voce	lampo	ritmo	0
+voce	lampo	esponenti	1	0.5	0	0
+voce	lampo	ritardo	0	0
+voce	lampo	durata	0.06	0.06
+voce	lampo	posto	0	0	0.2
+voce	lampo	asse	su
+voce	lampo	apertura	180
+voce	lampo	velocita	0	0
+voce	lampo	misura	1.6	1.6
+voce	lampo	crescita	0:1	1:0.5
+voce	lampo	colore	0:1,0.8,0.45,0.8	1:1,0.55,0.2,0
+voce	lampo	esercito	0
+voce	lampo	tono	1	1
+voce	lampo	attrito	0
+voce	lampo	gravita	0
+voce	lampo	giro	0	360
+voce	lampo	rotazione	0	0
+voce	lampo	stira	2	0
+voce	lampo	urta	0
+voce	lampo	dettaglio	1
+voce	lampo	fotogrammi	0	1
+voce	lampo	calore	1	0
+strato	luce	luce
+voce	luce	raggio	3.5	1
+voce	luce	colore	1.4	0.95	0.45
+voce	luce	esercito	0
+voce	luce	durata	0.08
+voce	luce	alzata	0
