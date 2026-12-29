@@ -64,7 +64,7 @@ The sim already plays as SupCom on most rules. Key evidence:
 | 21 | Pause is the only toggle: shield, intel, stealth / cloak and production cannot be switched separately | SC1 | `PauseSystem` covers all (code) | M6 | 3 |
 | 22 | Factory queue: no insert-at-front / reorder / count edits | SC1/FAF | Enqueue / Dequeue / Repeat only (code) | M6 | 3 |
 | 23 | Coordinated attack: groups given linked orders arrive together (verify SC1) | SC1 | none (code) | M6 | 3 |
-| 24 | Build grids, templates, wall drag (**Plan:** lines exist, `Input/PlacementLine.cs`, found by track I's audit) | FAF/BAR | lines only (code); sim needs no change: queued Build orders | track I (I6a) | 2 |
+| 24 | Build grids, templates, wall drag (**Plan:** lines exist, `Input/PlacementShapes.cs`, found by track I's audit) | FAF/BAR | lines only (code); sim needs no change: queued Build orders | track I (I6a) | 2 |
 | 25 | Radar jamming (false blips; UEF SCU Radar Jammer leftover) | SC1 | no "Jamm" in code (code) | M7 | 2 |
 | 26 | Radar contacts never get "identified": a unit seen once and then on radar is anonymous; omni does not identify (verify SC1 rule) | SC1 | `BlipView` has no type (code) | M7 | 2 |
 | 27 | Wrecks / deposits not remembered in fog (ghosts are structures only) | SC1 | intel.md "Ghosts" (docs) | M7 | 3 |
@@ -324,7 +324,7 @@ on purpose and runs the duel matrix when it touches combat.
 |---|---|---|
 | ROADMAP 639 "terrain blocking direct fire" | no: `ProjectileSystem` ground crossing + `LineOfFire` (code) | drop: done (stale line) |
 | ROADMAP 642 "reclaim energy from units" | yes: `ExecReclaim` mass only (code) | M1 |
-| ROADMAP 653 "drag-to-place lines" | no: `Input/PlacementLine.cs` (client; **Plan:** corrected from track I's audit) | drop: done (grids, walls, templates: I6a) |
+| ROADMAP 653 "drag-to-place lines" | no: `Input/PlacementShapes.cs` (client; **Plan:** corrected from track I's audit) | drop: done (grids, walls, templates: I6a) |
 | ROADMAP 658 "fog wrecks/deposits" | yes: ghosts are structures only (docs) | M7 |
 | ROADMAP 658 "drop Attack orders on targets lost in fog" | no: combat.md (docs) | drop: done |
 | ROADMAP 737 "shield HP kept on enhancement swap" | no: `StrategicSystem.InitUnit` keeps it (docs) | drop: done |

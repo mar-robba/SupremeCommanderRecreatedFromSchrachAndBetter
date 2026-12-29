@@ -100,7 +100,7 @@ public class KeyBindingTests
         Hotkeys.TrySwap(Hotkeys.Patrol, [Key.G], KeyMods.None, out _); // Patrol <-> Guard
         Hotkeys.TryBind(Hotkeys.FactorySlots, [Key.Q, Key.W, Key.E, Key.R, Key.T, Key.Y], KeyMods.Alt, out _);
         string saved = Hotkeys.ExportBindings();
-        Assert.StartsWith("v1;", saved);
+        Assert.StartsWith("v2;", saved);
         string path = Path.Combine(Path.GetTempPath(), $"rts_keys_{Guid.NewGuid():N}.json");
         try
         {
@@ -144,5 +144,37 @@ public class KeyBindingTests
         Assert.False(Hotkeys.TryParseSpec("Escape", out _, out _));
         Assert.False(Hotkeys.TryParseSpec("", out _, out _));
         Assert.Equal("Ctrl+Shift+Z", Hotkeys.Spec([Key.Z], KeyMods.Ctrl | KeyMods.Shift));
+    }
+
+    [Fact]
+    public void AnOlderBindingOnAKeyTakenByANewerEntryWins()
+    {
+        try
+        {
+            // K was free before v2 added BuildGap on it: the player's binding stays, the new entry has no key.
+            Hotkeys.LoadBindings("v1;Stop=K");
+            Assert.Equal([Key.K], Hotkeys.Stop.Keys);
+            Assert.Empty(Hotkeys.BuildGap.Keys);
+            Assert.Equal(Key.Null, Hotkeys.BuildGap.Key);
+            Assert.Empty(Hotkeys.Clashes(Hotkeys.All));
+
+            var saved = Hotkeys.ExportBindings();
+            Assert.Contains("BuildGap=None", saved);
+            Assert.Equal(2, Hotkeys.LoadBindings(saved));
+            Assert.Equal([Key.K], Hotkeys.Stop.Keys);
+            Assert.Empty(Hotkeys.BuildGap.Keys);
+
+            // An entry without a key has nothing to hand over in a swap; it takes a free key, or its default once free.
+            Assert.False(Hotkeys.TrySwap(Hotkeys.BuildGap, [Key.K], Hotkeys.Stop.Mods, out _));
+            Assert.Equal([Key.K], Hotkeys.Stop.Keys);
+            Hotkeys.ResetAll();
+            Assert.Equal([Key.K], Hotkeys.BuildGap.Keys);
+
+            // A string of the current version knows the entry: the usual rule, the binding that clashes is dropped.
+            Hotkeys.LoadBindings("v2;Stop=K");
+            Assert.Equal([Key.K], Hotkeys.BuildGap.Keys);
+            Assert.True(Hotkeys.Stop.IsDefault);
+        }
+        finally { Hotkeys.ResetAll(); }
     }
 }

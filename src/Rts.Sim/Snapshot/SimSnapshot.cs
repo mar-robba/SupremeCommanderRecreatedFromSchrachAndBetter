@@ -19,6 +19,8 @@ public struct UnitView
     public UnitFlags Flags;
     /// <summary>Range in SimSnapshot.Orders.</summary>
     public int OrderStart, OrderCount;
+    /// <summary>Length of the order queue; <see cref="OrderCount"/> is only the part copied (capped).</summary>
+    public int OrdersQueued;
     /// <summary>Range in SimSnapshot.FactoryQueue.</summary>
     public int QueueStart, QueueCount;
     /// <summary>0..1 progress of what the unit is building (factory/engineer), -1 if none.</summary>

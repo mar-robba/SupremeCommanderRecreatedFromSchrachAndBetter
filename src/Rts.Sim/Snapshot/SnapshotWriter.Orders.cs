@@ -14,6 +14,7 @@ public static partial class SnapshotWriter
         var orders = view != null && w.IsEnemy(viewArmy, u.Army[i]) ? default : u.Orders[i].AsSpan();
         v.OrderStart = s.OrderCount;
         v.OrderCount = Math.Min(orders.Length, 32);
+        v.OrdersQueued = orders.Length;
         Ensure(ref s.Orders, s.OrderCount + v.OrderCount);
         for (int o = 0; o < v.OrderCount; o++)
         {

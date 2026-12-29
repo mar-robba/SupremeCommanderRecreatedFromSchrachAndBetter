@@ -16,8 +16,10 @@ namespace Rts.Client.Input;
 /// <see cref="OccupancyGrid.SnapStructure"/>; extractors snap to the nearest deposit. Green/red validity is
 /// computed client-side by <see cref="PlacementGrid"/>. Left click issues a Build order to the selected builders
 /// (Shift = queue and stay in placement mode while Shift is held), right click / Esc cancels, R rotates.
-/// Shift + left-drag lays a straight line of copies from the press point to the cursor (<see cref="PlacementLine"/>):
-/// blocked ghosts are drawn red and skipped, the release queues one Build order per valid ghost, in line order.
+/// Drags (<see cref="DragShape"/>, laid by <see cref="PlacementShapes"/>): Shift+drag = a line, Shift+Alt+drag = a
+/// rectangle (<see cref="Gap"/> cells apart), a drag with a wall section = every cell to the cursor. Blocked ghosts are
+/// drawn red and skipped; the release gives one Build order per valid ghost: a line to all the builders together, a
+/// rectangle or a wall split among them, nearest first.
 /// Adjacency preview (<see cref="AdjacencyPreview"/>): touching own structures that would give or get a bonus are
 /// outlined and linked to the ghost, with a short summary next to it (<see cref="DrawOverlay"/>).
 /// </summary>
@@ -38,8 +40,16 @@ public sealed class BuildPlacement
     /// <summary>Adjacency bonuses at the ghost position (null = none / no position).</summary>
     public AdjacencyPreviewResult? Adjacency;
 
-    /// <summary>Shift+drag line: snapped center where the drag started (null = no line being dragged).</summary>
+    /// <summary>Snapped center where the drag started (null = nothing being dragged), what it lays, its laid size.</summary>
     private Vector2? _lineAnchor;
+    private DragShape _shape;
+    private ShapeSize _size;
+    /// <summary>Free places in the order queue of each builder: a split drag never lays more than they can take.</summary>
+    private int[] _room = [];
+    /// <summary>Shift was held at the press: queue the orders and stay in placement mode.</summary>
+    private bool _dragQueues;
+    /// <summary>Free cells between the copies of a rectangle, 0 or 1 (<see cref="Hotkeys.BuildGap"/>; kept for the session).</summary>
+    public int Gap { get; private set; }
     /// <summary>Screenshot hook (<see cref="DebugHoldLine"/>): keep the line open instead of committing it.</summary>
     private bool _lineHold;
     /// <summary>Ghost centers of the line being dragged (anchor first) and their placement errors.</summary>
@@ -74,16 +84,25 @@ public sealed class BuildPlacement
         _lineHold = false;
     }
 
-    /// <summary>Screenshot helper (--ui-place id@x,z): shows a line dragged from the world point to the cursor.</summary>
-    public void DebugHoldLine(Vector2 worldAnchor)
+    /// <summary>Screenshot helper (--ui-place id@x,z[,rect|gap|wall]): holds a drag from the world point to the cursor.</summary>
+    public void DebugHoldLine(Vector2 worldAnchor, DragShape shape = DragShape.Line, int gap = 0)
     {
         if (!Active || !CanLine(_ctx.Db[BpIndex])) return;
         _lineAnchor = SnapToCursor(_ctx.Db[BpIndex], worldAnchor);
+        _shape = shape;
+        Gap = gap;
         _lineHold = true;
     }
 
     /// <summary>Deposit-bound structures (extractors) are placed one by one.</summary>
     private static bool CanLine(UnitBlueprint bp) => !bp.Economy.RequiresMassDeposit && !bp.Economy.RequiresHydroDeposit;
+
+    public static bool IsWall(UnitBlueprint bp) => bp.IsStructure && bp.Has(UnitCategory.Wall);
+
+    private static bool AltDown => UserInput.KeyDown(Key.LeftAlt) || UserInput.KeyDown(Key.RightAlt);
+
+    /// <summary>Shift+Alt+left belongs to the rectangle while a structure is being placed (else: the attack ping).</summary>
+    public bool TakesAltClick(bool shift) => Active && shift && AltDown && CanLine(_ctx.Db[BpIndex]);
 
     /// <summary>Structures face the map center by default (90-degree steps).</summary>
     private float DefaultHeading()
@@ -118,6 +137,7 @@ public sealed class BuildPlacement
 
         if (UserInput.KeyPressed(Key.Escape)) { Cancel(); return; }
         if (Hotkeys.Rotate90.Pressed()) Heading = DMath.WrapAngle(Heading + MathF.PI * 0.5f);
+        if (Hotkeys.BuildGap.Pressed()) Gap = 1 - Gap;
         // SupCom: after shift-placing, releasing Shift leaves placement mode.
         if (_placedWithShift && !shift && _lineAnchor == null) { Cancel(); return; }
 
@@ -134,11 +154,14 @@ public sealed class BuildPlacement
 
         if (_lineAnchor is Vector2 anchor)
         {
+            // Alt pressed during the drag turns the line into a rectangle; letting go of it before the button does not turn it back.
+            if (!_lineHold) _shape = PlacementShapes.WhileDragging(_shape, shift, AltDown);
+            _room = Room(builders, snap, _dragQueues || _lineHold);
             if (HasPos) LayoutLine(bp, anchor);
             if (_lineHold) return;
             // Right click drops the line (placement mode stays); releasing the left button anywhere commits it.
             if (UserInput.MousePressed(MouseKey.Right)) { _lineAnchor = null; return; }
-            if (!UserInput.MouseDown(MouseKey.Left)) CommitLine(builders);
+            if (!UserInput.MouseDown(MouseKey.Left)) CommitLine(builders, snap);
             return;
         }
 
@@ -147,43 +170,88 @@ public sealed class BuildPlacement
         if (UserInput.MousePressed(MouseKey.Left) && HasPos)
         {
             // Shift: the press starts a line; a release without dragging places the single ghost (= shift-click).
-            if (shift && CanLine(bp)) { _lineAnchor = Pos; LayoutLine(bp, Pos); return; }
+            // A wall section always starts a drag; without Shift its orders replace the queue, like a plain click.
+            if (PlacementShapes.OnPress(shift, AltDown, IsWall(bp), CanLine(bp)) is DragShape shape)
+            {
+                _shape = shape;
+                _dragQueues = shift;
+                _lineAnchor = Pos;
+                _room = Room(builders, snap, shift);
+                LayoutLine(bp, Pos);
+                return;
+            }
             if (Error != PlacementError.None) { _rejectFlashUntil = FrameClock.Time + 0.35; UiSounds.Error(); return; }
-            var order = Order.BuildAt(BpIndex, Pos, Heading);
-            ArmyCommands.Send(_ctx, builders, (army, units) => new IssueOrderCommand(army, units, order, shift));
-            _ctx.Feedback.AddClickMarker(new Vector3(Pos.X, _ctx.Terrain.GetSurfaceHeight(Pos), Pos.Y), OrderType.Build);
+            var to = PlacementShapes.LineBuilders(Room(builders, snap, shift), 0);
+            if (to.Length == 0) { _rejectFlashUntil = FrameClock.Time + 0.35; UiSounds.Error(); return; }
+            SendBuild(to.Select(e => builders[e]).ToArray(), BpIndex, Pos, Heading, shift);
             UiSounds.Confirm();
             if (shift) _placedWithShift = true;
             else Cancel();
         }
     }
 
+    /// <summary>Free places per builder (<see cref="OrderQueue.MaxOrders"/>); all of them when the orders replace the queue.</summary>
+    public static int[] Room(UnitHandle[] builders, SimSnapshot snap, bool queue)
+    {
+        var room = new int[builders.Length];
+        for (int e = 0; e < room.Length; e++)
+            room[e] = queue && snap.TryGetUnit(builders[e].Index, builders[e].Generation, out var v)
+                ? Math.Max(0, OrderQueue.MaxOrders - v.OrdersQueued) : OrderQueue.MaxOrders;
+        return room;
+    }
+
     private void LayoutLine(UnitBlueprint bp, Vector2 anchor)
     {
-        PlacementLine.Layout(anchor, Pos, bp.FootprintX, bp.FootprintZ, LinePos);
+        int room = Math.Max(1, _room.Sum());
+        _size = _shape switch
+        {
+            DragShape.Rectangle => PlacementShapes.Rectangle(anchor, Pos, bp.FootprintX, bp.FootprintZ, Gap, LinePos, Math.Min(PlacementShapes.MaxRectangle, room)),
+            DragShape.Wall => PlacementShapes.Wall(anchor, Pos, bp.FootprintX, bp.FootprintZ, LinePos, Math.Min(PlacementShapes.MaxWall, room)),
+            _ => new ShapeSize(PlacementShapes.Line(anchor, Pos, bp.FootprintX, bp.FootprintZ, LinePos,
+                Math.Clamp(_room.Max(), 1, PlacementShapes.MaxCount)), 1, false),
+        };
         LineErr.Clear();
         foreach (var p in LinePos) LineErr.Add(Grid.Check(bp, p));
     }
 
-    /// <summary>One queued Build order per valid ghost, in line order (anchor first), like successive shift-clicks.</summary>
-    private void CommitLine(UnitHandle[] builders)
+    /// <summary>One Build order per valid ghost. A line goes to every builder in line order (anchor first), like successive
+    /// shift-clicks; a rectangle or a wall is split among them (<see cref="PlacementShapes.Split"/>).</summary>
+    private void CommitLine(UnitHandle[] builders, SimSnapshot snap)
     {
         _lineAnchor = null;
-        int placed = 0;
+        var valid = new List<Vector2>(LinePos.Count);
         for (int i = 0; i < LinePos.Count; i++)
-        {
-            if (LineErr[i] != PlacementError.None) continue;
-            var p = LinePos[i];
-            var order = Order.BuildAt(BpIndex, p, Heading);
-            ArmyCommands.Send(_ctx, builders, (army, units) => new IssueOrderCommand(army, units, order, true));
-            _ctx.Feedback.AddClickMarker(new Vector3(p.X, _ctx.Terrain.GetSurfaceHeight(p), p.Y), OrderType.Build);
-            placed++;
-        }
+            if (LineErr[i] == PlacementError.None) valid.Add(LinePos[i]);
         LinePos.Clear();
         LineErr.Clear();
-        if (placed == 0) { _rejectFlashUntil = FrameClock.Time + 0.35; UiSounds.Error(); return; }
+        if (valid.Count == 0 || _room.Sum() == 0) { _rejectFlashUntil = FrameClock.Time + 0.35; UiSounds.Error(); return; }
+        if (_shape == DragShape.Line)
+            for (int i = 0; i < valid.Count; i++)
+                SendBuild(PlacementShapes.LineBuilders(_room, i).Select(e => builders[e]).ToArray(), BpIndex, valid[i], Heading, true);
+        else
+        {
+            var at = new Vector2[builders.Length];
+            for (int e = 0; e < at.Length; e++)
+                if (snap.TryGetUnit(builders[e].Index, builders[e].Generation, out var v)) at[e] = new Vector2(v.Pos.X, v.Pos.Z);
+            var started = new bool[builders.Length];
+            foreach (var (copy, engineers) in PlacementShapes.Split(at, valid, _room))
+            {
+                // Without Shift the first order of an engineer replaces its queue. (Several engineers on one copy: the first of all.)
+                bool queue = _dragQueues || started[engineers[0]];
+                foreach (int e in engineers) started[e] = true;
+                SendBuild(engineers.Select(e => builders[e]).ToArray(), BpIndex, valid[copy], Heading, queue);
+            }
+        }
         UiSounds.Confirm();
-        _placedWithShift = true; // releasing Shift leaves placement mode, as after a shift-click
+        if (_dragQueues) _placedWithShift = true; // releasing Shift leaves placement mode, as after a shift-click
+        else Cancel();
+    }
+
+    private void SendBuild(UnitHandle[] builders, int bpIndex, Vector2 p, float heading, bool queue)
+    {
+        var order = Order.BuildAt(bpIndex, p, heading);
+        ArmyCommands.Send(_ctx, builders, (army, units) => new IssueOrderCommand(army, units, order, queue));
+        _ctx.Feedback.AddClickMarker(new Vector3(p.X, _ctx.Terrain.GetSurfaceHeight(p), p.Y), OrderType.Build);
     }
 
     /// <summary>Grid snap; deposit-bound structures snap to the nearest matching deposit near the cursor.</summary>
@@ -298,7 +366,7 @@ public sealed class BuildPlacement
         Draw3D.EnableBackfaceCulling();
     }
 
-    /// <summary>Ghosts of the Shift+drag line: green = will be queued, red = blocked (skipped).</summary>
+    /// <summary>Ghosts of the drag: green = will be queued, red = blocked (skipped).</summary>
     private void DrawLine3D()
     {
         var bp = _ctx.Db[BpIndex];
@@ -447,15 +515,14 @@ public sealed class BuildPlacement
         return s;
     }
 
-    /// <summary>Cursor text while dragging a line: "5 to build, 2 blocked (skipped)" (null = no line).</summary>
+    /// <summary>Cursor text while dragging: "3 × 4: 10 to build, 2 blocked (skipped) · cost · gap" (null = no drag).</summary>
     public string? LineHint()
     {
         if (!LineActive || LinePos.Count == 0) return null;
+        if (_room.Sum() == 0) return PlacementShapes.QueueFull;
         int bad = 0;
         foreach (var e in LineErr) if (e != PlacementError.None) bad++;
-        int ok = LinePos.Count - bad;
-        string s = ok == 0 ? "nothing to build" : $"{ok} to build";
-        if (bad > 0) s += $", {bad} blocked (skipped)";
-        return s;
+        var ec = _ctx.Db[BpIndex].Economy;
+        return PlacementShapes.Hint(_shape, _size, LinePos.Count - bad, bad, ec.BuildCostMass, ec.BuildCostEnergy, Gap, Hotkeys.BuildGap.Keys.Length > 0 ? Hotkeys.BuildGap.Label : "");
     }
 }
