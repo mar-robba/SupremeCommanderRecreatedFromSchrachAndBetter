@@ -369,7 +369,7 @@ internal static class LegTestModels
         return Assemble(name, glb, sheet, manifest);
     }
 
-    private static CadAsset Assemble(string name, GlbModel glb, KinematicSheet sheet, CadManifest manifest)
+    internal static CadAsset Assemble(string name, GlbModel glb, KinematicSheet sheet, CadManifest manifest)
     {
         manifest.Check(glb, sheet);
         var a = new CadAsset { Name = name, Folder = "", Glb = glb, Sheet = sheet, Manifest = manifest };
@@ -396,7 +396,7 @@ internal static class LegTestModels
         return a;
     }
 
-    private static GlbPiece BoxPiece(int index, string mat, string path, Vector3 min, Vector3 max)
+    internal static GlbPiece BoxPiece(int index, string mat, string path, Vector3 min, Vector3 max)
     {
         var pos = new[]
         {
