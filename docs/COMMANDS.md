@@ -144,7 +144,9 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
   `--stage cadlight/NAME` (the FOLDER: a bare name finds the original in `data/` first). Tests: `tools/models/.venv/bin/python -I tools/models/test_simplify_cad.py` (skipped
   without the libraries; `--fixture` writes again the small pair the C# tests read, after a wanted change); same motion as the originals: `dotnet test tests/Rts.Client.Tests --filter CadLightModel` (the pair in `Fixtures/cad`, then
   `cadlight/` or `RTS_CAD_LIGHT` when it is there).
-- `--cad-dir DIR` = a second folder of CAD models for a game or a sandbox too (`cad:NAME` finds them).
+- `--cad-dir DIR` = a second folder of CAD models for a game or a sandbox too (`cad:NAME` finds them). A model of DIR that has levels of detail wins over
+  one of `data/` without (S3): `--sandbox --cad-dir cadlight --cad-test carro_hover` draws the light hover tank with its levels (made by `simplify_cad.py --levels`,
+  above); `--unit-lod off` = level 1 at every distance, `--perf-log` shows the CAD triangles drawn.
 - `--cad-test NAME[,NAME...]|all` (track C, G1b; with `--sandbox`, direct start only) = test units made from CAD models: they move, aim, shoot, are hit
   and die. Place them from the sandbox's CAD tab (F9) or by console: `-- --sandbox --cad-dir cadlab --cad-test zampa,carro_hover
   --exec "spawn cadtest_zampa 1 at 126,128; spawn cadtest_carro_hover 1 enemy at 134,128" --camera 130,128,12`; to see them drive, give them to the enemy AI:
@@ -157,6 +159,7 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
   `--cad-info` (per CAD model drawn: glb, sheet, fit box, fallback, stand-in, one line per pose node with pieces / vertices / chunks, team share, proxy); e.g. `--model-swap uef_t2_amphibious_tank=cad:carro_hover --scene studio:uef_t2_amphibious_tank --screenshot screenshots/cad/studio.png`;
   (C3) joints: `--cad-pose JOINT=V[,...]` (hold values, degrees / mm), `--cad-clip NAME[@T]` (every CAD unit loops the clip, or holds it at T s), `--cad-joints` (pivots, axes, names and values over the model),
   studio `--studio-clip NAME@T[,T...]` or `NAME@FROM-TO:FPS` (every view at every clip time); golden values: `python3 -I tools/models/cad_golden.py [--check]`
+- **CAD motion checks** (track C, G5; [CAD_MOTION.md](CAD_MOTION.md)): `dotnet run --project src/Rts.Client -- --cad-check NAME|FOLDER|all [--cad-dir DIR]` (headless): limits, jumps, planted feet, pivots; one line per check and the worst faults under a `FAIL`; exit 1 = a failed check or a model that cannot load.
 - **CAD game skeleton** (track C, S2; rendering.md "CAD models"): `dotnet run --project src/Rts.Client -- --cad-skeleton NAME|all [--cad-dir DIR]` (headless): each joint's bone and reason, then the channels of its belts.
 - **CAD joint recognition** (track C, G2; rendering.md "CAD models"): `dotnet run --project src/Rts.Client -- --cad-recognize NAME|all [--cad-dir DIR] [--out DIR] [--compare FILE] [--write]` (headless, no window or GPU): analyzes joints, axes, limits, materials and piece names, prints a TSV report with role, confidence, score and reason per joint, optionally compares against a hand-written `model.json` (`--compare`), and with `--write` emits the validated draft `model.json` + `recognition.txt` (`--out DIR` writes to `DIR/NAME/` instead of the model folder).
 

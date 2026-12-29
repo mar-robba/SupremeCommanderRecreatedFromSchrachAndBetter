@@ -11,6 +11,10 @@ public sealed record CadChunkData(int Node, MeshBuilder Builder, int[] Pieces);
 /// <summary>(Track C, C2) A chunk on the GPU: its pose node and its instanced mesh (the unit shader's layout; null = the chunk stands in <see cref="CadMesh.Kept"/>).</summary>
 public sealed record CadChunk(int Node, InstancedMesh Mesh, int Vertices, int Triangles);
 
+/// <summary>(Track C, S3) One level of detail of a CAD model before upload, after the first: its chunks and how far it can be from the
+/// original, game units (what it is chosen by against the size of a pixel).</summary>
+public sealed record CadMeshLevel(int Number, List<CadChunkData> Chunks, float Error, int Triangles);
+
 /// <summary>
 /// (Track C, C2) The GPU side of a CAD model at one scale (rendering.md "CAD models"): per pose node of
 /// <see cref="CadAsset.Nodes"/> its pieces packed greedily, whole pieces in piece order (a piece too big for one
@@ -30,6 +34,11 @@ public sealed class CadMesh : IDisposable
     public CadChunk[] Chunks = [];
     /// <summary>(VK7) The chunks before upload, when they were built for another than OpenGL; who uploads them empties it.</summary>
     public List<CadChunkData> Kept = [];
+    /// <summary>(S3) Levels 2.., only with kept chunks (Vulkan); empty = the model has none. Emptied with <see cref="Kept"/>.</summary>
+    public CadMeshLevel[] Coarse = [];
+    /// <summary>The bones on the card, as <see cref="CadSkeleton"/>'s: node → bone (−1 = none) and bone → node. With levels, also the nodes that only a
+    /// coarse level has pieces on (a frozen joint's pieces join its parent), after the skeleton's own.</summary>
+    public int[] BoneOfNode = [], NodeOfBone = [];
     /// <summary>Node index → its chunks' indices in <see cref="Chunks"/>.</summary>
     public int[][] ChunksOfNode = [];
     /// <summary>Node index → the node's matrix in the model frame (row vectors) for the unit being added; identity = rest.</summary>
@@ -92,7 +101,8 @@ public sealed class CadMesh : IDisposable
     }
 
     /// <summary>Builds and uploads the chunks (needs the GL context); with <paramref name="keep"/> they stay in <see cref="Kept"/> instead.</summary>
-    public static CadMesh Build(CadAsset a, float scale, Colour[] pieceColors, bool keep = false)
+    public static CadMesh Build(CadAsset a, float scale, Colour[] pieceColors, bool keep = false,
+        (CadLevel Level, CadAsset Asset)[]? levels = null)
     {
         var sw = Stopwatch.StartNew();
         var data = BuildChunks(a, scale, pieceColors);
@@ -115,8 +125,30 @@ public sealed class CadMesh : IDisposable
         m.Chunks = chunks.ToArray();
         m.ChunksOfNode = ofNode.Select(l => l.ToArray()).ToArray();
         m.World = Enumerable.Repeat(Matrix4x4.Identity, a.Nodes.Length).ToArray();
+        if (keep && levels != null)
+            m.Coarse = levels.Select(l =>
+            {
+                var chunks = BuildChunks(l.Asset, scale, UnitModels.CadColors(l.Asset));
+                return new CadMeshLevel(l.Level.Number, chunks, l.Level.ErrorMm * CadFrame.MmToM * scale, chunks.Sum(c => c.Builder.TriangleCount));
+            }).ToArray();
+        m.SetBones();
         m.UploadMs = sw.Elapsed.TotalMilliseconds;
         return m;
+    }
+
+    void SetBones()
+    {
+        CadSkeleton skeleton = Asset.Skeleton;
+        var bone = skeleton.BoneOfNode.ToArray();
+        var nodes = skeleton.NodeOfBone.ToList();
+        foreach (int n in Coarse.SelectMany(l => l.Chunks).Select(c => c.Node).Distinct().Order())
+        {
+            if (bone[n] >= 0) continue;
+            int own = nodes.IndexOf(n); // a bone that only carries welded pieces
+            bone[n] = own >= 0 ? own : nodes.Count;
+            if (own < 0) nodes.Add(n);
+        }
+        (BoneOfNode, NodeOfBone) = (bone, [.. nodes]);
     }
 
     public void Dispose()

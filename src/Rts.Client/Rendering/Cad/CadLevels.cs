@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 
 namespace Rts.Client.Rendering.Cad;
 
@@ -19,7 +20,7 @@ public sealed record CadLevel(int Number, string File, int Triangles, int Bones,
 /// fermo    N  JOINT_OR_BELT
 /// </code>
 /// Levels are numbered from 1 in order, each with fewer triangles than the one before and no smaller errors; a <c>fermo</c>
-/// comes after its level. Nothing draws them yet.
+/// comes after its level. <see cref="Drawable"/> reads them for drawing (<see cref="CadMesh"/>).
 /// </summary>
 public static class CadLevels
 {
@@ -35,6 +36,26 @@ public static class CadLevels
             if (!System.IO.File.Exists(Path.Combine(folder, l.File)))
                 throw new CadFormatException(path, $"level {l.Number}", $"'{l.File}' is not in the model's folder");
         return levels;
+    }
+
+    /// <summary>The levels after the first as the game draws them: each a copy of <paramref name="a"/> with the level's pieces on the nodes of
+    /// <paramref name="a"/> (same sheet, manifest and skeleton contract). Empty when the model has no table, and, with one warning, when the table
+    /// is broken or is not this glb's: the model is then drawn as without levels.</summary>
+    public static (CadLevel Level, CadAsset Asset)[] Drawable(CadAsset a)
+    {
+        try
+        {
+            CadLevel[] table = Load(a.Folder, a.Name);
+            if (table.Length == 0) return [];
+            if (table[0].Triangles != a.Glb.Triangles)
+                throw new CadFormatException(Path.Combine(a.Folder, a.Name + Suffix), "level 1", $"{table[0].Triangles} triangles, the model has {a.Glb.Triangles}: made from another glb");
+            return table.Skip(1).Select(l => (l, a.WithPieces(GlbReader.Read(Path.Combine(a.Folder, l.File))))).ToArray();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+        {
+            Console.WriteLine($"cad: WARNING the levels of detail of '{a.Name}' cannot be read ({e.Message}); the model is drawn without them");
+            return [];
+        }
     }
 
     public static CadLevel[] Parse(string text, string file)

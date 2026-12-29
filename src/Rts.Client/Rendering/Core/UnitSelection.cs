@@ -188,7 +188,8 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
             ref byte level = ref LevelOf(_slots[i]);
             Vector3 middle = view.FromCamera(new(sphere.X, sphere.Y, sphere.Z));
             level = !far ? (byte)0 : (byte)LevelAt(pool[_models[i]], level, middle.Length(), pixels);
-            _drawn[i] = level == 0 && i < Count && (_ways[i] is UnitWay.Near or UnitWay.Small or UnitWay.Cloaked) && Bones != null && Bones.Moves(_models[i], middle.LengthSquared()) ? Moving : _slots[i];
+            // A jointed model is drawn from its bones on every level.
+            _drawn[i] = (level == 0 || _models[i] >= pool.FirstJointed) && i < Count && (_ways[i] is UnitWay.Near or UnitWay.Small or UnitWay.Cloaked) && Bones != null && Bones.Moves(_models[i], middle.LengthSquared()) ? Moving : _slots[i];
             if (_ways[i] <= UnitWay.Small) _ways[i] = level > 0 || Vector4.Dot(deep, new(middle, 1)) - sphere.W >= SmallPixel * pixels ? UnitWay.Small : UnitWay.Near;
         }
     }
@@ -207,7 +208,10 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
             var middle = new Vector4(view.FromCamera(new(sphere.X, sphere.Y, sphere.Z)), 1);
             bool seen = true;
             foreach (ref readonly Vector4 plane in planes) seen &= Vector4.Dot(plane, middle) >= -sphere.W;
-            if (seen) into.Add(Drawn(i), _models[i], LevelOf(_slots[i]), _ways[i]);
+            if (!seen) continue;
+            int level = LevelOf(_slots[i]);
+            if (i < Count && _models[i] >= pool.FirstJointed) UnitRenderer.CadTriangles += pool[_models[i]].Levels[level].IndexCount / 3;
+            into.Add(Drawn(i), _models[i], level, _ways[i]);
         }
         into.End(pool);
     }

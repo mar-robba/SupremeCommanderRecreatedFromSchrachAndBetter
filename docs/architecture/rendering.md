@@ -407,7 +407,7 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   `<joint>/guscio`, `..._squadra` (team), `<joint>/effetto_<effect>_<NNNN>` (one per effect piece, own matrix: `CadJetSet` reads its axes), `<belt>/pattino_<k>/guscio`; the manifest's
   markers become `at:` and its pivots literals, because the pieces they named are gone. `CadLightModelTests` compares
   the small pair in `Fixtures/cad/{sources,light}` and every light model it finds with its original.
-- (S3, first half: offline, nothing draws them) Levels of detail: `simplify_cad.py --levels` (`cad_levels.py`) writes beside a light model `NAME.lod2.glb`, `lod3`…
+- (S3) Levels of detail, offline: `simplify_cad.py --levels` (`cad_levels.py`) writes beside a light model `NAME.lod2.glb`, `lod3`…
   (pieces `[<node>/|<belt>/pattino_K/]guscio[_squadra]`, root = `guscio`; no sheet or manifest per level; effect pieces are merged into their material)
   and `NAME.livelli.txt`, tab separated: `livello N FILE TRIANGLES BONES ERROR_MM OUTLINE_MM` (level 1 = the light model, first), `fermo N JOINT_OR_BELT`.
   The error bounds the distance from the original in every pose: measured both ways, part by part, from samples of what can be seen (14 views; sampled, not the
@@ -416,6 +416,17 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   are frozen, those that move least first, while the frozen motions above any point add up to no more than the level's tolerance. Materials: the
   team's, the glowing ones and those with at least 0.5 % of level 1's visible surface keep about that share on every level (0.8-1.25 asked; a large triangle is
   cut into a patch and a ring), the largest one takes what is left, the others may vanish. Read by `CadLevels` (`CadFormatException` on a breach; no table = no levels). Tests: `CadLevelsTests`, `test_simplify_cad.py`.
+- (S3) Levels of detail, drawn (Vulkan only; OpenGL draws the model in full): the levels are more `LevelRow`s of the jointed model (gpu.md), up to 6, each with
+  `ErrorMm` x scale as its error, so the unit is chosen by the rule of every model (`UnitSelection.LevelAt`): the coarsest level whose error covers less than one
+  pixel, with a band of `UnitLod.Band` so that a unit at a threshold keeps its level; the sun's shadow may take a coarser one (error under a texel). `--unit-lod off`
+  draws level 1. The sheet, manifest, animator, muzzles and jets are level 1's: a level only brings pieces, put on its nodes by their names
+  (`CadAsset.WithPieces`). One row of bones a unit serves all levels (`CadMesh.NodeOfBone`: the skeleton's, then the nodes that only a coarse level has pieces on).
+  A model without a table is drawn as before; a table that is broken or made from another glb (level 1's triangles differ) gives one warning and no levels.
+  The stage chooses by the same rule from the size in its picture, without the band (a picture depends on its time alone). The console prints at load from which
+  distance each level is drawn at 1080 lines; `--perf-log` shows the CAD triangles drawn. `CadProxy` still makes the stand-in of all that is not built and solid
+  (holograms, wrecks, cargo, hit boxes' muzzles), from level 1.
+  Where the light model is found: it is not in `data/`; a `--cad-dir` folder that alone has a table for the name wins over the folder of that name in `data/models/cad/`
+  (`CadAsset.Dir`). Tests: `CadLevelDrawTests`.
 - (G1) Stage (`--stage`, started by `GameApp.Run` before any unit blueprint or map is read): folder → `CadAsset.Load` (not the session cache: one
   model at a time, freed before the next; with several, one that cannot load is left out with a warning) → `StageProgram`
   (choreography when the manifest has drivers; `JointParade` of the joints without
@@ -438,6 +449,9 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   units aim at the target's ORIGIN, as in the game, so of a drawing whose origin is outside its own box nobody hits, both phases of fire run their full
   15 s and the console line says who missed; a model that can make no unit, or is too long for the simulation's ground (about 400 m: a glb in millimetres), keeps its other steps, with a line that says why; a wrong `test.json` stops the stage.
 - (G2) Joint role recognition (`CadRecognize.cs`, `CadRecognize.Rules.cs`): pure, headless, deterministic analysis of a model's glb and kinematic sheet (no hard-coded model names; geometry and kinematics lead, materials confirm, Italian/English path tokens disambiguate). Assigns every joint a `CadJointRole` with score, `CadConfidence` band, reason and optional note (`TurretYaw`, `RemoteYaw`, `GunPitch`, `MissilePitch`, `Recoil`, `BarrelSpin`, `SensorYaw`, `Hatch`, `AntennaSway`, `MountYaw`, `TorsoYaw`, `HeadYaw`, `ArmPitch`, `ArmElbow`, `LegCoxa`/`LegFemur`/`LegKnee`/`LegAnkle`, `SpineYaw`/`SpinePitch`, `Wheel`, `Steering`, `Suspension`, `GimbalYaw`/`GimbalPitch`), proposes virtual recoil joints (axis from the parent pitch joint's rest elevation, travel ~10 % of barrel length rounded to 50 mm, min 150 mm above 750 mm) and 2-axis antenna sway joints (`molla`/`spring` under a slender whip), weapon markers (`w0`..`w3`), team/thruster globs, and drafts a plain-JSON `model.json` validated through `CadManifest.Parse` + `CadManifest.Check`. Roles whose drivers wait for G3 (legs, spine) or G4 (wheels, belts, steering, suspension, torso/head/arms) are reported with notes and left undriven. `--cad-recognize NAME|all [--cad-dir DIR] [--out DIR] [--compare FILE] [--write]` runs headless from `Program.cs` (no window or GPU); `CadRecognize.Compare` checks a draft against a hand-written answer key (`carro_hover/model.json`: 20/20 drivers exact, 9/9 virtual joints, 4/4 marker weapons, 1/1 effects, 1/1 team). Tests: `CadRecognizeTests`.
+- (G5) Motion checks (`CadCheck.cs`, `CadCheck.Pivots.cs`, `--cad-check`; what they ask and their limits:
+  [CAD_MOTION.md](../CAD_MOTION.md)): headless, on the stage's scale, through the game's own `CadAnimator` and the stage's `Choreography`,
+  so a change to the animator is checked by running them. They are not part of the gate: the models of the library are not in git.
 - (G3) Automatic walk, any number of legs, no clip and no `model.json` needed: `CadPose.Locomotion` = a `CadLocomotionRig` per (asset, scale), from
   the manifest's `locomotion` roles or else from recognition at load; null = no usable legs or spine. The legs are solved by damped least squares on
   their true axes and limits (`CadLegSolver`), the gait is `CadGait` (header): one cycle for the body advanced by the distance its feet's rest
