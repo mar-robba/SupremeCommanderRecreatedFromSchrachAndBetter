@@ -235,6 +235,7 @@ public sealed class UnitPass : IDisposable
         if (_bonesRoom > 0) pass.Reads(_bones);
         if (fromSun) return pass;
         if (_skins != null) pass.Reads(_skins.Block);
+        if (Pool.Materials.Count > 0) pass.Reads(Pool.Materials.Rows);
         return pass.Reads(_armies).Reads(Pool.Skins);
     }
 

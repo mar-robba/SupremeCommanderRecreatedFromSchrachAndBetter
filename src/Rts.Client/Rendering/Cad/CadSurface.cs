@@ -62,9 +62,11 @@ public sealed class CadSurface
         Picture PictureOf(GlbImage source)
         {
             if (pictures.TryGetValue(source, out var p)) return p;
-            var read = MediaPicture.Decode(source.Bytes, ".png");
-            if (read == null || read.Width != source.Size || read.Height != source.Size)
-                throw new CadFormatException(glb.File, $"image '{source.Name}'", "the PNG is broken: it cannot be decoded");
+            Picture read;
+            try { read = Png.Read(source.Bytes); } // the game's own reader: raylib is not there while Vulkan draws
+            catch (InvalidDataException e) { throw Broken(e.Message); }
+            if (read.Width != source.Size || read.Height != source.Size) throw Broken("its size is not the one of its header");
+            CadFormatException Broken(string why) => new(glb.File, $"image '{source.Name}'", $"the PNG is broken or of a kind the game does not read: {why}");
             return pictures[source] = read;
         }
 

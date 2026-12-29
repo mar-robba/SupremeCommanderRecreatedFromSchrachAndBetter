@@ -692,7 +692,7 @@ public static class GlbReader
             long off = view.TryGetProperty("byteOffset", out var vo) ? (long)Num(vo, where) : 0, len = Int(view, "byteLength", where);
             if (off < 0 || len < 0 || off + len > _binLen) throw Fail(_file, where, "it lies outside the BIN chunk");
             var bytes = _data.AsSpan((int)(_binStart + off), (int)len).ToArray();
-            // the image decoder in this build of raylib has no JPEG (CadFreeModelTests checks it)
+            // the game has no JPEG decoder of its own (Png is its only one)
             if (bytes.Length > 2 && bytes[0] == 0xFF && bytes[1] == 0xD8)
                 throw Fail(_file, where, "a JPEG: this build of the game reads PNG only, save the image as PNG and export again");
             if (bytes.Length <= 24 || !bytes.AsSpan(0, 8).SequenceEqual<byte>([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]))

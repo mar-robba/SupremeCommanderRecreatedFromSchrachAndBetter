@@ -126,13 +126,10 @@ public sealed class CadFreeModelTests : IDisposable
         Assert.Null(s.Glow);
     }
 
-    /// <summary>The raylib of this build decodes no JPEG, so the reader refuses one by name. If the first assert fails,
-    /// JPEG works now: take the refusal out.</summary>
     [Fact]
-    public void JpegIsRefusedBecauseThisBuildCannotDecodeIt()
+    public void JpegIsRefusedByName()
     {
         var jpeg = Convert.FromBase64String(TestImages.Jpeg8x8);
-        Assert.Null(MediaPicture.Decode(jpeg, ".jpg"));
         var e = Assert.Throws<CadFormatException>(() => Load(Painted(jpeg, mime: "image/jpeg"), sheet: null));
         Assert.Contains("this build of the game reads PNG only", e.Message);
     }
@@ -143,6 +140,7 @@ public sealed class CadFreeModelTests : IDisposable
         { "notsquare", "4×2 is not square" },
         { "nouv", "no TEXCOORD_0" },
         { "broken", "is broken" },
+        { "deep", "16 bits" },
         { "other", "not a PNG" },
     };
 
@@ -157,6 +155,7 @@ public sealed class CadFreeModelTests : IDisposable
             "notsquare" => Painted(TestImages.Png(4, 2)),
             "nouv" => Painted(png, uv: false),
             "broken" => Painted(png.Take(40).ToArray()),
+            "deep" => Painted(TestImages.Png(4, 4, depth: 16)),
             _ => Painted(new byte[64]),
         };
         var e = Assert.Throws<CadFormatException>(() => Load(g, sheet: null));
@@ -201,7 +200,7 @@ public sealed class CadFreeModelTests : IDisposable
 internal static class TestImages
 {
     /// <summary>An RGBA PNG of <paramref name="w"/>×<paramref name="h"/> whose columns alternate between the two colours.</summary>
-    public static byte[] Png(int w, int h, byte a = 0, byte b = 255)
+    public static byte[] Png(int w, int h, byte a = 0, byte b = 255, byte depth = 8)
     {
         var raw = new MemoryStream();
         for (int y = 0; y < h; y++)
@@ -216,7 +215,7 @@ internal static class TestImages
         var head = new byte[13];
         BinaryPrimitives.WriteInt32BigEndian(head, w);
         BinaryPrimitives.WriteInt32BigEndian(head.AsSpan(4), h);
-        (head[8], head[9]) = (8, 6);
+        (head[8], head[9]) = (depth, 6);
         Chunk(png, "IHDR", head);
         Chunk(png, "IDAT", z.ToArray());
         Chunk(png, "IEND", []);

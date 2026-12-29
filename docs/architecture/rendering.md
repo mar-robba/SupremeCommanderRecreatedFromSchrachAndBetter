@@ -374,9 +374,10 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   binds an object and those below it (an object's own `oggetto` wins over its parent's; with a `pezzo` line for it = refused).
   Only the glb is obligatory: no sheet = a still model, no `model.json` = the default manifest.
 - (TX1) Images (`CadSurface`, one per glTF material, both forms): base colour, normal, metallic-roughness, occlusion and
-  emissive, **PNG inside the glb** (this build of raylib decodes no JPEG: refused), square, side ≤ 2048, `TEXCOORD_0`
+  emissive, **PNG inside the glb**, 8 bits a channel, not interlaced, no palette (the game's own `Png`: it runs
+  without raylib; a JPEG is refused), square, side ≤ 2048, `TEXCOORD_0`
   where a material has images; no texture transform, no second UV set. `CadAsset.Load` (and each level of detail, from its
-  own glb) decodes them with `MediaPicture.Decode` and makes the smaller sizes on the CPU (colour and own light averaged in
+  own glb) decodes them with `Png.Read` and makes the smaller sizes on the CPU (colour and own light averaged in
   linear light; occlusion, roughness and metal merged into one image).
 - (TX1) Drawing, Vulkan only (the Vulkan side: gpu.md "Jointed CAD models"). Read per pixel: a material with images, and every material of a general glb that
   `model.json` gives no palette name (its own factors count); the CAD exporter's plain materials stay corner colours. Images are sampled gamma encoded, like

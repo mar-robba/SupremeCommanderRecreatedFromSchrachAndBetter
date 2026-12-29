@@ -167,6 +167,7 @@ public sealed class StageVulkan : IStagePicture
 
         var commands = _frame.Commands;
         var pass = commands.Pass("stage").Color(_samples, background, resolve: _frame.Target).Depth(_depth).Reads(_scene).Reads(card.Corners).Reads(card.Places).Indices(card.Indices);
+        if (card.Materials.Count > 0) pass.Reads(card.Materials.Rows);
         if (marks.Count > 0) pass.Reads(_marks);
         pass.Begin();
         commands.SetPipeline(_pipeline);
