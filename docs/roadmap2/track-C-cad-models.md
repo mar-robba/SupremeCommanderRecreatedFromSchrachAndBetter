@@ -83,6 +83,11 @@ classic game bones translated from the CAD joints. Plan, measurements and what g
 [track-C-simplify.md](track-C-simplify.md). In the pipeline it comes after G2 (roles are read on the original); S1 can be built before
 or beside it. Contracts of G1-G5 hold: joint names, pivots, limits, clips, materials and markers do not change.
 
+## 0c. Textures (asked by the owner on 2026-12-29): modules T1-T5, to do
+The library's textures are Blender recipes, not images, and nothing in the game makes textured models: T1 gives the light models UV, T2 bakes geometry maps from
+the original, T3 paints them by recipe, T4 draws them, T5 proves it on the 17 models. Plan, measurements, decisions and questions:
+[track-C-textures.md](track-C-textures.md). They come after S1 and S3 and replace decision D5 (plain colours) for models that have maps.
+
 ## 0. How to run this track
 
 - **Who writes the code** (owner, 2026-12-16: "il lavoro deve essere orchestratore e tutto agenti"): the session
@@ -736,6 +741,9 @@ unit database show it without code.
 S1 shell tool, S2 game skeleton, S3 LODs and budgets (replaces C7), S4 checks; L1 = the library's part, only after the owner's yes. Entries and
 acceptance: [track-C-simplify.md](track-C-simplify.md) section 5.
 
+### T1-T5 Textures (section 0c)
+T1 UV, T2 geometry maps, T3 paint and package, T4 drawing, T5 all models and checks: [track-C-textures.md](track-C-textures.md) section 4.
+
 ## 8. Track acceptance
 - `dotnet run --project src/Rts.Client -- --sandbox --exec "spawn uef_t3_nitrous 3 me at 140,56; spawn uef_t1_tank
   6 enemy at 165,56" --screenshot screenshots/cad/battle.png --frames 400 --size 1920x1080 --camera 150,56,40`: the
@@ -850,3 +858,4 @@ acceptance: [track-C-simplify.md](track-C-simplify.md) section 5.
 - 2026-12-28, G3 merged (fe6d7668): distance-driven gait with feet fixed on the ground, leg IK, bending spine, walker pacing on the stage and for test units. Limits: stop of bodies with a spine slides 1.25 %, 2.2 % on 30 % slopes, a biped without coxa slides in turns, long bodies turn very slowly (accepted by the owner), first-use hitch 0.2-0.6 s (Debug), in the real game only test units are paced (`WalkSpeedShare`). Feet on real slopes not yet seen on screen. Reviewed, gate 15 pass, 0 fail (at 6c290c6c).
 - 2026-12-29, G5 (branch `owner/cad-g5`): the method is [CAD_MOTION.md](../CAD_MOTION.md); `--cad-check` (`CadCheck.cs`, `CadCheck.Pivots.cs`,
   `CadCheckTests`) runs limits, jumps, planted feet and pivots on any model folder, headless. No one-command pipeline (offered to the owner, not answered).
+- 2026-12-29, the owner asks for the port of textured models: modules T1-T5 added (section 0c, [track-C-textures.md](track-C-textures.md)). Plan only.
