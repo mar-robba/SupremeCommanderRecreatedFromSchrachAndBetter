@@ -42,6 +42,7 @@ if (AppIcon.TryExport(args)) return;
 if (Rts.Client.Rendering.HitboxFit.TryExport(args)) return; // (owner session 2026-12-16) data/hitboxes.json from the models
 if (Rts.Client.Rendering.Cad.CadRecognize.TryRun(args, out int recognizeExit)) { Environment.ExitCode = recognizeExit; return; } // (track C, G2)
 if (Rts.Client.Rendering.Cad.CadSkeletonReport.TryRun(args, out int skeletonExit)) { Environment.ExitCode = skeletonExit; return; } // (track C, S2)
+if (Rts.Client.Rendering.Cad.CadCheck.TryRun(args, out int checkExit)) { Environment.ExitCode = checkExit; return; } // (track C, G5)
 if (Rts.Client.Audio.VoiceTest.TryRun(args, out int voiceExit)) { Environment.ExitCode = voiceExit; return; }
 if (Rts.Client.Audio.AudioDump.TryRun(args, out int dumpExit)) { Environment.ExitCode = dumpExit; return; }
 if (Rts.Client.CrossOsVerify.TryRun(args, out int verifyExit)) { Environment.ExitCode = verifyExit; return; }

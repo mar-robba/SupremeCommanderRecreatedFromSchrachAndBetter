@@ -7,6 +7,8 @@ src/Rts.Client/Rendering/Cad/CadAnimator.cs: CadClipRequest, CadUnitState, CadAn
 src/Rts.Client/Rendering/Cad/CadAsset.cs: CadNode, CadAsset -- (Track C, C2) A pose node of a CAD model:
 src/Rts.Client/Rendering/Cad/CadBelt.cs: CadPad, CadBelt -- (Track C, G1) A pad of a CadBelt:
 src/Rts.Client/Rendering/Cad/CadChannels.cs: CadMember, CadChannel, CadChannels -- (Track C, S2) A joint a CadChannel moves:
+src/Rts.Client/Rendering/Cad/CadCheck.Pivots.cs: CadCheck
+src/Rts.Client/Rendering/Cad/CadCheck.cs: CadVerdict{Pass Fail NotApplicable}, CadCheckResult, CadCheck
 src/Rts.Client/Rendering/Cad/CadClip.cs: CadClip -- (Track C, C3) A clip of the kinematic sheet bound to a model's pose nodes, and its sampling, which is the owner's library's (Traccia.valore, pinned by the golden fixtu...
 src/Rts.Client/Rendering/Cad/CadDebug.cs: CadDebug -- (Track C, C3) The debug tools of the jointed CAD models (rendering.md "CAD models"):
 src/Rts.Client/Rendering/Cad/CadDrivers.cs: CadAim, CadTarget, CadDrivers -- (Track C, C4) The aim solver (rendering.md "CAD models"):
