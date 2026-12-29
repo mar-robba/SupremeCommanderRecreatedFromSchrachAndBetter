@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Raylib_cs;
@@ -338,20 +339,34 @@ public unsafe class MediaSoundDeviceTests(ITestOutputHelper log)
             broken.Dispose();
             Assert.Equal(0, s_count);
 
-            // a stream that is fed
-            s_fillAt = 0;
+            // a stream that is fed, by this thread: when it falls behind (a loaded machine) the device plays silence, which says nothing
+            // about the stream. Such a run is thrown away and done again; a run fed in time must match sample for sample.
             var block = new float[2 * 4096];
-            var fed = output.OpenStream(44100, 4096)!;
-            var written = Hear(() =>
+            for (int attempt = 1; ; attempt++)
             {
-                fed.Play();
-                while (s_count < Kept)
+                s_fillAt = 0;
+                var fed = output.OpenStream(44100, 4096)!;
+                long longest = 0;
+                var written = Hear(() =>
                 {
-                    if (fed.WantsBlock) { NextTone(block); fed.Write(block); }
-                    Thread.Sleep(2);
-                }
-            }, fed.Dispose);
-            Assert.Equal(0, Differences(asked, written));
+                    long last = Stopwatch.GetTimestamp();
+                    fed.Play();
+                    while (s_count < Kept)
+                    {
+                        if (fed.WantsBlock) { NextTone(block); fed.Write(block); }
+                        Thread.Sleep(2);
+                        long now = Stopwatch.GetTimestamp();
+                        longest = Math.Max(longest, now - last);
+                        last = now;
+                    }
+                }, fed.Dispose);
+                // a block lasts 93 ms: a feeder never away for more than 40 ms was in time
+                bool late = longest > Stopwatch.Frequency / 25;
+                int differences = Differences(asked, written);
+                if (late && differences > 0 && attempt < 20) { Thread.Sleep(250); continue; }
+                Assert.True(differences == 0, $"{differences} samples differ, attempt {attempt}, fed {(late ? "late" : "in time")}");
+                break;
+            }
         }
         finally
         {
