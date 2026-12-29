@@ -74,6 +74,34 @@ public class CadCheckTests
         Assert.Contains(where, Assert.Single(r.Faults));
     }
 
+    /// <summary>Barrels that spin are a rotor: their clip may turn them faster than a mechanism swings, but their loop must still close.</summary>
+    [Theory]
+    [InlineData(true, 1440f, CadVerdict.Pass)]
+    [InlineData(false, 1440f, CadVerdict.Fail)] // the same turn on a joint no spin driver owns
+    [InlineData(true, 1400f, CadVerdict.Fail)]  // the seam: it ends 40 degrees short of its start
+    [InlineData(true, 6000f, CadVerdict.Fail)]  // past a quarter turn a picture
+    public void ARotorMayTurnFastInAClip(bool spins, float end, CadVerdict expected)
+    {
+        var a = Model("giunto\tturret\t-\trotazione\t0 0 1000\t0 0 1\t0\t-7200\t7200", "clip\tc\t1\t1",
+            "chiave\tc\tturret\t0\t0\tlineare", FormattableString.Invariant($"chiave\tc\tturret\t1\t{end}\tlineare"));
+        if (spins) a.Manifest.Drivers.Add(("turret", new CadDriverRule(new CadDriver(CadDriverKind.Spin, A: 720), null)));
+        var r = Of(a, "jumps");
+        Assert.True(r.Verdict == expected, string.Join("; ", r.Faults.Prepend(r.Detail)));
+    }
+
+    /// <summary>A slide drawn forwards has its travel below rest, one drawn backwards above it: both kick.</summary>
+    [Theory]
+    [InlineData(-300f, 0f, -300f)]
+    [InlineData(0f, 300f, 300f)]
+    [InlineData(0f, 0f, 0f)]
+    public void ARecoilKicksTowardItsTravel(float min, float max, float travel)
+    {
+        var a = Model(FormattableString.Invariant($"giunto\tturret\t-\ttraslazione\t0 0 1000\t1 0 0\t0\t{min}\t{max}"));
+        Assert.Equal(travel, CadDrivers.RecoilTravel(a.Nodes[1]));
+        a.Manifest.Drivers.Add(("turret", new CadDriverRule(new CadDriver(CadDriverKind.WeaponRecoil, 0, 0), null)));
+        Assert.Equal(travel == 0 ? CadVerdict.Fail : CadVerdict.Pass, Of(a, "limits").Verdict);
+    }
+
     [Theory]
     [InlineData("3000 0 1000")] // beside the part
     [InlineData("0 0 4000")]    // above it, for a pitch

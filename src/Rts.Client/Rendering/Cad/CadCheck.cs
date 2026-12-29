@@ -23,6 +23,9 @@ public static partial class CadCheck
     public const int Fps = 30;
     /// <summary>The fastest a rotation may go between two pictures: the cap the gait holds its own legs to.</summary>
     public const float MaxDegPerSec = CadGait.MaxJointRateDegPerSec;
+    /// <summary>The fastest a rotor (an all-round joint with a spin driver) may turn: a quarter turn between two pictures of the
+    /// scripted life, beyond which the eye cannot follow which way it goes. Its speed is its design, not a mechanism's.</summary>
+    public const float MaxSpinDegPerSec = 90 * Fps;
     /// <summary>The fastest a slide may go, in longest sides of the model a second (a recoil driver is a kick by design and is not asked).</summary>
     public const float MaxSlideLengthsPerSec = 2;
     /// <summary>A foot that is down may move this far over the ground, and stand this far off it, as shares of its leg's length.</summary>
@@ -105,7 +108,7 @@ public static partial class CadCheck
                     case CadDriverKind.Scan: Ask(n, node.Rest + MathF.Abs(d.B), "driver scan"); Ask(n, node.Rest - MathF.Abs(d.B), "driver scan"); break;
                     case CadDriverKind.Sway: Ask(n, node.Rest + MathF.Abs(d.A), "driver sway"); Ask(n, node.Rest - MathF.Abs(d.A), "driver sway"); break;
                     case CadDriverKind.Spin when !CadPose.Wraps(node): faults.Add((360, $"{node.Name}: a spin driver on a joint that does not turn all round stops at its limit")); break;
-                    case CadDriverKind.WeaponRecoil when node.Max - node.Rest <= slack: faults.Add((1, $"{node.Name}: a recoil driver on a joint with no travel above its rest")); break;
+                    case CadDriverKind.WeaponRecoil when MathF.Abs(CadDrivers.RecoilTravel(node)) <= slack: faults.Add((1, $"{node.Name}: a recoil driver on a joint with no travel from its rest")); break;
                 }
         }
         return Result("limits", $"{asked} values asked by clips and drivers", faults);
@@ -122,15 +125,22 @@ public static partial class CadCheck
         var where = new string[count];
         var degMm = new float[count];
         float slideCap = MaxSlideLengthsPerSec * length * 1000; // mm a second
-        void See(int n, float from, float to, float seconds, string at)
+        var rotor = new bool[count];
+        for (int n = 1; n < count; n++)
+            rotor[n] = CadPose.Wraps(a.Nodes[n]) && pose.Drivers.Rules[n] is { } r
+                && (r.Primary.Kind == CadDriverKind.Spin || r.Fallback?.Kind == CadDriverKind.Spin);
+        var capOf = new float[count]; // the cap the worst was measured against
+        void See(int n, float from, float to, float seconds, string at, bool seam = false)
         {
             var node = a.Nodes[n];
             float d = to - from;
             if (CadPose.Wraps(node)) d -= 360 * MathF.Round(d / 360);
             float rate = MathF.Abs(d) / seconds;
-            float share = float.IsFinite(to) ? rate / (node.Kind == CadJointKind.Translation ? slideCap : MaxDegPerSec) : float.MaxValue;
+            // the seam of a loop is a step, not a motion: a rotor gets no more room there
+            float cap = node.Kind == CadJointKind.Translation ? slideCap : rotor[n] && !seam ? MaxSpinDegPerSec : MaxDegPerSec;
+            float share = float.IsFinite(to) ? rate / cap : float.MaxValue;
             if (share <= fastest[n]) return;
-            (fastest[n], where[n], degMm[n]) = (share, at, rate);
+            (fastest[n], where[n], degMm[n], capOf[n]) = (share, at, rate, cap);
         }
 
         int pictures = 0;
@@ -169,7 +179,7 @@ public static partial class CadCheck
                     See(n, was, v, step, F($"at {i * step:0.00} s of the clip {def.Name}"));
                     was = v;
                 }
-                if (def.Cyclic) See(n, was, clip.Value(k, 0), 1f / rate60, $"at the seam of the looping clip {def.Name} (its end is not its start)");
+                if (def.Cyclic) See(n, was, clip.Value(k, 0), 1f / rate60, $"at the seam of the looping clip {def.Name} (its end is not its start)", seam: true);
             }
         }
         var faults = new List<(float, string)>();
@@ -177,7 +187,7 @@ public static partial class CadCheck
             if (fastest[n] > 1.001f)
             {
                 string unit = a.Nodes[n].Kind == CadJointKind.Translation ? "mm/s" : "deg/s";
-                faults.Add((fastest[n], F($"{a.Nodes[n].Name}: {degMm[n]:0} {unit} ({fastest[n]:0.0} times the cap) {where[n]}")));
+                faults.Add((fastest[n], F($"{a.Nodes[n].Name}: {degMm[n]:0} {unit} ({fastest[n]:0.0} times the cap of {capOf[n]:0}) {where[n]}")));
             }
         return pictures == 0 && a.Sheet.Clips.Length == 0
             ? new CadCheckResult("jumps", CadVerdict.NotApplicable, "nothing moves it: no driver, no leg, no clip", [])
