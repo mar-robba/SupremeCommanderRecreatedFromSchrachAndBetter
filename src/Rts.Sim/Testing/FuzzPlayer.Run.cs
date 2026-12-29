@@ -109,7 +109,7 @@ public sealed partial class FuzzPlayer
     }
 
     /// <summary>Re-simulates a replay: every recorded hash and the final one must match. Null = in sync.</summary>
-    private static string? CheckReplay(BlueprintDb db, byte[] replay, int endTick, ulong endHash, out int hashes)
+    internal static string? CheckReplay(BlueprintDb db, byte[] replay, int endTick, ulong endHash, out int hashes)
     {
         var p = SaveGame.OpenReplay(replay, db);
         p.CheckpointInterval = 0;

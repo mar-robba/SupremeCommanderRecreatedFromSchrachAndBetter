@@ -10,9 +10,9 @@ The older text of this file (resume notes since October, the first plan phase by
 > engine since 94c9eaa4; `--gfx gl` = OpenGL, kept. ⚠ **The engine has NOT finished being tested**: by the owner's word the switch went in without its review, its merge gate and the
 > long tests. They must be done in future; the list: [track R](roadmap2/track-R-render-core.md), VK8 "Not tested yet". R7 to R13, D1 and OpenGL's deletion wait for the owner.
 
-- ▶ **Wave 18** (Roadmap 2): merged M6, V9, I4, E6, E4. Left, in order: **A14** roster check (new, 2026-12-24: every unit tested without the AI)
-  beside **I6a** build input (started, branch `worktree-agent-a7126b974a1c8ec48`), then **E3** sim throughput (started, branch
-  `worktree-agent-a503471695c2d6f35`; needs a quiet machine), then **V14** the client at 40 and 81 km. Then the wave closing
+- ▶ **Wave 18** (Roadmap 2): merged M6, V9, I4, E6, E4. **A14** roster check merged 2026-12-29. Left, in order:
+  **I6a** build input (started, branch `worktree-agent-a7126b974a1c8ec48`), then **V14** the client at 40 and 81 km. **E3** sim throughput
+  went to track R (owner, 2026-12-29; started, branch `worktree-agent-a503471695c2d6f35`). Then the wave closing
   (WORKFLOW "Lifecycle of a wave" step 6).
 - ⛔ **AI development is not to be done** (owner, 2026-12-24): A9-A13 stay in the plan, marked. **Orchestrator and agents work on Sonnet at medium effort** (WORKFLOW "Lifecycle of a wave" step 3).
 - ⏸ **Track C** (CAD models, its own session): C1-C4 merged (2026-12-22); the owner corrected the goal (a general method that gives motion to any model, no playable unit: plan section 0a), C5 cancelled; G1 part a merged (neutral signals, the stage `--stage`: any model folder shown moving). G1 part b merged (`--cad-test`: any model folder as a unit that fights in the sandbox). **G1 complete, merged 2026-12-27** (2d0455ae: the stage ends with a small simulation). S1 (the shell tool, `tools/models/simplify_cad.py`: a light copy of a model) merged 2026-12-27. **G2 merged 2026-12-27** (00be9c47: `CadRecognize` and headless `--cad-recognize` CLI classify joints and draft `model.json`). **S2 merged 2026-12-28** (39410a94: the game skeleton, one channel a belt, `--cad-skeleton`). **G3 merged 2026-12-28** (fe6d7668: legs walk, spines bend). In progress: G6 and S3. Next: G4 (tracks, wheels, spinning barrels, torso); G6 (added 2026-12-28: a shot waits until the barrel points at the enemy). Simplification planned 2026-12-22 (S1 shell per joint, S2 game bones, S3 LODs, S4 checks in RTS; L1 declarations in modelli3dRTS, only after the owner's yes): [track-C-simplify.md](roadmap2/track-C-simplify.md).
@@ -57,6 +57,14 @@ writing a brief, search here for the files it touches)
 
 - `src/Rts.Client/Rendering/Cad/CadCheck.cs:130`, a Fallback `spin` also raises the cap, so aim / clip jumps of 720-2700 deg/s pass on such a joint (track C, rotor and recoil).
 - `src/Rts.Client/Rendering/Cad/CadDrivers.cs:119`, no test covers the recoil kick in `CadDrivers.Add` for negative travel (track C, rotor and recoil).
+- `src/Rts.Sim/Systems/DamageSystem.cs:31`, area damage is measured from the unit's centre while projectiles hit the long hull: a frigate firing at a ship bow-on does no damage (A14; moves the reference values).
+- `src/Rts.Sim/Systems/MovementSystem.Air.cs:95`, an aircraft given a move point inside its turning circle orbits for ever and the order never finishes (A14).
+- `ConstructionSystem.RemoveUnitSilently` is counted as `Died` by the coverage (A14).
+- Ships attack-moving as a group to a point on land end up on top of each other (A14).
+- `tools/Rts.Bench/Roster.cs`, "at most 10 exceptions" is not enforced; an unknown or malformed line is ignored (A14).
+- `src/Rts.Sim/Testing/RosterCheck.cs`: `Move()` lets a plane pass when its order queue is just empty; `Shoot()` drills only the first damaging gun and only the missile of a silo unit; `RosterCheck.Battle.cs` counts spawn commands, not units (A14).
+- `tools/coverage/ignored.txt`, `CongestionReplan` names `CongestionTests`, which asserts the detour only (A14).
+- `data/scenarios/player_keys.txt`: a command key fires on receipt, so a command with no effect still counts (A14).
 - `src/Rts.Gpu/GpuDevice.Pipelines.cs:51`, the file of pipelines never drops those of changed shaders and grows (VK3, plausible; for VK5).
 - `tools/Rts.GpuLab/ProofRun.cs:54`, `--frames 0` ends in an exception (VK3; whoever edits it next).
 - `src/Rts.Client/Backend/Draw3D.cs:38`, `WorldToScreenEx` has no caller but tests (VK1; for VK5).

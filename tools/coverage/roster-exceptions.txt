@@ -1,0 +1,2 @@
+# (A14) Units the roster check is allowed to fail: "blueprint-id step  # reason". At most 10.
+# Steps: built, moves, shoots, dies, invariants. An exception that no longer fails is reported.

@@ -188,6 +188,7 @@ public static partial class ScenarioRunner
                 case ScenarioVerb.GiveUnits: cmds.Add(new GiveUnitsCommand(a, arr, s.ToArmy)); break;
                 case ScenarioVerb.Enqueue: cmds.Add(new FactoryEnqueueCommand(a, arr, s.Bp, s.Value)); break;
                 case ScenarioVerb.Dequeue: cmds.Add(new FactoryDequeueCommand(a, arr, s.Bp, s.Value)); break;
+                case ScenarioVerb.SiloAuto: cmds.Add(new SetSiloAutoCommand(a, arr, s.Flag)); break; // (A14)
                 case ScenarioVerb.Repeat: cmds.Add(new FactoryRepeatCommand(a, arr, s.Flag)); break;
                 case ScenarioVerb.SelfDestruct: cmds.Add(new SelfDestructCommand(a, arr)); break;
                 case ScenarioVerb.Enhance: cmds.Add(new EnhanceCommand(a, arr, s.Text!)); break;

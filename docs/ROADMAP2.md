@@ -246,15 +246,15 @@ The owner sees: a Monkeylord that takes SupCom's punishment, armies that do not 
 |---|---|---|---|---|
 | M6 Orders and automation ✅ 2026-12-09 (8f7dcbb) | M | S | Every SupCom order, area commands, engineer attack-move, toggles, factory queue edits | M1, M2 |
 | E6 Formations that hold ✅ 2026-12-10 (d1d3165) | M | S | Shape kept on the way, slowest speed, roles in the slots, a column through a choke, arrival together | E5 |
-| A14 Roster check | S | S | Without AI: every unit of both factions is built, moves, shoots and dies; then all of them fight in one battle, equal on 1 and 4 threads; every scenario-only key fires | A1-A4 |
-| E3 Sim throughput | M | S | 16k units on a 2048 map at avg ≤ 12 ms and p99 ≤ 30 ms per tick; 1 → 16 threads ≥ 5× | E2; after E6 and A14 (same wave) |
+| A14 Roster check ✅ 2026-12-29 (e83bd5ae) | S | S | Without AI: every unit of both factions is built, moves, shoots and dies; then all of them fight in one battle, equal on 1 and 4 threads; every scenario-only key fires | A1-A4 |
+| E3 Sim throughput (passed to track R by the owner, 2026-12-29) | M | S | 16k units on a 2048 map at avg ≤ 12 ms and p99 ≤ 30 ms per tick; 1 → 16 threads ≥ 5× | E2; after E6 and A14 (same wave) |
 | E4 Snapshot streams ✅ 2026-12-22 (d52c9c2) | S | S | Props and fog sent as deltas: the snapshot cost stops growing with the map | E1 |
 | V9 Water and sky ✅ 2026-12-09 (15966e8) | M | C | Water reflecting shores and ships, the sea bed in the shallows, foam; clouds and a sun | V1, V2 |
 | V14 The client at 40 and 81 km | M | C | Streamed terrain: 2048 and 4096 maps drawn inside the frame budget, with client memory that does not grow with the map; shadow bake, fog and minimap at those sizes (props: R9, section 5a) | V2, E1; after V9 and E4 (same wave) |
 | I4 Unit card and database ✅ 2026-12-09 (0ac003b) | M | C | SupCom's unit view with per-weapon rows, damage per armour class, abilities; an in-game unit database | U1 |
 | I6a Build input | M | C | Hotbuild key scheme, grid menu option, build grids, wall drag, saved templates | — |
 
-Order of what is left (2026-12-24): **A14 ∥ I6a, then E3, then V14**. A14 comes before E3 because E3 rewrites the parallel stages, and A14's battle checks them with the units no
+Order of what is left (2026-12-29: A14 done, E3 is track R's): **I6a, then V14**. As planned on 2026-12-24: A14 ∥ I6a, then E3, then V14. A14 comes before E3 because E3 rewrites the parallel stages, and A14's battle checks them with the units no
 AI match fields; E3 also wants a quiet machine.
 Pairs: M6 ∥ V9, E6 ∥ I4, E3 ∥ E4, A14 ∥ I6a. Never together: E6 and E3 (group pace code); V9 and V14 (terrain
 renderer).
