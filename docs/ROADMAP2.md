@@ -252,7 +252,7 @@ The owner sees: a Monkeylord that takes SupCom's punishment, armies that do not 
 | V9 Water and sky ✅ 2026-12-09 (15966e8) | M | C | Water reflecting shores and ships, the sea bed in the shallows, foam; clouds and a sun | V1, V2 |
 | V14 The client at 40 and 81 km | M | C | Streamed terrain: 2048 and 4096 maps drawn inside the frame budget, with client memory that does not grow with the map; shadow bake, fog and minimap at those sizes (props: R9, section 5a) | V2, E1; after V9 and E4 (same wave) |
 | I4 Unit card and database ✅ 2026-12-09 (0ac003b) | M | C | SupCom's unit view with per-weapon rows, damage per armour class, abilities; an in-game unit database | U1 |
-| I6a Build input | M | C | Hotbuild key scheme, grid menu option, build grids, wall drag, saved templates. **Part 1 merged 2026-12-29** (0a86f7ce: line, rectangle and wall drags, gap key); left: hotbuild, templates, grid menu | — |
+| I6a Build input | M | C | Hotbuild key scheme, grid menu option, build grids, wall drag, saved templates. **Part 1 merged 2026-12-29** (0a86f7ce: line, rectangle and wall drags, gap key); **part 2 merged 2026-12-29** (cd5ae786: hotbuild scheme); left: templates, grid menu | — |
 
 Order of what is left (2026-12-29: A14 done, E3 is track R's): **I6a, then V14**. As planned on 2026-12-24: A14 ∥ I6a, then E3, then V14. A14 comes before E3 because E3 rewrites the parallel stages, and A14's battle checks them with the units no
 AI match fields; E3 also wants a quiet machine.

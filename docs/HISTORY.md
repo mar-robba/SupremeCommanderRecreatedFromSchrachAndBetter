@@ -4731,3 +4731,10 @@ Shift + drag lays a line, Shift + Alt + drag a rectangle, a wall section drags a
 hint shows the cost, K cycles the gap. The review found that the room left in a builder's order queue came from the capped list of
 the snapshot (32 of 64), so a second big drag lost orders silently: repaired with `UnitView.OrdersQueued`. Gate: merge 13/13.
 Left for the second part: hotbuild (default keys unchanged), build templates, grid menu, F1 lines, the `--perf-log` UI stage.
+
+## I6a Build input, second part: hotbuild (merged 2026-12-29, cd5ae786)
+
+Settings > Keys offers the scheme SupCom (default, unchanged) or Hotbuild: one key per structure family (from `UnitCategory`),
+pressed again for the next tier or variant; badges and F1 follow the bindings. Two agents (the first stopped at its cap before
+testing). The review found that an own binding equal to the Hotbuild base was dropped on load and lost: repaired. Gate: merge green.
+Left for the third part: build templates, grid menu, `--perf-log` UI stage.

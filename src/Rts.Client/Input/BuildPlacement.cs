@@ -225,26 +225,37 @@ public sealed class BuildPlacement
         LinePos.Clear();
         LineErr.Clear();
         if (valid.Count == 0 || _room.Sum() == 0) { _rejectFlashUntil = FrameClock.Time + 0.35; UiSounds.Error(); return; }
-        if (_shape == DragShape.Line)
-            for (int i = 0; i < valid.Count; i++)
-                SendBuild(PlacementShapes.LineBuilders(_room, i).Select(e => builders[e]).ToArray(), BpIndex, valid[i], Heading, true);
-        else
-        {
-            var at = new Vector2[builders.Length];
-            for (int e = 0; e < at.Length; e++)
-                if (snap.TryGetUnit(builders[e].Index, builders[e].Generation, out var v)) at[e] = new Vector2(v.Pos.X, v.Pos.Z);
-            var started = new bool[builders.Length];
-            foreach (var (copy, engineers) in PlacementShapes.Split(at, valid, _room))
-            {
-                // Without Shift the first order of an engineer replaces its queue. (Several engineers on one copy: the first of all.)
-                bool queue = _dragQueues || started[engineers[0]];
-                foreach (int e in engineers) started[e] = true;
-                SendBuild(engineers.Select(e => builders[e]).ToArray(), BpIndex, valid[copy], Heading, queue);
-            }
-        }
+        var at = new Vector2[builders.Length];
+        for (int e = 0; e < at.Length; e++)
+            if (snap.TryGetUnit(builders[e].Index, builders[e].Generation, out var v)) at[e] = new Vector2(v.Pos.X, v.Pos.Z);
+        foreach (var (engineers, copy, queue) in LineOrders(_shape, _dragQueues, at, valid, _room))
+            SendBuild(engineers.Select(e => builders[e]).ToArray(), BpIndex, valid[copy], Heading, queue);
         UiSounds.Confirm();
         if (_dragQueues) _placedWithShift = true; // releasing Shift leaves placement mode, as after a shift-click
         else Cancel();
+    }
+
+    /// <summary>The Build orders of a released drag, in send order (pure). A line: every builder with room, every copy,
+    /// always queued. A rectangle or wall: split among the builders; without Shift the first order of a builder replaces
+    /// its queue.</summary>
+    public static List<(int[] Builders, int Copy, bool Queue)> LineOrders(DragShape shape, bool dragQueues,
+        Vector2[] builderPos, List<Vector2> copies, int[] room)
+    {
+        var res = new List<(int[], int, bool)>();
+        if (shape == DragShape.Line)
+        {
+            for (int i = 0; i < copies.Count; i++) res.Add((PlacementShapes.LineBuilders(room, i).ToArray(), i, true));
+            return res;
+        }
+        var started = new bool[builderPos.Length];
+        foreach (var (copy, engineers) in PlacementShapes.Split(builderPos, copies, room))
+        {
+            // (Several engineers on one copy: the first of all.)
+            bool queue = dragQueues || started[engineers[0]];
+            foreach (int e in engineers) started[e] = true;
+            res.Add((engineers.ToArray(), copy, queue));
+        }
+        return res;
     }
 
     private void SendBuild(UnitHandle[] builders, int bpIndex, Vector2 p, float heading, bool queue)

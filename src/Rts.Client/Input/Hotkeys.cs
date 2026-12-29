@@ -25,7 +25,12 @@ public enum HotkeyScope : byte
     Sandbox,
     /// <summary>Debug keys (effect tests), off in the sandbox.</summary>
     Debug,
+    /// <summary>(I6a) The family keys of the Hotbuild scheme: live with the engineer build menu, inactive in SupCom.</summary>
+    Hotbuild,
 }
+
+/// <summary>(I6a) Which base bindings the table has (Keys tab).</summary>
+public enum KeyScheme : byte { SupCom, Hotbuild }
 
 [Flags]
 public enum KeyMods : byte { None = 0, Shift = 1, Ctrl = 2, Alt = 4 }
@@ -55,8 +60,8 @@ public sealed class Hotkey
 
     public Hotkey(Key[] keys, KeyMods mods, HotkeyScope scope, string group, string action, string? share = null, string? label = null, bool alt = false)
     {
-        DefaultKeys = Keys = keys;
-        DefaultMods = Mods = mods;
+        DefaultKeys = BaseKeys = Keys = keys;
+        DefaultMods = BaseMods = Mods = mods;
         Scope = scope;
         Group = group;
         Action = action;
@@ -64,6 +69,7 @@ public sealed class Hotkey
         Alternatives = alt;
         _defaultLabel = label;
         _label = MakeLabel();
+        _slots = MakeSlots();
     }
 
     public Hotkey(Key key, KeyMods mods, HotkeyScope scope, string group, string action, string? share = null, string? label = null)
@@ -84,7 +90,27 @@ public sealed class Hotkey
     public bool IsRow => DefaultKeys.Length > 1 && !Alternatives;
     /// <summary>Entries on Esc stay fixed (Esc is the universal back key and cancels the key capture).</summary>
     public bool Rebindable => !DefaultKeys.Contains(Key.Escape);
-    public bool IsDefault => Mods == DefaultMods && Keys.AsSpan().SequenceEqual(DefaultKeys);
+    /// <summary>The binding of the current scheme without the player's override (SupCom: the table's).</summary>
+    public Key[] BaseKeys { get; private set; }
+    public KeyMods BaseMods { get; private set; }
+    /// <summary>Hotbuild gives the key to a structure family: this entry then takes Alt.</summary>
+    public bool HotbuildAlt { get; init; }
+    /// <summary>A family key: exists only in the Hotbuild scheme.</summary>
+    public bool SchemeOnly => Scope == HotkeyScope.Hotbuild;
+    public bool SchemeDependent => SchemeOnly || HotbuildAlt;
+    public bool Active => !SchemeOnly || Hotkeys.Scheme == KeyScheme.Hotbuild;
+    /// <summary>On the binding of the current scheme.</summary>
+    public bool IsDefault => Mods == BaseMods && Keys.AsSpan().SequenceEqual(BaseKeys);
+
+    internal void SetScheme(KeyScheme s)
+    {
+        BaseKeys = DefaultKeys;
+        BaseMods = s == KeyScheme.Hotbuild && HotbuildAlt ? DefaultMods | KeyMods.Alt : DefaultMods;
+    }
+
+    /// <summary>Badge of slot <paramref name="index"/> of a row ("Z", "Alt+Z"), or null. Cached.</summary>
+    public string? SlotLabel(int index) => index < _slots.Length ? _slots[index] : null;
+    private string[] _slots = [];
 
     /// <summary>Text for badges, tooltips and the help overlay, e.g. "S", "Ctrl+K", "Z X C V B N" (follows the
     /// binding; cached, no per-frame allocation).</summary>
@@ -96,9 +122,13 @@ public sealed class Hotkey
         Keys = keys;
         Mods = mods;
         _label = MakeLabel();
+        _slots = MakeSlots();
     }
 
-    private string MakeLabel() => Keys.Length == 0 ? "none" : IsDefault && _defaultLabel != null ? _defaultLabel : Hotkeys.ModsPrefix(Mods) + string.Join(" ", Keys.Select(Hotkeys.KeyName));
+    private string MakeLabel() => Keys.Length == 0 ? "none"
+        : _defaultLabel != null && Mods == DefaultMods && Keys.AsSpan().SequenceEqual(DefaultKeys) ? _defaultLabel
+        : Hotkeys.ModsPrefix(Mods) + string.Join(" ", Keys.Select(Hotkeys.KeyName));
+    private string[] MakeSlots() => Keys.Select(k => Hotkeys.ModsPrefix(Mods) + Hotkeys.KeyName(k)).ToArray();
 
     /// <summary>
     /// Pressed this frame with the right modifiers: Ctrl must match exactly; Shift / Alt must be held when
@@ -109,7 +139,7 @@ public sealed class Hotkey
     /// <summary>Index in <see cref="Keys"/> of the key pressed this frame (with the right modifiers), or -1.</summary>
     public int PressedIndex()
     {
-        if (!ModsHeld()) return -1;
+        if (!Active || !ModsHeld()) return -1;
         var input = Hotkeys.Input;
         for (int i = 0; i < Keys.Length; i++)
             if (input.Pressed(Keys[i])) return i;
@@ -126,6 +156,8 @@ public sealed class Hotkey
         if (ctrl != ((Mods & KeyMods.Ctrl) != 0)) return false;
         if ((Mods & KeyMods.Shift) != 0 && !(k.Down(Key.LeftShift) || k.Down(Key.RightShift))) return false;
         if ((Mods & KeyMods.Alt) != 0 && !(k.Down(Key.LeftAlt) || k.Down(Key.RightAlt))) return false;
+        // A family letter is the bare letter: Alt + letter belongs to the order the scheme moved there.
+        if (SchemeOnly && (Mods & KeyMods.Alt) == 0 && (k.Down(Key.LeftAlt) || k.Down(Key.RightAlt))) return false;
         return true;
     }
 }
@@ -187,9 +219,9 @@ public static partial class Hotkeys
     public static readonly Hotkey Stop = new(Key.S, N, U, "Orders", "Stop: clear all orders (also cancels an enhancement)");
     public static readonly Hotkey Move = new(Key.M, N, U, "Orders", "Move mode", share: "M");
     public static readonly Hotkey AttackMove = new(Key.A, N, U, "Orders", "Attack-move mode (click an enemy: attack it)");
-    public static readonly Hotkey Patrol = new(Key.P, N, U, "Orders", "Patrol mode (Shift: add points)");
+    public static readonly Hotkey Patrol = new(Key.P, N, U, "Orders", "Patrol mode (Shift: add points)") { HotbuildAlt = true };
     public static readonly Hotkey Guard = new(Key.G, N, U, "Orders", "Guard / assist mode");
-    public static readonly Hotkey Launch = new(Key.L, N, U, "Orders", "Launch mode (missile launchers: click a ground target)");
+    public static readonly Hotkey Launch = new(Key.L, N, U, "Orders", "Launch mode (missile launchers: click a ground target)") { HotbuildAlt = true };
     public static readonly Hotkey Teleport = new(Key.J, N, U, "Orders", "Teleport mode (commander with Personal Teleporter: click a ground point)");
     public static readonly Hotkey SelfDestruct = new(Key.K, C, U, "Orders", "Self-destruct (asks for confirmation)");
     public static readonly Hotkey PingAlert = new(Key.Y, N, Pl, "Orders", "Alert ping at the cursor (map or minimap; allies see it)");
@@ -200,21 +232,34 @@ public static partial class Hotkeys
     public static readonly Hotkey Pause = new(Key.H, N, U, "Toggles", "Pause / resume production, construction, upgrades, upkeep");
     public static readonly Hotkey Dive = new(Key.D, N, U, "Toggles", "Dive / surface (submarines, Atlantis)", share: "D");
     public static readonly Hotkey Overcharge = new(Key.O, N, U, "Toggles", "Overcharge on / off (commander: shots spend stored energy, auto-fire while on)");
-    public static readonly Hotkey Capture = new(Key.E, N, U, "Toggles", "Capture mode (engineers / commander; with transports selected E = transport to)", share: "E");
+    public static readonly Hotkey Capture = new(Key.E, N, U, "Toggles", "Capture mode (engineers / commander; with transports selected the same key = transport to)", share: "E") { HotbuildAlt = true };
 
     // ---------------------------------------------------------------- transports
     public static readonly Hotkey Unload = new(Key.U, N, U, "Transports", "Unload (air carrier: launch); structures selected: upgrade", share: "U");
-    public static readonly Hotkey TransportTo = new(Key.E, N, U, "Transports", "Transport to (shares E with capture: transports win)", share: "E");
-    public static readonly Hotkey Ferry = new(Key.F, N, U, "Transports", "Ferry: pickup beacon, then drop point");
+    public static readonly Hotkey TransportTo = new(Key.E, N, U, "Transports", "Transport to (shares its key with capture: transports win)", share: "E") { HotbuildAlt = true };
+    public static readonly Hotkey Ferry = new(Key.F, N, U, "Transports", "Ferry: pickup beacon, then drop point") { HotbuildAlt = true };
     public static readonly Hotkey Dock = new(Key.D, N, U, "Transports", "Dock aircraft at the nearest air staging / carrier (shares D with dive)", share: "D");
 
     // ---------------------------------------------------------------- building
-    public static readonly Hotkey BuildSlots = new([Key.Z, Key.X, Key.C, Key.V, Key.B, Key.N], N, HotkeyScope.BuildMenu, "Building", "Pick a structure of the current category");
+    public static readonly Hotkey BuildSlots = new([Key.Z, Key.X, Key.C, Key.V, Key.B, Key.N], N, HotkeyScope.BuildMenu, "Building", "Pick a structure of the current category") { HotbuildAlt = true };
     public static readonly Hotkey BuildCategory = new(Key.Tab, N, HotkeyScope.BuildMenu, "Building", "Next structure category (Shift: previous)");
-    public static readonly Hotkey BuildTier = new(Key.T, N, HotkeyScope.BuildMenu, "Building", "Next tech tier (Shift: previous)");
+    public static readonly Hotkey BuildTier = new(Key.T, N, HotkeyScope.BuildMenu, "Building", "Next tech tier (Shift: previous)") { HotbuildAlt = true };
     public static readonly Hotkey Rotate90 = new(Key.R, N, HotkeyScope.Placement, "Building", "Rotate the structure (placing; Shift+drag lays a line)");
     public static readonly Hotkey BuildGap = new(Key.K, N, HotkeyScope.Placement, "Building", "Gap between the copies of a rectangle: 0 / 1 cell (placing)") { Since = 2 }; // (I6a)
     public static readonly Hotkey Upgrade = new(Key.U, N, U, "Building", "Upgrade the selected structures (factory, mex, radar…)", share: "U");
+
+    // ---------------------------------------------------------------- hotbuild scheme (I6a), see Input/Hotbuild.cs
+    public static readonly Hotkey HotExtractor = new(Key.E, N, HotkeyScope.Hotbuild, "Building", "Hotbuild: Mass extractor (again: next one)") { Since = 3 };
+    public static readonly Hotkey HotPower = new(Key.P, N, HotkeyScope.Hotbuild, "Building", "Hotbuild: Power generator (again: next one)") { Since = 3 };
+    public static readonly Hotkey HotStorage = new(Key.B, N, HotkeyScope.Hotbuild, "Building", "Hotbuild: Storage / mass fabricator / engineering station / air staging (again: next one)") { Since = 3 };
+    public static readonly Hotkey HotFactory = new(Key.F, N, HotkeyScope.Hotbuild, "Building", "Hotbuild: Factory (again: next one)") { Since = 3 };
+    public static readonly Hotkey HotTurret = new(Key.T, N, HotkeyScope.Hotbuild, "Building", "Hotbuild: Turret: point defense / torpedo (again: next one)") { Since = 3 };
+    public static readonly Hotkey HotAntiAir = new(Key.V, N, HotkeyScope.Hotbuild, "Building", "Hotbuild: Anti-air (again: next one)") { Since = 3 };
+    public static readonly Hotkey HotShield = new(Key.C, N, HotkeyScope.Hotbuild, "Building", "Hotbuild: Shield / stealth (again: next one)") { Since = 3 };
+    public static readonly Hotkey HotLauncher = new(Key.L, N, HotkeyScope.Hotbuild, "Building", "Hotbuild: Artillery / missile launcher / missile defense (again: next one)") { Since = 3 };
+    public static readonly Hotkey HotIntel = new(Key.N, N, HotkeyScope.Hotbuild, "Building", "Hotbuild: Radar / sonar (again: next one)") { Since = 3 };
+    public static readonly Hotkey HotWall = new(Key.Z, N, HotkeyScope.Hotbuild, "Building", "Hotbuild: Wall (again: next one)") { Since = 3 };
+    public static readonly Hotkey HotExperimental = new(Key.X, N, HotkeyScope.Hotbuild, "Building", "Hotbuild: Experimental (again: next one)") { Since = 3 };
 
     // ---------------------------------------------------------------- factory
     public static readonly Hotkey FactorySlots = new([Key.Z, Key.X, Key.C, Key.V, Key.B, Key.N], N, HotkeyScope.Factory, "Factory", "Queue a unit (Shift: 5)");
@@ -267,6 +312,7 @@ public static partial class Hotkeys
         FireState, Pause, Dive, Overcharge, Capture,
         Unload, TransportTo, Ferry, Dock,
         BuildSlots, BuildCategory, BuildTier, Rotate90, BuildGap, Upgrade,
+        HotExtractor, HotPower, HotStorage, HotFactory, HotTurret, HotAntiAir, HotShield, HotLauncher, HotIntel, HotWall, HotExperimental,
         FactorySlots, FactoryRepeat, FactoryTier,
         Help, PauseGame, SpeedUp, SpeedDown, Menu, QuickSave, QuickLoad, Diplomacy, Chat, StrategicIcons, Fog, Perf, Hitboxes, AiIntent, UnitDatabase, RangeRings, MinimapZoomIn, MinimapZoomOut, Mute, MuteCtrl, Music,
         DialogConfirm, DialogCancel, ReplayPause, ReplaySpeedUp, ReplaySpeedDown,
@@ -284,7 +330,7 @@ public static partial class Hotkeys
         new("Orders", "Right click (factory)", "Set the rally point"),
         new("Orders", "Right drag", "Line formation along the drag, facing away from the camera when dragged left to right (Shift: queue; attack-move mode: attack-move)"),
         new("Orders", "Drag a waypoint", "Left-drag a selected unit's waypoint marker to move it (Del over it: delete it)"),
-        new("Orders", "Alt + click", "Map ping (map or minimap; allies see it): Alt+left = alert, Alt+Shift+left = attack, Alt+right = move"),
+        new("Orders", "Alt + click", "Map ping (map or minimap; allies see it): Alt+left = alert, Alt+Shift+left = attack, Alt+right = move (placing a structure, Shift+Alt+left is the rectangle drag, not a ping)"),
         new("Orders", "Minimap", "Left: camera; in an order mode: give it there · right: move"),
         new("Building", "Shift + drag", "Placing: a line of copies"),
         new("Building", "Shift+Alt + drag", "Placing: a rectangle of copies, split among the selected engineers"),
@@ -306,6 +352,9 @@ public static partial class Hotkeys
     /// </summary>
     public static bool Overlaps(HotkeyScope a, HotkeyScope b)
     {
+        // (I6a) The family keys are live exactly when the build menu is.
+        if (a == HotkeyScope.Hotbuild) a = HotkeyScope.BuildMenu;
+        if (b == HotkeyScope.Hotbuild) b = HotkeyScope.BuildMenu;
         if (a == b) return true;
         if (a == HotkeyScope.Dialog || b == HotkeyScope.Dialog) return false;
         if (a > b) (a, b) = (b, a);
@@ -329,6 +378,7 @@ public static partial class Hotkeys
         {
             var a = table[i];
             var b = table[j];
+            if (!a.Active || !b.Active) continue;
             if (a.Mods != b.Mods || !Overlaps(a.Scope, b.Scope)) continue;
             if (a.Share != null && a.Share == b.Share) continue;
             foreach (var k in a.Keys)

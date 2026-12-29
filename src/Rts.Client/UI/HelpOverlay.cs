@@ -37,7 +37,7 @@ public sealed class HelpOverlay
             var lines = new List<(string, string, bool)>();
             foreach (var k in Hotkeys.All)
             {
-                if (k.Group != g) continue;
+                if (k.Group != g || !k.Active) continue;
                 if (replay && k.Scope is HotkeyScope.Play) continue;
                 if (sandbox && k.Scope == HotkeyScope.Debug) continue;
                 lines.Add((k.Label, k.Action, false));
