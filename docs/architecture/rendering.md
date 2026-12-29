@@ -407,7 +407,7 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   `<joint>/guscio`, `..._squadra` (team), `<joint>/effetto_<effect>_<NNNN>` (one per effect piece, own matrix: `CadJetSet` reads its axes), `<belt>/pattino_<k>/guscio`; the manifest's
   markers become `at:` and its pivots literals, because the pieces they named are gone. `CadLightModelTests` compares
   the small pair in `Fixtures/cad/{sources,light}` and every light model it finds with its original.
-- (S3, first half: offline, nothing draws them) Levels of detail: `simplify_cad.py --levels` (`cad_levels.py`) writes beside a light model `NAME.lod2.glb`, `lod3`…
+- (S3) Levels of detail, offline: `simplify_cad.py --levels` (`cad_levels.py`) writes beside a light model `NAME.lod2.glb`, `lod3`…
   (pieces `[<node>/|<belt>/pattino_K/]guscio[_squadra]`, root = `guscio`; no sheet or manifest per level; effect pieces are merged into their material)
   and `NAME.livelli.txt`, tab separated: `livello N FILE TRIANGLES BONES ERROR_MM OUTLINE_MM` (level 1 = the light model, first), `fermo N JOINT_OR_BELT`.
   The error bounds the distance from the original in every pose: measured both ways, part by part, from samples of what can be seen (14 views; sampled, not the
@@ -416,6 +416,17 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   are frozen, those that move least first, while the frozen motions above any point add up to no more than the level's tolerance. Materials: the
   team's, the glowing ones and those with at least 0.5 % of level 1's visible surface keep about that share on every level (0.8-1.25 asked; a large triangle is
   cut into a patch and a ring), the largest one takes what is left, the others may vanish. Read by `CadLevels` (`CadFormatException` on a breach; no table = no levels). Tests: `CadLevelsTests`, `test_simplify_cad.py`.
+- (S3) Levels of detail, drawn (Vulkan only; OpenGL draws the model in full): the levels are more `LevelRow`s of the jointed model (gpu.md), up to 6, each with
+  `ErrorMm` x scale as its error, so the unit is chosen by the rule of every model (`UnitSelection.LevelAt`): the coarsest level whose error covers less than one
+  pixel, with a band of `UnitLod.Band` so that a unit at a threshold keeps its level; the sun's shadow may take a coarser one (error under a texel). `--unit-lod off`
+  draws level 1. The sheet, manifest, animator, muzzles and jets are level 1's: a level only brings pieces, put on its nodes by their names
+  (`CadAsset.WithPieces`). One row of bones a unit serves all levels (`CadMesh.NodeOfBone`: the skeleton's, then the nodes that only a coarse level has pieces on).
+  A model without a table is drawn as before; a table that is broken or made from another glb (level 1's triangles differ) gives one warning and no levels.
+  The stage chooses by the same rule from the size in its picture, without the band (a picture depends on its time alone). The console prints at load from which
+  distance each level is drawn at 1080 lines; `--perf-log` shows the CAD triangles drawn. `CadProxy` still makes the stand-in of all that is not built and solid
+  (holograms, wrecks, cargo, hit boxes' muzzles), from level 1.
+  Where the light model is found: it is not in `data/`; a `--cad-dir` folder that alone has a table for the name wins over the folder of that name in `data/models/cad/`
+  (`CadAsset.Dir`). Tests: `CadLevelDrawTests`.
 - (G1) Stage (`--stage`, started by `GameApp.Run` before any unit blueprint or map is read): folder → `CadAsset.Load` (not the session cache: one
   model at a time, freed before the next; with several, one that cannot load is left out with a warning) → `StageProgram`
   (choreography when the manifest has drivers; `JointParade` of the joints without

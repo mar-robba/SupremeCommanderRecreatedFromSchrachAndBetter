@@ -123,7 +123,7 @@ the proof. The game draws its frame with it unless `--gfx gl` is given ("The gam
   `UnitBones.Moves` is the one question for the lists and for the shots (`TryMuzzle`), with one distance (`UnitSelection.Around`'s middle).
 - **Jointed CAD models** (`JointedModels.cs`, `UnitBones.Jointed.cs`): one more model of `MeshPool`, from `FirstJointed` on, whose corners name their bone, the hull's too
   (its matrix lifts the model off the ground). (S2) The bones are `CadSkeleton`'s, a selection of the pose nodes: a `BoneRow` holds all of `CadMesh.World[node]`, which is a turn and a shift (`JointedModelsTests`); 10 bits of `UnitRow.Bones` say how
-  many: at most 1023 bones. One level, bones at every distance and with `--anim off`. A unit is posed once a frame, by whoever asks first: thrusters, a shot, the list. The blueprint's own
+  many: at most 1023 bones. (S3) One level, or the levels of detail of the model (rendering.md "CAD models"), from bones on every level and at every distance and with `--anim off`. A unit is posed once a frame, by whoever asks first: thrusters, a shot, the list. The blueprint's own
   number stays the stand-in, for all that is not built and solid (`UnitLook`). `ModelRow.Clean` = no dirt toward the foot: the surfaces are the model's own (gl dirties only skinned faces). A model is made when first asked for (`Preload` at session start), one a blueprint and shape. `Sync` once
   a frame takes over the switch and the swaps, in a pause too (`Changes`); a model out of use stays on the card until the game ends.
   A tread's bone keeps still and says in `Rotation.W` how far its links ran (ahead and turn, each side its own); the lighting shifts the place its automatic skin is read from: ahead above

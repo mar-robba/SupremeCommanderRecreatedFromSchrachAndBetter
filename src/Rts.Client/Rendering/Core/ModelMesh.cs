@@ -79,23 +79,28 @@ public sealed class ModelMesh
     }
 
     /// <summary>A blueprint's jointed CAD model: every corner has the number of its bone (<see cref="Cad.CadSkeleton"/>), the still hull too, whose matrix
-    /// lifts the model off the ground. So it is drawn with its row of bones or not at all. One level, no turret. Empties <see cref="Cad.CadMesh.Kept"/>.</summary>
+    /// lifts the model off the ground. So it is drawn with its row of bones or not at all. No turret; (S3) one level, or those of the model's table.
+    /// Empties <see cref="Cad.CadMesh.Kept"/> and <see cref="Cad.CadMesh.Coarse"/>.</summary>
     public static ModelMesh Jointed(UnitBlueprint blueprint, Cad.CadMesh cad)
     {
         var size = blueprint.Visual.Size;
         var mesh = new ModelMesh();
-        foreach (Cad.CadChunkData chunk in cad.Kept)
+        void Chunks(List<Cad.CadChunkData> chunks, uint levelStart)
         {
-            MeshData part = chunk.Builder.Build();
-            var bones = new ushort[part.Positions.Length];
-            Array.Fill(bones, (ushort)(UnitVertex.FirstMoving + cad.Pose.Asset.Skeleton.BoneOfNode[chunk.Node]));
-            mesh.Add(part, -1, 0, bones);
+            foreach (Cad.CadChunkData chunk in chunks)
+            {
+                MeshData part = chunk.Builder.Build();
+                var bones = new ushort[part.Positions.Length];
+                Array.Fill(bones, (ushort)(UnitVertex.FirstMoving + cad.BoneOfNode[chunk.Node]));
+                mesh.Add(part, -1, levelStart, bones);
+            }
         }
+        Chunks(cad.Kept, 0);
         cad.Kept = []; // a heavy model has them by the hundred megabytes
         ref ModelRow row = ref mesh.Row;
         row.Levels[0] = new LevelRow { IndexCount = (uint)mesh._indices.Count };
         row.LevelCount = 1;
-        row.BoneCount = (uint)cad.Pose.Asset.Skeleton.Bones;
+        row.BoneCount = (uint)cad.NodeOfBone.Length;
         row.Detail = UnitMaterials.DetailScale(MathF.Max(MathF.Max(size.X, size.Y), MathF.Max(size.Z, 0.1f)));
         row.Style = (uint)UnitMaterials.StyleOf(blueprint.Faction, UnitModels.DrawnShape(blueprint));
         row.Kind = (uint)PoseRules.KindOf(blueprint);
@@ -105,6 +110,15 @@ public sealed class ModelMesh
         (row.MinY, row.MaxY) = (mesh._vertices.Min(v => v.Y) + up, mesh._vertices.Max(v => v.Y) + up);
         row.Middle.Y += up;
         row.Slack = MathF.Max(0, UnitModels.CadRadius(blueprint, UnitModels.ShapeOf(blueprint), row.Middle.Y, row.Middle.Y) - row.Radius);
+        // (S3) The coarse levels last: sphere and heights above are the full model's, as without levels.
+        foreach (Cad.CadMeshLevel coarse in cad.Coarse.Take(ModelRow.MaxLevels - 1))
+        {
+            var level = new LevelRow { FirstVertex = (uint)mesh._vertices.Count, FirstIndex = (uint)mesh._indices.Count, Error = coarse.Error };
+            Chunks(coarse.Chunks, level.FirstVertex);
+            level.IndexCount = (uint)mesh._indices.Count - level.FirstIndex;
+            row.Levels[(int)row.LevelCount++] = level;
+        }
+        cad.Coarse = [];
         return mesh;
     }
 

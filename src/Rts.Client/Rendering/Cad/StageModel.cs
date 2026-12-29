@@ -29,7 +29,7 @@ public sealed class StageModel : IDisposable
     {
         Name = name;
         var a = CadAsset.Load(name, dir);
-        Mesh = CadMesh.Build(a, Scale, UnitModels.CadColors(a), keep);
+        Mesh = CadMesh.Build(a, Scale, UnitModels.CadColors(a), keep, keep ? CadLevels.Drawable(a) : []);
         var sw = Stopwatch.StartNew();
         Hull = new StageHull(a, Scale);
         var rest = new Matrix4x4[a.Nodes.Length];
@@ -46,7 +46,7 @@ public sealed class StageModel : IDisposable
 
         string json = Path.Combine(dir, "model.json");
         Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"stage: {name}: {(File.Exists(json) ? json : $"no model.json in {dir}, the default manifest")}: {a.Manifest.Drivers.Count} drivers, {a.Nodes.Length - 1} joints ({Program.Undriven.Length} without a driver), {a.Sheet.Clips.Length} clips"));
-        Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"stage: {name}: {size.Z:F2} x {size.X:F2} x {size.Y:F2} m, {a.Glb.Pieces.Length:N0} pieces, {Mesh.Triangles:N0} triangles, {Mesh.Chunks.Length} chunks; load {a.LoadMs:F0} ms, chunks {Mesh.BuildMs:F0} ms, upload {Mesh.UploadMs:F0} ms, hull and framing {sw.Elapsed.TotalMilliseconds:F0} ms; program {Program.Steps.Length} steps, {Program.Duration:F1} s"));
+        Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"stage: {name}: {size.Z:F2} x {size.X:F2} x {size.Y:F2} m, {a.Glb.Pieces.Length:N0} pieces, {Mesh.Triangles:N0} triangles, {Mesh.Chunks.Length} chunks, {1 + Mesh.Coarse.Length} levels of detail; load {a.LoadMs:F0} ms, chunks {Mesh.BuildMs:F0} ms, upload {Mesh.UploadMs:F0} ms, hull and framing {sw.Elapsed.TotalMilliseconds:F0} ms; program {Program.Steps.Length} steps, {Program.Duration:F1} s"));
     }
 
     public void Restart() => Player = new StagePlayer(Program, Mesh.Pose, Hull);

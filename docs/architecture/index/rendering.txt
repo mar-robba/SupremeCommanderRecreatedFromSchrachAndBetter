@@ -20,7 +20,7 @@ src/Rts.Client/Rendering/Cad/CadLevels.cs: CadLevel, CadLevels -- One level of d
 src/Rts.Client/Rendering/Cad/CadLocomotion.cs: CadLegDef, CadSpineJointDef, CadSpineChainDef, CadLocomotionRig -- (Track C, G3) One leg chain measured once from a model's glb and roles, at a given scale (model frame).
 src/Rts.Client/Rendering/Cad/CadManifest.cs: CadPointKind{Literal Tip Tips Top At}, CadPoint, CadVirtualJoint, CadDriverKind{WeaponYaw WeaponPitch WeaponRecoil Scan Hatch Sway Spin Fixed Rest Clip WeaponRaise}, CadDriver, CadDriverRule, CadLocomotionManifest, CadManifest -- Where a point of a CAD model is:
 src/Rts.Client/Rendering/Cad/CadMarkers.cs: CadMarker, CadMarkers -- (Track C, C3) A point of the manifest resolved on the rest pose:
-src/Rts.Client/Rendering/Cad/CadMesh.cs: CadChunkData, CadChunk, CadMesh -- (Track C, C2) One chunk of a CAD model before upload:
+src/Rts.Client/Rendering/Cad/CadMesh.cs: CadChunkData, CadChunk, CadMeshLevel, CadMesh -- (Track C, C2) One chunk of a CAD model before upload:
 src/Rts.Client/Rendering/Cad/CadMotion.cs: CadShot, CadJointMotion, CadMotion -- (Track C, C4) The latest shot of a weapon:
 src/Rts.Client/Rendering/Cad/CadMuzzles.cs: CadTip, CadMuzzles -- (Track C, C4) A barrel tip of a unit as drawn this frame:
 src/Rts.Client/Rendering/Cad/CadPose.cs: CadPose -- (Track C, C3) The pose of a CAD model at one scale:

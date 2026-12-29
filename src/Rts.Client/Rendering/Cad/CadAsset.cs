@@ -66,10 +66,41 @@ public sealed class CadAsset
 
     public static string Dir(string name) => Dir(name, Root, ExtraRoot);
 
+    /// <summary>The folder of <paramref name="name"/>: in <paramref name="root"/>, or in <paramref name="extra"/> when the root has none, or
+    /// (S3) when only the extra one has levels of detail (<c>--cad-dir cadlight</c> draws the light model in place of the one of <c>data/</c>).</summary>
     public static string Dir(string name, string root, string? extra)
     {
         string first = System.IO.Path.Combine(root, name);
-        return extra != null && !Directory.Exists(first) && Directory.Exists(System.IO.Path.Combine(extra, name)) ? System.IO.Path.Combine(extra, name) : first;
+        if (extra == null) return first;
+        string second = System.IO.Path.Combine(extra, name);
+        bool better = !Directory.Exists(first) ? Directory.Exists(second) : HasLevels(second, name) && !HasLevels(first, name);
+        return better ? second : first;
+    }
+
+    static bool HasLevels(string dir, string name) => File.Exists(System.IO.Path.Combine(dir, name + CadLevels.Suffix));
+
+    /// <summary>(S3) This model with the pieces of a level of detail: a level names a piece <c>[NODE/|BELT/pattino_K/]guscio[_squadra]</c>, and
+    /// a pad stands on its belt's parent, as in the model itself.</summary>
+    public CadAsset WithPieces(GlbModel glb)
+    {
+        var node = new int[glb.Pieces.Length];
+        var team = new bool[glb.Pieces.Length];
+        foreach (var p in glb.Pieces)
+        {
+            int slash = p.Path.LastIndexOf('/');
+            string on = slash < 0 ? "" : p.Path[..slash];
+            int pad = on.LastIndexOf("/pattino_", StringComparison.Ordinal);
+            if (pad >= 0) on = Sheet.Belts.FirstOrDefault(b => b.Name == on[..pad])?.Parent ?? "";
+            int n = NodeIndex(on);
+            if (n < 0) throw new CadFormatException(glb.File, p.NodeName, $"no joint '{on}'");
+            (node[p.Index], team[p.Index]) = (n, p.Path.EndsWith("_squadra", StringComparison.Ordinal));
+        }
+        var nodes = Nodes.Select((n, k) => new CadNode
+        {
+            Name = n.Name, Parent = n.Parent, Virtual = n.Virtual, Kind = n.Kind, Pivot = n.Pivot, PivotMm = n.PivotMm, Axis = n.Axis,
+            Rest = n.Rest, Min = n.Min, Max = n.Max, Pieces = Enumerable.Range(0, node.Length).Where(i => node[i] == k).ToArray(),
+        }).ToArray();
+        return new CadAsset { Name = Name, Folder = Folder, Glb = glb, Sheet = Sheet, Manifest = Manifest, Nodes = nodes, NodeOfPiece = node, TeamPiece = team };
     }
 
     /// <summary>Index of the node named <paramref name="name"/>, −1 = none ("" = the root, 0).</summary>
