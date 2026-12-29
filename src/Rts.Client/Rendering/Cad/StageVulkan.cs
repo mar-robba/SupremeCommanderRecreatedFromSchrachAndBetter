@@ -95,7 +95,7 @@ public sealed class StageVulkan : IStagePicture
     public struct StageMarkData { public Matrix4x4 Place; public Vector4 Colour; }
 
     [StructLayout(LayoutKind.Sequential)]
-    public struct StageParameters { public ulong Scene, Corners, Places, Marks; public uint Part, FirstStreak; public ulong Materials; }
+    public struct StageParameters { public ulong Scene, Corners, Places, Marks; public uint Part, FirstStreak; public ulong CadMaterials; }
 
     private const uint Model = 0, Ground = 1, Shadow = 2, Flash = 3, Box = 4, BoxShadow = 5, Streak = 6;
     private readonly VulkanFrame _frame;
@@ -175,7 +175,7 @@ public sealed class StageVulkan : IStagePicture
         {
             Scene = commands.AddressOf(_scene), Corners = commands.AddressOf(card.Corners), Places = commands.AddressOf(card.Places),
             Marks = marks.Count > 0 ? commands.AddressOf(_marks) : 0, FirstStreak = (uint)balls,
-            Materials = card.Materials.Count > 0 ? commands.AddressOf(card.Materials.Rows) : 0,
+            CadMaterials = card.Materials.Count > 0 ? commands.AddressOf(card.Materials.Rows) : 0,
         };
         void Part(uint part)
         {

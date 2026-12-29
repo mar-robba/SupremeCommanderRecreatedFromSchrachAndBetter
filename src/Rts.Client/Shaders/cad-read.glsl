@@ -15,7 +15,7 @@ struct CadTexel {
 // n comes back leaning as the normal map says. The frame is made of the steps of the place and of the image from this pixel to
 // the next (no tangents in the corners): call it in a branch only when the whole triangle goes the same way. The image's rows
 // run from the top, its green points up (glTF, OpenGL direction).
-CadTexel CadRead(CadMaterial m, vec2 uv, vec3 place, inout vec3 n) {
+CadTexel CadRead(CadMaterialRow m, vec2 uv, vec3 place, inout vec3 n) {
     CadTexel t = CadTexel(m.base.rgb, 1, m.emissive.rgb, m.rough, m.metal, 1);
     if (m.baseMap != NoMap) {
         vec3 texel = texture(FromTable(m.baseMap, m.smoothing), uv).rgb;

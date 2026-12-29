@@ -18,7 +18,7 @@ namespace Rts.Client.ShaderData
         public Vector4 Emissive;
         public uint BaseMap, NormalMap, OrmMap, GlowMap;
         public float Rough, Metal;
-        public uint Sampler, Unused;
+        public uint Smoothing, Unused;
 
         /// <param name="map">The number of an image in the table of textures, <see cref="NoMap"/> for null.</param>
         public static CadMaterialRow Of(CadSurface s, Func<CadImage?, uint> map, uint sampler) => new()
@@ -26,7 +26,7 @@ namespace Rts.Client.ShaderData
             Base = CadSurface.Shown(s.BaseColour),
             Emissive = new Vector4(CadSurface.Encode(s.Emissive.X), CadSurface.Encode(s.Emissive.Y), CadSurface.Encode(s.Emissive.Z), s.NormalScale),
             BaseMap = map(s.Base), NormalMap = map(s.Normal), OrmMap = map(s.Orm), GlowMap = map(s.Glow),
-            Rough = s.Roughness, Metal = s.Metallic, Sampler = sampler,
+            Rough = s.Roughness, Metal = s.Metallic, Smoothing = sampler,
         };
     }
 }

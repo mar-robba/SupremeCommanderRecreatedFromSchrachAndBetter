@@ -377,7 +377,12 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   emissive, **PNG inside the glb** (this build of raylib decodes no JPEG: refused), square, side ≤ 2048, `TEXCOORD_0`
   where a material has images; no texture transform, no second UV set. `CadAsset.Load` (and each level of detail, from its
   own glb) decodes them with `MediaPicture.Decode` and makes the smaller sizes on the CPU (colour and own light averaged in
-  linear light; occlusion, roughness and metal merged into one image). Nothing draws them yet (TX1 step 3).
+  linear light; occlusion, roughness and metal merged into one image).
+- (TX1) Drawing, Vulkan only (the Vulkan side: gpu.md "Jointed CAD models"). Read per pixel: a material with images, and every material of a general glb that
+  `model.json` gives no palette name (its own factors count); the CAD exporter's plain materials stay corner colours. Images are sampled gamma encoded, like
+  every colour of the game (factors are encoded to match). On an army's piece the colour is the army's times the brightness of the base image. The normal map
+  needs no tangents: its frame comes from the screen (`cad-read.glsl`). Base alpha and the sampler's wrap modes are ignored (repeat). Where the stand-in is
+  drawn (and on OpenGL) there are no images, only the base factor. `CadMaterialPool.cs` holds the images and material rows of a game's (or the stage's) models.
 - (G1) Any library folder loads: without `model.json` the manifest is `CadManifest.Default` (a palette by material name, unknown
   materials = `hull`, no drivers, no team pieces; a material that is not a library slot takes its shade from its name
   family, `CadManifest.FamilyPalette`: `corazza_uef` is armour, `carica_emp` energy). `CadAsset.ExtraRoot` is a second folder of models, after `data/models/cad/`: null in
