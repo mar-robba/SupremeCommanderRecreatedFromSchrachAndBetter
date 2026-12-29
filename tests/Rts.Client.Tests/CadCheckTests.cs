@@ -10,7 +10,9 @@ public class CadCheckTests
     private const string Turret = "giunto\tturret\t-\trotazione\t0 0 1000\t0 0 1\t0\t-90\t90";
 
     /// <summary>A hull box and a box standing on it, moved by the sheet's first joint (boxes in CAD metres, z up).</summary>
-    private static CadAsset Model(params string[] sheetLines)
+    private static CadAsset Model(params string[] sheetLines) => ModelOnHull(1, sheetLines);
+
+    private static CadAsset ModelOnHull(float halfLength, params string[] sheetLines)
     {
         var sheet = KinematicSheet.Parse(string.Join('\n', ["# test", .. sheetLines, "pezzo\t1\tturret"]), "m.cinematica.txt", 2);
         var glb = new GlbModel
@@ -18,7 +20,7 @@ public class CadCheckTests
             File = "m.glb", Root = CadFrame.ExpectedRoot,
             Pieces =
             [
-                LegTestModels.BoxPiece(0, "corazza", "hull", new Vector3(-1, -1, 0), new Vector3(1, 1, 1)),
+                LegTestModels.BoxPiece(0, "corazza", "hull", new Vector3(-halfLength, -1, 0), new Vector3(halfLength, 1, 1)),
                 LegTestModels.BoxPiece(1, "corazza", "turret", new Vector3(-0.4f, -0.4f, 1), new Vector3(0.4f, 0.4f, 1.5f)),
             ],
         };
@@ -81,6 +83,15 @@ public class CadCheckTests
         var r = Of(Model($"giunto\tturret\t-\trotazione\t{pivot}\t{axis}\t0\t-90\t90"), "pivots");
         Assert.Equal(CadVerdict.Fail, r.Verdict);
         Assert.Contains("turret", Assert.Single(r.Faults));
+    }
+
+    /// <summary>The allowance follows the size of the part, not of the model: a small part on a 60 m hull that lifts 0.3 m off.</summary>
+    [Fact]
+    public void ASmallPartThatComesOffABigModelIsCaught()
+    {
+        Assert.Equal(CadVerdict.Pass, Of(ModelOnHull(30, "giunto\tturret\t-\trotazione\t0 0 1000\t0 1 0\t0\t-90\t90"), "pivots").Verdict);
+        var r = Of(ModelOnHull(30, "giunto\tturret\t-\trotazione\t0 0 1700\t0 1 0\t0\t-90\t90"), "pivots");
+        Assert.True(r.Verdict == CadVerdict.Fail, r.Detail);
     }
 
     [Fact]
