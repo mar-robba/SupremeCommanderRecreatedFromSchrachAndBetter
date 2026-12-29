@@ -15,7 +15,7 @@ of the original.
 |---|---|
 | shape, levels of detail, UV, images | picks the level, loads and lights the images |
 | joints, limits, clips, what each joint is for | moves them by what happens in the match: aim, foot on the ground, recoil |
-| which pieces take the army's colour | puts the colour |
+| which pieces take the army's colour (postponed, "Postponed" below) | puts the colour (not for now) |
 | a package that follows the contract | refuses what does not, naming file, object and reason; guesses nothing |
 
 **The contract** has one home: `modelli3dRTS/modelli-gioco/docs/contratto_modello.md` (Italian). What the reader does with it:
@@ -29,7 +29,7 @@ Branch `owner/cad-textured`. One agent after the other, Sonnet, medium effort.
 | 1 | Reader: any standard glb with free, unique object names; the sheet binds them with `oggetto`; sheet and `model.json` optional | done (facd7329) |
 | 2 | Images inside the glb: colour, relief, finish, own light; PNG, square, at most 2048 | done (cb11767a) |
 | 3 | Drawing on Vulkan, near and small path; nothing new on OpenGL | done on the stage (248bfc24) |
-| 4 | Looked at in the sandbox: near, far, army colour, shadow, wreck, building, cloak, levels with their own images | done: images and levels right near and far; half built, cloaked and wreck show the material's factor colour, no images |
+| 4 | Looked at in the sandbox: near, far, army colour, shadow, wreck, building, cloak, levels with their own images | done: images and levels right near and far; half built, cloaked and wreck show one colour a piece, no images |
 | 5 | Speed, memory, docs, merge gate | done: no loss measured (paired runs, 50 `carro_hover`: -1 % fps, inside the scatter); plain-model shots identical; a model with three 1024 images takes 16 MiB of card memory |
 | 6 | One review, merge into main, contract text aligned to what the game reads | to do |
 
@@ -49,7 +49,7 @@ Branch `owner/cad-textured`. One agent after the other, Sonnet, medium effort.
 
 ## Postponed
 - **Team colour (owner, 2026-12-29):** laboratory / CAD models are to be drawn as the laboratory defines them, with no team colour and no automatic assignment of it for now; it
-  comes back later, once textured and playable models exist. Do not extend it. TX1's code still tints the pieces listed in `team`: a later fix round changes that.
+  comes back later, once textured and playable models exist. Do not extend it. The game reads `team` and ignores it (`CadAsset.TeamColour`, rendering.md "CAD models").
 
 ## 4. Found on the way
 - This raylib build decodes no JPEG: the contract says PNG.

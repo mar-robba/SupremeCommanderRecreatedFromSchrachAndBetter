@@ -381,12 +381,16 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   linear light; occlusion, roughness and metal merged into one image).
 - (TX1) Drawing, Vulkan only (the Vulkan side: gpu.md "Jointed CAD models"). Read per pixel: a material with images, and every material of a general glb that
   `model.json` gives no palette name (its own factors count); the CAD exporter's plain materials stay corner colours. Images are sampled gamma encoded, like
-  every colour of the game (factors are encoded to match). On an army's piece the colour is the army's times the brightness of the base image. The normal map
+  every colour of the game (factors are encoded to match). The normal map
   needs no tangents: its frame comes from the screen (`cad-read.glsl`). Base alpha and the sampler's wrap modes are ignored (repeat). Where the stand-in is
-  drawn (and on OpenGL) there are no images, only the base factor. `CadMaterialPool.cs` holds the images and material rows of a game's (or the stage's) models.
-- (G1) Any library folder loads: without `model.json` the manifest is `CadManifest.Default` (a palette by material name, unknown
+  drawn (and on OpenGL) there are no images: one colour a piece, the base factor times the mean of the base image. `CadMaterialPool.cs` holds the images and
+  material rows of a game's (or the stage's) models. An object with more vertices than one mesh's 16-bit indices reach is cut by triangles (`CadMesh`).
+- **No team colour on CAD models for now** (owner, 2026-12-29): a CAD or laboratory model is drawn as it is defined, no army colour and nothing that
+  assigns one; it comes back once textured, playable models exist. `CadAsset.TeamColour` (false) is the one switch: the manifest's `team` and the levels'
+  `_squadra` names are still read and checked. Ordinary units keep their army colour.
+- (G1) Any library folder loads: without `model.json` the manifest is `CadManifest.Default` (for the exporter's form a palette by material name, unknown
   materials = `hull`, no drivers, no team pieces; a material that is not a library slot takes its shade from its name
-  family, `CadManifest.FamilyPalette`: `corazza_uef` is armour, `carica_emp` energy). `CadAsset.ExtraRoot` is a second folder of models, after `data/models/cad/`: null in
+  family, `CadManifest.FamilyPalette`: `corazza_uef` is armour, `carica_emp` energy; a general glb's own materials get no entry, so they keep their own colours). `CadAsset.ExtraRoot` is a second folder of models, after `data/models/cad/`: null in
   every normal run (a game never lists the library), `--cad-dir DIR`, or the stage's own `<repo>/cadlab/` (gitignored, filled by
   `import_cad.py --all`).
 - (G1) Signals: everything that moves a model reads one plain value, `MotionSignals` (matrix, speed, turn, health, up to
@@ -441,7 +445,8 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   `ErrorMm` x scale as its error, so the unit is chosen by the rule of every model (`UnitSelection.LevelAt`): the coarsest level whose error covers less than one
   pixel, with a band of `UnitLod.Band` so that a unit at a threshold keeps its level; the sun's shadow may take a coarser one (error under a texel). `--unit-lod off`
   draws level 1. The sheet, manifest, animator, muzzles and jets are level 1's: a level only brings pieces, put on its nodes by their names
-  (`CadAsset.WithPieces`). One row of bones a unit serves all levels (`CadMesh.NodeOfBone`: the skeleton's, then the nodes that only a coarse level has pieces on).
+  (`CadAsset.WithPieces`; a level of a general glb names its objects freely and is bound as the model is, by the object's and its parents' names:
+  a piece of the model of that name, else an `oggetto` line, else the root). One row of bones a unit serves all levels (`CadMesh.NodeOfBone`: the skeleton's, then the nodes that only a coarse level has pieces on).
   A model without a table is drawn as before; a table that is broken or made from another glb (level 1's triangles differ) gives one warning and no levels.
   The stage chooses by the same rule from the size in its picture, without the band (a picture depends on its time alone). The console prints at load from which
   distance each level is drawn at 1080 lines; `--perf-log` shows the CAD triangles drawn. `CadProxy` still makes the stand-in of all that is not built and solid

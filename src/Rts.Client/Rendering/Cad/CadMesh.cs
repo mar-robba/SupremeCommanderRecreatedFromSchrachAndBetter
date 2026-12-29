@@ -79,11 +79,53 @@ public sealed class CadMesh : IDisposable
                     int m = f < p.FaceMaterial.Length ? p.FaceMaterial[f] : -1;
                     CadSurface? s = m >= 0 && Drawn(a, m) ? a.Glb.Surfaces[m] : null;
                     any |= s != null;
-                    for (int v = p.FaceVertexStart[f]; v < p.FaceVertexStart[f + 1]; v++)
+                    for (int v = p.FaceVertexStart[f]; v < p.FaceVertexStart[f + 1]; v++) Corner(p, s, v);
+                }
+            }
+            void Corner(GlbPiece p, CadSurface? s, int v)
+            {
+                surfaces.Add(s);
+                uvs.Add(s != null && v < p.Uvs.Length ? p.Uvs[v] : default);
+            }
+            // a face with more vertices than a chunk holds (a hand-made glb: one face = one material of an object) goes in by
+            // triangles, each chunk with its own copy of the vertices its triangles use
+            void ByTriangles(GlbPiece p, int pi, int f, Colour colour, in Matrix4x4 xf)
+            {
+                int v0 = p.FaceVertexStart[f], i1 = p.FaceIndexStart[f + 1];
+                int m = f < p.FaceMaterial.Length ? p.FaceMaterial[f] : -1;
+                CadSurface? s = m >= 0 && Drawn(a, m) ? a.Glb.Surfaces[m] : null;
+                var at = new int[p.FaceVertexStart[f + 1] - v0];
+                Array.Fill(at, -1);
+                var used = new List<int>();
+                var local = new List<int>();
+                for (int t = p.FaceIndexStart[f]; t < i1; t += 3)
+                {
+                    int fresh = 0;
+                    for (int k = 0; k < 3; k++)
                     {
-                        surfaces.Add(s);
-                        uvs.Add(s != null && v < p.Uvs.Length ? p.Uvs[v] : default);
+                        int v = p.Indices[t + k];
+                        if (at[v - v0] < 0 && (k < 1 || v != p.Indices[t]) && (k < 2 || v != p.Indices[t + 1])) fresh++;
                     }
+                    if ((cur?.VertexCount ?? 0) + used.Count + fresh > MaxChunkVertices) { Emit(colour, xf); Flush(); }
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int v = p.Indices[t + k];
+                        if (at[v - v0] < 0) { at[v - v0] = used.Count; used.Add(v); }
+                        local.Add(at[v - v0]);
+                    }
+                }
+                Emit(colour, xf);
+
+                void Emit(Colour col, in Matrix4x4 to)
+                {
+                    if (used.Count == 0) return;
+                    cur ??= MeshBuilder.Unskinned();
+                    cur.AddIndexed(used.Select(v => p.Positions[v]).ToArray(), used.Select(v => p.Normals[v]).ToArray(), local.ToArray(), col, to);
+                    if (!curPieces.Contains(pi)) curPieces.Add(pi);
+                    any |= s != null;
+                    foreach (int v in used) { Corner(p, s, v); at[v - v0] = -1; }
+                    used.Clear();
+                    local.Clear();
                 }
             }
             void Flush()
@@ -114,7 +156,7 @@ public sealed class CadMesh : IDisposable
                 {
                     int v0 = p.FaceVertexStart[f], v1 = p.FaceVertexStart[f + 1];
                     int i0 = p.FaceIndexStart[f], i1 = p.FaceIndexStart[f + 1];
-                    if (v1 - v0 > MaxChunkVertices) throw new CadFormatException(a.Glb.File, p.NodeName, $"face {f} has {v1 - v0} vertices, more than one chunk holds");
+                    if (v1 - v0 > MaxChunkVertices) { ByTriangles(p, pi, f, pieceColors[pi], xf); continue; }
                     if (cur != null && cur.VertexCount + (v1 - v0) > MaxChunkVertices) Flush();
                     cur ??= MeshBuilder.Unskinned();
                     var local = new int[i1 - i0];

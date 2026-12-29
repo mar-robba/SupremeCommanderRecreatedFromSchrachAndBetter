@@ -76,6 +76,8 @@ public sealed class KinematicSheet
     public CadJoint[] Joints = [];
     /// <summary>Piece index → its innermost joint's name; pieces not listed are static (on the hull).</summary>
     public Dictionary<int, string> PieceJoint = new();
+    /// <summary>(TX1) The <c>oggetto</c> lines, object name → joint: what a level of detail with its own objects is bound by.</summary>
+    public Dictionary<string, string> ObjectJoint = new(StringComparer.Ordinal);
     public CadClipDef[] Clips = [];
     /// <summary>(G1) The caterpillar tracks, in sheet order.</summary>
     public CadBelt[] Belts = [];
@@ -262,6 +264,7 @@ public sealed class KinematicSheet
     private static void BindObjects(KinematicSheet sheet, GlbModel glb, Dictionary<string, (int Line, string Joint)> objects,
         Dictionary<int, int> pieceLine, string file)
     {
+        foreach (var (name, bound) in objects) sheet.ObjectJoint[name] = bound.Joint;
         foreach (var p in glb.Pieces)
             for (int i = 0; i < p.Chain.Length; i++)
             {

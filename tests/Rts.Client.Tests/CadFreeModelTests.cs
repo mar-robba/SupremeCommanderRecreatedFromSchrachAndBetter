@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Numerics;
 using System.Text;
 using System.Text.Json.Nodes;
+using Rts.Client.Rendering;
 using Rts.Client.Rendering.Cad;
 
 namespace Rts.Client.Tests;
@@ -132,6 +133,71 @@ public sealed class CadFreeModelTests : IDisposable
         var jpeg = Convert.FromBase64String(TestImages.Jpeg8x8);
         var e = Assert.Throws<CadFormatException>(() => Load(Painted(jpeg, mime: "image/jpeg"), sheet: null));
         Assert.Contains("this build of the game reads PNG only", e.Message);
+    }
+
+    [Theory]
+    [InlineData("pbr")]
+    [InlineData("texture")]
+    public void AValueOfTheWrongTypeIsRefusedNamingTheFile(string kind)
+    {
+        var g = Painted(TestImages.Png(4, 4));
+        if (kind == "pbr") g.Json["materials"]![0]!["pbrMetallicRoughness"] = 3;
+        else g.Json["textures"]![0] = "nothing";
+        var e = Assert.Throws<CadFormatException>(() => Load(g, sheet: null));
+        Assert.StartsWith("prova.glb: ", e.Message);
+        Assert.Contains("wrong type", e.Message);
+        Assert.False(CadAsset.TryGet("prova", out _, out _, Path.Combine(_dir, "prova")));
+    }
+
+    /// <summary>One material of one object with more vertices than a mesh's 16-bit indices reach: it is split, not refused.</summary>
+    [Fact]
+    public void AnObjectPast65535VerticesIsDrawnInSeveralChunks()
+    {
+        const int triangles = 30000;
+        var g = new TestGlb();
+        int m = g.Painted("Vernice", g.Image(TestImages.Png(4, 4)));
+        g.Node("Scafo", mesh: g.Strip(m, triangles));
+        var a = Load(g, sheet: null);
+        Assert.True(a.Glb.Pieces[0].VertexCount > CadMesh.MaxChunkVertices);
+
+        var chunks = CadMesh.BuildChunks(a, 1, UnitModels.CadColors(a));
+
+        Assert.True(chunks.Count > 1);
+        Assert.All(chunks, c => Assert.InRange(c.Builder.VertexCount, 3, CadMesh.MaxChunkVertices));
+        Assert.All(chunks, c => Assert.Equal((c.Builder.VertexCount, c.Builder.VertexCount), (c.Surfaces!.Length, c.Uvs!.Length)));
+        Assert.Equal(triangles, chunks.Sum(c => c.Builder.TriangleCount));
+        // every corner of every triangle is the one it was, with its place on the image
+        var piece = a.Glb.Pieces[0];
+        var xf = CadFrame.PieceToModel(piece.Local, 1);
+        var expected = piece.Indices.Select(i => (Vector3.Transform(piece.Positions[i], xf), piece.Uvs[i]));
+        var got = chunks.SelectMany(c => c.Builder.Indices.Select(i => (c.Builder.Positions[i], c.Uvs![i])));
+        Assert.Equal(expected, got);
+        CadMesh.Build(a, 1, UnitModels.CadColors(a), keep: true);
+    }
+
+    [Fact]
+    public void ATexturedMaterialsStandInColourIsTheMeanOfItsImage()
+    {
+        var a = Load(Painted(TestImages.Png(4, 4)), sheet: null);
+        var c = UnitModels.CadColors(a)[0];
+        Assert.Equal((188, 188, 188), (c.R, c.G, c.B)); // half black, half white in linear light
+    }
+
+    [Fact]
+    public void AHandMadeLevelIsBoundLikeTheModel()
+    {
+        var a = Load(Turret());
+        var coarse = new TestGlb();
+        int iron = coarse.Material("Ferro vecchio");
+        coarse.Node("Base piatta", mesh: coarse.Mesh(iron));
+        int top = coarse.Node("Torretta grande", t: new Vector3(0, 2, 0));
+        coarse.Node("Canna", parent: top, t: new Vector3(1, 0, 0), mesh: coarse.Mesh(iron));
+        coarse.Node("Sportello", parent: top, mesh: coarse.Mesh(iron)); // an object only the level has: it follows its parent
+
+        var level = a.WithPieces(GlbReader.Read(coarse.Build(), "lod2.glb"));
+
+        int turn = a.NodeIndex("giro");
+        Assert.Equal(new[] { 0, turn, turn }, level.NodeOfPiece);
     }
 
     public static TheoryData<string, string> ImageRefusals => new()
@@ -302,6 +368,27 @@ internal sealed class TestGlb
             ["NORMAL"] = Floats("VEC3", 3, 0, 0, 1, 0, 0, 1, 0, 0, 1),
         };
         if (uv) at["TEXCOORD_0"] = Floats("VEC2", 3, 0, 0, 1, 0, 0, 1);
+        return Add("meshes", new JsonObject { ["primitives"] = new JsonArray(new JsonObject { ["attributes"] = at, ["material"] = material }) });
+    }
+
+    /// <summary>A mesh of one primitive without indices: <paramref name="triangles"/> triangles of their own vertices in a row.</summary>
+    public int Strip(int material, int triangles)
+    {
+        var pos = new float[triangles * 9];
+        var nrm = new float[triangles * 9];
+        var uv = new float[triangles * 6];
+        for (int t = 0; t < triangles; t++)
+            for (int k = 0; k < 3; k++)
+            {
+                int v = t * 3 + k;
+                (pos[v * 3], pos[v * 3 + 1], nrm[v * 3 + 2]) = (t * 0.001f + (k == 1 ? 0.001f : 0), k == 2 ? 1 : 0, 1);
+                (uv[v * 2], uv[v * 2 + 1]) = (t * 0.01f, k);
+            }
+        var at = new JsonObject
+        {
+            ["POSITION"] = Floats("VEC3", triangles * 3, pos), ["NORMAL"] = Floats("VEC3", triangles * 3, nrm),
+            ["TEXCOORD_0"] = Floats("VEC2", triangles * 3, uv),
+        };
         return Add("meshes", new JsonObject { ["primitives"] = new JsonArray(new JsonObject { ["attributes"] = at, ["material"] = material }) });
     }
 

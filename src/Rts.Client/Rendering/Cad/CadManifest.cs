@@ -120,7 +120,8 @@ public sealed class CadManifest
     public const string NeutralPalette = "hull";
 
     /// <summary>(G1) The manifest of a model folder without <c>model.json</c>: the library's materials, the fit box = the static
-    /// pieces (all, if none is static), no team pieces, no drivers. <paramref name="unknown"/> = the materials it had to guess.</summary>
+    /// pieces (all, if none is static), no team pieces, no drivers. <paramref name="unknown"/> = the materials it had to guess. A
+    /// hand-made glb's own materials get no entry: its names are free and it is drawn with its own numbers and images.</summary>
     public static CadManifest Default(string name, GlbModel glb, KinematicSheet sheet, out string[] unknown)
     {
         var extra = glb.Pieces.Select(p => p.Material).Distinct().Where(s => !LibrarySlots.Contains(s)).Order(StringComparer.Ordinal).ToArray();
@@ -129,7 +130,7 @@ public sealed class CadManifest
         {
             File = name + " (default manifest)", Format = FormatVersion, Name = name,
             FitBox = glb.Pieces.Any(p => !sheet.PieceJoint.ContainsKey(p.Index)) ? "static" : "all",
-            Materials = LibrarySlots.Zip(DefaultPalette).Concat(extra.Select(s => (s, FamilyPalette(s) ?? NeutralPalette))).ToList(),
+            Materials = LibrarySlots.Zip(DefaultPalette).Concat(extra.Where(_ => !glb.General).Select(s => (s, FamilyPalette(s) ?? NeutralPalette))).ToList(),
         };
     }
 

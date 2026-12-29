@@ -92,9 +92,10 @@ public sealed class CadAsset
             string on = slash < 0 ? "" : p.Path[..slash];
             int pad = on.LastIndexOf("/pattino_", StringComparison.Ordinal);
             if (pad >= 0) on = Sheet.Belts.FirstOrDefault(b => b.Name == on[..pad])?.Parent ?? "";
-            int n = NodeIndex(on);
+            // (TX1) a hand-made level names its objects freely: the binding of the model itself (by name, the object's own first)
+            int n = Glb.General && (slash < 0 || NodeIndex(on) < 0) ? BoundNode(p) : NodeIndex(on);
             if (n < 0) throw new CadFormatException(glb.File, p.NodeName, $"no joint '{on}'");
-            (node[p.Index], team[p.Index]) = (n, p.Path.EndsWith("_squadra", StringComparison.Ordinal));
+            (node[p.Index], team[p.Index]) = (n, TeamColour && p.Path.EndsWith("_squadra", StringComparison.Ordinal));
         }
         var nodes = Nodes.Select((n, k) => new CadNode
         {
@@ -103,6 +104,23 @@ public sealed class CadAsset
         }).ToArray();
         return new CadAsset { Name = Name, Folder = Folder, Glb = glb, Sheet = Sheet, Manifest = Manifest, Nodes = nodes, NodeOfPiece = node, TeamPiece = team };
     }
+
+    /// <summary>The node a hand-made model puts an object of this name and these parents on: the first of them that is a piece
+    /// of the model (its node, virtual joints and all) or has an <c>oggetto</c> line; the root without one.</summary>
+    int BoundNode(GlbPiece piece)
+    {
+        foreach (string name in piece.Chain)
+        {
+            foreach (var own in Glb.Pieces) if (own.NodeName == name) return NodeOfPiece[own.Index];
+            if (Sheet.ObjectJoint.TryGetValue(name, out var joint)) return NodeIndex(joint);
+        }
+        return 0;
+    }
+
+    /// <summary>Owner's decision (2026-12-29): a CAD or laboratory model is drawn as the laboratory defines it, with no team
+    /// colour, until textured and playable models exist. The manifest's <c>team</c> and the levels' <c>_squadra</c> names are
+    /// still read; true brings the team pieces back.</summary>
+    public static readonly bool TeamColour = false;
 
     /// <summary>Index of the node named <paramref name="name"/>, −1 = none ("" = the root, 0).</summary>
     public int NodeIndex(string name)
@@ -203,7 +221,7 @@ public sealed class CadAsset
             if (at.Length != 1) throw new CadFormatException(Manifest.File, $"virtualJoints '{n.Name}'", $"the pivot '{n.Pivot}' has {at.Length} points, one expected");
             n.PivotMm = at[0];
         }
-        TeamPiece = Glb.Pieces.Select(p => Manifest.Team.Any(g => CadManifest.GlobMatch(g, p.Path))).ToArray();
+        TeamPiece = Glb.Pieces.Select(p => TeamColour && Manifest.Team.Any(g => CadManifest.GlobMatch(g, p.Path))).ToArray();
     }
 
     // ------------------------------------------------------------------ the session cache

@@ -152,7 +152,9 @@ public static class GlbReader
         JsonDocument doc;
         try { doc = JsonDocument.Parse(json); }
         catch (JsonException e) { throw new CadFormatException(file, "JSON chunk", e.Message); }
-        using (doc) return new Ctx(file, [], (int)binStart, (int)U32(bin, 0), doc.RootElement) { BoxesFrom = f }.Build();
+        using (doc)
+            try { return new Ctx(file, [], (int)binStart, (int)U32(bin, 0), doc.RootElement) { BoxesFrom = f }.Build(); }
+            catch (InvalidOperationException e) { throw WrongType(file, e); }
     }
 
     public static GlbModel Read(byte[] data, string file)
@@ -185,8 +187,8 @@ public static class GlbReader
         catch (JsonException e) { throw new CadFormatException(file, "JSON chunk", e.Message); }
         using (doc)
         {
-            var g = new Ctx(file, data, binStart, binLen, doc.RootElement);
-            return g.Build();
+            try { return new Ctx(file, data, binStart, binLen, doc.RootElement).Build(); }
+            catch (InvalidOperationException e) { throw WrongType(file, e); }
         }
     }
 
@@ -766,6 +768,9 @@ public static class GlbReader
     }
 
     private static uint U32(byte[] d, int at) => BinaryPrimitives.ReadUInt32LittleEndian(d.AsSpan(at, 4));
+
+    /// <summary>What <see cref="JsonElement"/> throws when the file has a value where an object, a list or a text belongs.</summary>
+    private static CadFormatException WrongType(string file, InvalidOperationException e) => new(file, "JSON chunk", $"a value of the wrong type ({e.Message})");
 
     private static CadFormatException Fail(string file, string where, string message) => new(file, where, message);
 }

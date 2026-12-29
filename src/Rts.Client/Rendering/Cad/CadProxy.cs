@@ -34,6 +34,11 @@ public sealed class CadProxyResult
 public static class CadProxy
 {
     public const int MaxVertices = 65535;
+    const int MaxColours = 64;
+
+    /// <summary>How unlike two vertex colours are; another material tag (alpha) is further than any colour.</summary>
+    static int Apart(Colour a, Colour b) =>
+        (a.A == b.A ? 0 : 1 << 20) + (a.R - b.R) * (a.R - b.R) + (a.G - b.G) * (a.G - b.G) + (a.B - b.B) * (a.B - b.B);
 
     /// <summary>The node whose primary driver is <paramref name="kind"/> of weapon 0 (−1 = none).</summary>
     public static int DrivenNode(CadAsset a, CadDriverKind kind)
@@ -71,7 +76,13 @@ public static class CadProxy
             pieceGroup[p.Index] = g;
             var c = pieceColors[p.Index];
             uint key = (uint)c.R | (uint)c.G << 8 | (uint)c.B << 16 | (uint)c.A << 24;
-            if (!colourOf.TryGetValue(key, out int ci)) { ci = colours.Count; colourOf[key] = ci; colours.Add(c); }
+            if (!colourOf.TryGetValue(key, out int ci))
+            {
+                // the cell key holds 6 bits of colour: a model with more takes the nearest one it already has
+                if (colours.Count < MaxColours) { ci = colours.Count; colours.Add(c); }
+                else ci = Enumerable.Range(0, MaxColours).MinBy(k => Apart(colours[k], c));
+                colourOf[key] = ci;
+            }
             pieceColour[p.Index] = (byte)ci;
             pieceStart[p.Index] = o;
             var xf = CadFrame.PieceToModel(p.Local, scale);
@@ -83,7 +94,6 @@ public static class CadProxy
                 nrm[o] = n.LengthSquared() > 1e-20f ? Vector3.Normalize(n) : Vector3.UnitY;
             }
         }
-        if (colours.Count > 63) throw new InvalidOperationException("CAD proxy: more than 63 colours");
         var gMin = new Vector3[3];
         var gMax = new Vector3[3];
         for (int g = 0; g < 3; g++) { gMin[g] = new Vector3(float.MaxValue); gMax[g] = new Vector3(float.MinValue); }
