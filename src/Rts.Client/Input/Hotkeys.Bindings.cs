@@ -152,9 +152,11 @@ public static partial class Hotkeys
         Rebuild();
     }
 
-    private static void Keep(Hotkey h, Key[] keys, KeyMods mods)
+    /// <summary>A binding equal to the scheme's base is no override. A loaded one is dropped only when it is the base
+    /// in both schemes: else it may be the player's binding of the other scheme.</summary>
+    private static void Keep(Hotkey h, Key[] keys, KeyMods mods, bool loading = false)
     {
-        if (mods == h.BaseMods && keys.AsSpan().SequenceEqual(h.BaseKeys)) Own.Remove(h);
+        if (mods == h.BaseMods && keys.AsSpan().SequenceEqual(h.BaseKeys) && !(loading && h.HotbuildAlt)) Own.Remove(h);
         else Own[h] = (keys, mods);
     }
 
@@ -285,7 +287,7 @@ public static partial class Hotkeys
             }
             h.SetScheme(Scheme);
             if (none) mods = h.BaseMods;
-            Keep(h, keys, mods);
+            Keep(h, keys, mods, loading: true);
             applied.Remove(h);
             if (Own.ContainsKey(h)) applied.Add(h);
         }

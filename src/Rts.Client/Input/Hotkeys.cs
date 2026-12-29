@@ -232,11 +232,11 @@ public static partial class Hotkeys
     public static readonly Hotkey Pause = new(Key.H, N, U, "Toggles", "Pause / resume production, construction, upgrades, upkeep");
     public static readonly Hotkey Dive = new(Key.D, N, U, "Toggles", "Dive / surface (submarines, Atlantis)", share: "D");
     public static readonly Hotkey Overcharge = new(Key.O, N, U, "Toggles", "Overcharge on / off (commander: shots spend stored energy, auto-fire while on)");
-    public static readonly Hotkey Capture = new(Key.E, N, U, "Toggles", "Capture mode (engineers / commander; with transports selected E = transport to)", share: "E") { HotbuildAlt = true };
+    public static readonly Hotkey Capture = new(Key.E, N, U, "Toggles", "Capture mode (engineers / commander; with transports selected the same key = transport to)", share: "E") { HotbuildAlt = true };
 
     // ---------------------------------------------------------------- transports
     public static readonly Hotkey Unload = new(Key.U, N, U, "Transports", "Unload (air carrier: launch); structures selected: upgrade", share: "U");
-    public static readonly Hotkey TransportTo = new(Key.E, N, U, "Transports", "Transport to (shares E with capture: transports win)", share: "E") { HotbuildAlt = true };
+    public static readonly Hotkey TransportTo = new(Key.E, N, U, "Transports", "Transport to (shares its key with capture: transports win)", share: "E") { HotbuildAlt = true };
     public static readonly Hotkey Ferry = new(Key.F, N, U, "Transports", "Ferry: pickup beacon, then drop point") { HotbuildAlt = true };
     public static readonly Hotkey Dock = new(Key.D, N, U, "Transports", "Dock aircraft at the nearest air staging / carrier (shares D with dive)", share: "D");
 

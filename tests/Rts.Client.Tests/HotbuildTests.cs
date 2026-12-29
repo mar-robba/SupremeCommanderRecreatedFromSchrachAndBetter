@@ -157,6 +157,19 @@ public class HotbuildTests
     });
 
     [Fact]
+    public void AnOwnBindingEqualToTheOtherSchemesBaseSurvivesALoad() => Clean(() =>
+    {
+        Assert.Equal(BindResult.Ok, Hotkeys.TryBind(Hotkeys.Patrol, [Key.P], KeyMods.Alt, out _));
+        Key[] row = [.. Hotkeys.BuildSlots.DefaultKeys];
+        Assert.Equal(BindResult.Ok, Hotkeys.TryBind(Hotkeys.BuildSlots, row, KeyMods.Alt, out _));
+        Hotkeys.SetScheme(KeyScheme.Hotbuild);
+        Hotkeys.LoadBindings(Hotkeys.ExportBindings());
+        Hotkeys.SetScheme(KeyScheme.SupCom);
+        Assert.Equal("Alt+P", Hotkeys.Patrol.Label);
+        Assert.Equal("Alt+Z", Hotkeys.BuildSlots.SlotLabel(0));
+    });
+
+    [Fact]
     public void ABindFlagSwitchesTheScheme() => Clean(() =>
     {
         Hotkeys.ApplyBindings("scheme=Hotbuild", out var skipped);
