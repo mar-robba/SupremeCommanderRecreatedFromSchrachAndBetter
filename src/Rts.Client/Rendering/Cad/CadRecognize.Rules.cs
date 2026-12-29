@@ -177,56 +177,6 @@ public static partial class CadRecognize
         }
     }
 
-    private static void ClassifyLegChains(JointFacts[] facts)
-    {
-        // A leg chain is a serial chain of 3-4 revolute joints with no barrels/wheels/belts where the lower links
-        // share near-parallel horizontal axes (works even on curved spines like centipiede_eroe).
-        var used = new HashSet<int>();
-        for (int i = 0; i < facts.Length; i++)
-        {
-            var root = facts[i];
-            if (root.Role != CadJointRole.Unknown || used.Contains(i) || root.Joint.Kind != CadJointKind.Rotation) continue;
-            if (root.SubHasBarrel || root.Subtree.Any(k => facts[k].Role == CadJointRole.Wheel || facts[k].HasBeltAttached)) continue;
-            var chain = SingleChildChain(facts, i);
-            if (chain.Count < 3 || chain.Count > 5) continue;
-            if (chain.Any(k => facts[k].Role != CadJointRole.Unknown || facts[k].Joint.Kind != CadJointKind.Rotation)) continue;
-
-            // Check that the last >= 2 links have horizontal, mutually parallel axes (dot >= 0.9).
-            var lower = chain.Skip(chain.Count >= 4 ? 1 : 0).ToList();
-            if (!lower.All(k => facts[k].IsHorizontal)) continue;
-            var refAx = facts[lower[0]].Joint.Axis;
-            if (!lower.All(k => MathF.Abs(Vector3.Dot(facts[k].Joint.Axis, refAx)) >= 0.90f)) continue;
-
-            // Check name cues or downward geometry (leaf lower than root).
-            bool nameLeg = chain.Any(k => HasAny(facts[k].NameTokens, LegGroupTokens) || HasAny(facts[k].NameTokens, LegCoxaTokens) ||
-                HasAny(facts[k].NameTokens, LegFemurTokens) || HasAny(facts[k].NameTokens, LegKneeTokens) || HasAny(facts[k].NameTokens, LegAnkleTokens));
-            bool downward = facts[chain[^1]].OwnMinMm.Z < facts[chain[0]].Joint.PivotMm.Z - 50f;
-            if (!nameLeg && !downward) continue;
-
-            float baseScore = nameLeg && downward ? 0.95f : downward ? 0.80f : 0.72f;
-            for (int c = 0; c < chain.Count; c++)
-            {
-                var jf = facts[chain[c]];
-                used.Add(chain[c]);
-                CadJointRole role = (chain.Count, c) switch
-                {
-                    (4, 0) => CadJointRole.LegCoxa,
-                    (4, 1) => CadJointRole.LegFemur,
-                    (4, 2) => CadJointRole.LegKnee,
-                    (4, 3) => CadJointRole.LegAnkle,
-                    (3, 0) => CadJointRole.LegFemur,
-                    (3, 1) => CadJointRole.LegKnee,
-                    (3, 2) => CadJointRole.LegAnkle,
-                    _ => c == 0 ? CadJointRole.LegCoxa : c == chain.Count - 1 ? CadJointRole.LegAnkle : c == 1 ? CadJointRole.LegFemur : CadJointRole.LegKnee,
-                };
-                string ev = nameLeg
-                    ? $"link {c + 1}/{chain.Count} of parallel-axis leg chain (downward={downward}, leg name token)"
-                    : $"link {c + 1}/{chain.Count} of serial chain with parallel horizontal axes reaching downward";
-                Set(jf, role, baseScore, ev, "IK gait waits for module G3");
-            }
-        }
-    }
-
     private static void ClassifySpineChains(JointFacts[] facts)
     {
         foreach (var f in facts)
@@ -623,18 +573,6 @@ public static partial class CadRecognize
         for (int p = node.Joint.ParentIndex; p >= 0; p = facts[p].Joint.ParentIndex)
             if (others.Any(o => o.Index == p)) return true;
         return false;
-    }
-
-    private static List<int> SingleChildChain(JointFacts[] facts, int start)
-    {
-        var chain = new List<int> { start };
-        int cur = start;
-        while (facts[cur].Children.Count == 1)
-        {
-            cur = facts[cur].Children[0];
-            chain.Add(cur);
-        }
-        return chain;
     }
 
     private static string[] Tokenize(string path) =>
