@@ -9,8 +9,9 @@ src/Rts.Client/Input/CameraFollow.cs: CameraFollow -- (V11) Follow the selected 
 src/Rts.Client/Input/ContextOrders.cs: ContextKind{None Move Attack Guard Assist Repair Finish Reclaim Capture Load PickUp Dock Unload}, ContextAction, ContextOrders
 src/Rts.Client/Input/FireStateToggle.cs: UnitToggles -- Fire state toggle (SupCom):
 src/Rts.Client/Input/FormationDrag.cs: FormationDrag -- (7b) Right-drag line formation (SupCom):
+src/Rts.Client/Input/Hotbuild.cs: BuildFamily{Extractor Power Storage Factory Turret AntiAir Shield Launcher Intel Wall Experimental}, Hotbuild -- (I6a) The structure families of the Hotbuild scheme, one key each.
 src/Rts.Client/Input/Hotkeys.Bindings.cs: BindResult{Ok Clash Fixed Invalid}, Hotkeys -- Outcome of Hotkeys.TryBind.
-src/Rts.Client/Input/Hotkeys.cs: HotkeyScope{Game Play Units BuildMenu Factory Placement Dialog Replay Sandbox Debug}, KeyMods{None Shift Ctrl Alt}, Hotkey, IKeyState, RaylibKeyState, MouseHelp, Hotkeys -- Where a hotkey is active.
+src/Rts.Client/Input/Hotkeys.cs: HotkeyScope{Game Play Units BuildMenu Factory Placement Dialog Replay Sandbox Debug Hotbuild}, KeyScheme{SupCom Hotbuild}, KeyMods{None Shift Ctrl Alt}, Hotkey, IKeyState, RaylibKeyState, MouseHelp, Hotkeys -- Where a hotkey is active.
 src/Rts.Client/Input/OrderEditMath.cs: OrderEditMath -- (7b) Pure helpers of the formation drag and waypoint editing (Input/FormationDrag.cs, Input/WaypointEditor.cs), kept free of raylib so they are unit-tested (tests/Rts....
 src/Rts.Client/Input/OrdersUiDemo.cs: OrdersUiDemo -- (7b) Screenshot hooks for the order-editing UI (cheats on, e.g.
 src/Rts.Client/Input/PingInput.cs: PingInput -- (7b) Map pings and the alert jump.
