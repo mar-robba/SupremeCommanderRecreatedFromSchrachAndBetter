@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -479,6 +480,41 @@ class ShellTool(unittest.TestCase):
             with self.assertRaises(simplify_cad.import_cad.Refused) as e:
                 cad_files.check(ok | bad, pieces, sheet, "m")
             self.assertIn(said, str(e.exception))
+
+
+class Paint(unittest.TestCase):
+    def painted(self, lamp_in_level, above=0.01):
+        """A 2 m hull with a small lamp `above` a corner of its top, painted on a level of large faces; the glow's triangles."""
+        def quad(x, y, z, a):
+            V = np.array([(x, y, z), (x + a, y, z), (x + a, y + a, z), (x, y + a, z)], float)
+            return V, np.array([(0, 1, 2), (0, 2, 3)])
+        n = 2.0
+        V = np.array([(x, y, z) for x in (0, n) for y in (0, n) for z in (0, n)], float)
+        F = np.array([(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)])
+        lamp = quad(0.1, 0.1, n + above, 0.3)
+        pieces = [cad_levels.Piece(V, F, 0, "", None), cad_levels.Piece(*lamp, 1, "", None)]
+        nothing = types.SimpleNamespace(lines=[], pads=[], doc={})
+        model = cad_levels.Model(pieces, nothing, nothing, n, [("ferro", False), ("spia", False)], {"spia"})
+        level = cad_levels.Level()
+        level.tol = 0.03
+        level.pieces = [("", cad_levels.Mesh(V, F, np.zeros(len(F), np.int64)))]
+        if lamp_in_level:  # the level kept the lamp's faces, their material lost on the way
+            level.pieces.append(("", cad_levels.Mesh(*lamp, np.zeros(2, np.int64))))
+        model.paint(level)
+        return [m.V[f] for _, m in level.pieces for f, k in zip(m.F, m.kind) if k == 1]
+
+    def test_a_glow_is_not_painted_where_level_1_does_not_show_it(self):
+        self.assertEqual([], self.painted(False, above=0.5))  # the lamp is gone and the hull is far under it
+
+    def test_a_glow_painted_on_a_large_face_stays_round_the_lamp(self):
+        for t in self.painted(False):  # the hull's top is 10 mm under the lamp: a patch there, never the whole face
+            self.assertTrue((t[:, :2] > 0.0).all() and (t[:, :2] < 0.5).all(), t)
+
+    def test_a_glow_keeps_the_faces_where_level_1_shows_it(self):
+        glow = self.painted(True)
+        self.assertTrue(glow)
+        for t in glow:
+            self.assertTrue((t[:, :2] > 0.0).all() and (t[:, :2] < 0.5).all(), t)
 
 
 class Levels(unittest.TestCase):

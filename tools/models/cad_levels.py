@@ -8,7 +8,9 @@ within T.
 
 Paint: every material seen on level 1 that is the team's, glows, or has at least SHARE of the visible surface keeps on each
 level about the same share of the visible surface (large triangles are cut to paint a patch of them); the other materials
-may vanish.
+may vanish. A glow is painted only where level 1 shows it, the whole patch within the level's tolerance, at most the last of
+TOLERANCES (and two pixels of the GRID): glowing pieces inside the body after the rebuild, or effects merged into it, would otherwise come back as dots and
+faces on the guns or the turret. The share that finds no such place is lost.
 
 The error written is measured again on the level, part by part, from samples of what can be seen (VIEWS directions), both
 ways against level 1: at each sample, the distance at rest plus the sum of the motions of the frozen joints (and belts) above
@@ -107,6 +109,16 @@ def outline(a, b):
                 d = (c * c).sum(1)[:, None] + yy[None] - 2 * c @ y.T
                 worst = max(worst, float(np.sqrt(max(d.min(1).max(), 0))))
     return worst
+
+
+def nearest_point(X, P):
+    """The distance from every point of `X` to the nearest of `P` (both not empty)."""
+    out, pp = np.empty(len(X)), (P * P).sum(1)
+    step = max(1, 4_000_000 // len(P))
+    for i in range(0, len(X), step):
+        x = X[i:i + step]
+        out[i:i + step] = np.sqrt(np.maximum(((x * x).sum(1)[:, None] + pp[None] - 2 * x @ P.T).min(1), 0))
+    return out
 
 
 # ---------------------------------------------------------------- joints
@@ -284,6 +296,7 @@ class Model:
         """kinds = (material, team) of every kind a piece may have; glow = the names of the glowing materials."""
         self.pieces, self.sheet, self.L = pieces, sheet, L
         self.marked = {k for k, (material, team) in enumerate(kinds) if team or material in glow}
+        self.glowing = {k for k, (material, _) in enumerate(kinds) if material in glow}
         self.rng = np.random.default_rng(3)
         self.pix = L / GRID
         V = np.concatenate([p.V for p in pieces])
@@ -303,6 +316,7 @@ class Model:
         self.seen = P[first]
         piece = np.repeat(np.arange(len(pieces)), [len(p.F) for p in pieces])
         self.seen_piece = piece[who[first]]
+        self.seen_kind = np.array([p.kind for p in pieces])[self.seen_piece]
         kind = np.concatenate([np.full(len(p.F), p.kind) for p in pieces])
         self.share = {int(k): float(vis[kind == k].sum() / vis.sum()) for k in np.unique(kind)}
         self.parent, self.far, self.pitch = motions(pieces, sheet, man)
@@ -393,7 +407,8 @@ class Model:
         size = np.cumsum([0] + [len(m.V) for m in meshes])
         P = np.concatenate([m.V for m in meshes])
         G = np.concatenate([m.F + k for m, k in zip(meshes, size)])
-        vis = list(visible(P, G, self.origin, self.pix, self.rng)[4])
+        S, _, lit, _, vis = visible(P, G, self.origin, self.pix, self.rng)
+        vis, S = list(vis), S[lit]
         T = P[G]
         area = list(np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) / 2)
         centres, total, cut = T.mean(1), sum(vis), set()
@@ -406,6 +421,58 @@ class Model:
         for v, q in zip(vis, kinds):
             tot[int(q)] += v
 
+        # a glow goes no farther than this from where level 1 shows it, on the coarse levels too: all of a material's share
+        # would else pile up on the few glows left there, several times their size
+        close = min(level.tol, TOLERANCES[-1] / 100 * self.L) + 2 * self.pix
+        shows = {k: self.seen[self.seen_kind == k] for k in self.glowing}
+        # what of the level is seen there: a patch is centred on it, not on a face under the lamp's own
+        open_ = {k: S[nearest_point(S, shows[k]) <= close] if len(shows[k]) else shows[k] for k in self.glowing}
+
+        spots = {}  # (triangle, glow) -> (its distance from where level 1 shows the glow, its nearest point to there)
+
+        def spot(i, k):
+            if (i, k) not in spots:
+                n, f = F[i]
+                at = np.array([V[n][x] for x in f])
+                mid, far_off = at.mean(0), (np.inf, None)
+                reach = np.linalg.norm(at - mid, axis=1).max()
+                if len(shows[k]) and nearest_point(mid[None], shows[k])[0] <= close + reach:
+                    points = np.concatenate([mid[None], spread(at[None], self.pix, np.random.default_rng(i))[0]])
+                    d = nearest_point(points, shows[k])
+                    on = points[d <= close]
+                    on = on[::max(1, len(on) // 64)]
+                    if len(on) and len(open_[k]):
+                        on = on[nearest_point(on, open_[k]) <= self.pix]
+                    else:
+                        on = on[:0]
+                    if len(on):  # of the seen ones, the one with the most of the glow round it
+                        round_it = [int((np.linalg.norm(shows[k] - q, axis=1) <= close).sum()) for q in on]
+                        far_off = (float(d.min()), 0.98 * on[int(np.argmax(round_it))] + 0.02 * mid)
+                spots[i, k] = far_off
+            return spots[i, k]
+
+        def placed(i, k, share=1.0):
+            """How much of `share` of triangle i may be painted k, and round which point the patch `split` cuts: any of it
+            round the centre, but a glow only where level 1 shows it, all of the patch (a long face with its middle near a
+            lamp would carry it far off); the patch shrinks until it fits, and (0, None) is no place at all."""
+            n, f = F[i]
+            at = np.array([V[n][x] for x in f])
+            if k not in self.glowing:
+                return share, at.mean(0)
+            far_off, centre = spot(i, k)
+            if centre is None:
+                return 0.0, None
+            while share > 0.001:
+                patch = centre + np.sqrt(share) * (at - centre)
+                points = np.concatenate([patch, spread(patch[None], 2 * self.pix, np.random.default_rng(i))[0]])
+                if nearest_point(points, shows[k]).max() <= close:
+                    return share, centre
+                share /= 2
+            return 0.0, None
+
+        def whole(i, k):
+            return placed(i, k)[0] == 1.0
+
         def have(k):
             return tot.get(k, 0.0)
 
@@ -415,6 +482,8 @@ class Model:
             kinds[i] = k
 
         def distance(k):
+            if k in self.glowing:
+                return lambda i: spot(i, k)[0]
             if k not in far:
                 far[k] = cs.Tree(*self.mesh_of(k)).distance(centres)
             d = far[k]
@@ -422,11 +491,12 @@ class Model:
 
         parent = {}
 
-        def split(i, inner, ring, share):
-            """Triangle i becomes `share` of its area painted `inner`, round its centre, and a ring painted `ring`."""
+        def split(i, inner, ring, share, centre=None):
+            """Triangle i becomes `share` of its area painted `inner`, round `centre` (its own when None), and a ring painted
+            `ring`."""
             n, (a, b, c) = F[i]
             at = [V[n][x] for x in (a, b, c)]
-            mid, r, m = sum(at) / 3, np.sqrt(share), len(V[n])
+            mid, r, m = sum(at) / 3 if centre is None else centre, np.sqrt(share), len(V[n])
             V[n] += [mid + r * (p - mid) for p in at]
             A, B, C = m, m + 1, m + 2
             F[i] = (n, [A, B, C])
@@ -437,10 +507,15 @@ class Model:
             tot[ring] += (1 - share) * v
             kinds[i], vis[i], area[i] = inner, share * v, share * s
             cut.add(i)
+            for key in [key for key in spots if key[0] == i]:
+                del spots[key]
             for f in around:
                 parent[len(F)] = parent.get(i, i)
                 F.append((n, f)), kinds.append(ring), vis.append((1 - share) * v / 6), area.append((1 - share) * s / 6)
 
+        for i, k in enumerate([int(q) for q in kinds]):  # a face rebuilt from the nearest triangle may glow anywhere
+            if k != base and not whole(i, k):
+                give(i, base)
         for k in sorted(set(int(q) for q in kinds) - {base}):  # first, what has too much gives it to the largest
             most = OVER * want.get(k, 0.0) if k in wanted else max(OVER * want.get(k, 0.0), SHARE * total)
             now, d = have(k), distance(k)
@@ -469,12 +544,18 @@ class Model:
             for i in order:
                 if now >= UNDER * want[k]:
                     break
-                if now + vis[i] <= OVER * want[k] and spare(i, vis[i]):
+                if now + vis[i] <= OVER * want[k] and spare(i, vis[i]) and whole(i, k):
                     give(i, k)
                     now += vis[i]
             while now < UNDER * want[k]:
                 need = want[k] - now
-                free = [i for i in range(len(F)) if i not in cut and spare(i, min(need, 0.9 * vis[i]))]
+                fits = {}
+                for i in range(len(F)):
+                    if i not in cut and spare(i, min(need, 0.9 * vis[i])):
+                        fit = placed(i, k, float(min(need / vis[i], 0.9)))
+                        if fit[0]:
+                            fits[i] = fit
+                free = list(fits)
                 if not free:
                     break
                 large = [i for i in free if 0.9 * vis[i] >= need]
@@ -482,9 +563,9 @@ class Model:
                     i = min(large, key=lambda i: (vis[i] < 0.8 * area[i], d(i), i))
                 else:
                     i = max(free, key=lambda i: (vis[i], -i))
-                share = float(min(need / vis[i], 0.9))
+                share, centre = fits[i]
                 now += share * vis[i]
-                split(i, k, int(kinds[i]), share)
+                split(i, k, int(kinds[i]), share, centre if k in self.glowing else None)
         of = np.array([n for n, _ in F])
         for n, m in enumerate(meshes):
             at = np.flatnonzero(of == n)
