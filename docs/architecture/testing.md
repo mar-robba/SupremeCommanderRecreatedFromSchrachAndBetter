@@ -90,7 +90,8 @@ list is every blueprint some blueprint can build, as `CoverageTotals` makes it: 
 builder, world and target come from the data, never from a unit id.
 - **Drill**, one small world per blueprint (left half land, right half water), side by side: `built` by its own builder
   with a normal build order or factory queue, resources topped up; `moves` to a point; `shoots` (a kill or damage on a
-  weak target of a layer the weapon hits; missile defence must stop a missile); `dies`; `invariants`. A step a unit
+  weak target of a layer the weapon hits; missile defence must stop a missile, and then, with no missile left in the
+  air, the unit's guns take the same shot); `dies`; `invariants`. A step a unit
   cannot have by its data (no weapon, no speed) is skipped. Exceptions: `tools/coverage/roster-exceptions.txt`,
   `id step  # reason`; one that passes again is a failure too.
 - **Battle** (only without filters): the first faction against the second, two of every mobile armed unit, a Lakes

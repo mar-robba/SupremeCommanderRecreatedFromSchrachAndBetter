@@ -220,7 +220,8 @@ public static partial class RosterCheck
 
         public string? Shoot()
         {
-            if (_bp.MissileDefense != null) return Intercept();
+            // missile defence is not the unit's only weapon: a ship or a bot with it has its guns drilled after it
+            if (_bp.MissileDefense != null && Intercept() is { } missed) return missed;
             bool launcher = SiloSystem.IsLauncher(_bp);
             var gun = launcher ? _bp.Weapons[_bp.Silo!.WeaponIndex] : Gun(_bp);
             if (gun == null) return null; // unarmed by its data
@@ -248,7 +249,8 @@ public static partial class RosterCheck
                 Send(new IssueOrderCommand(0, [_unit], Order.AttackUnit(enemy), false));
             int limit = launcher ? (int)(_bp.Silo!.MissileBuildTime * 15) + 1200 : (int)(30 / MathF.Max(0.02f, gun.RateOfFire)) + 900;
             var coverage = SimCoverage.Of(_w);
-            bool hit = Until(limit, () => coverage.Kills[_bp.Index] > 0 || !_w.Units.IsActive(enemy) || _w.Units.Health[enemy.Index] < full);
+            int kills = coverage.Kills[_bp.Index]; // a deflected missile that killed its launcher is not a shot
+            bool hit = Until(limit, () => coverage.Kills[_bp.Index] > kills || !_w.Units.IsActive(enemy) || _w.Units.Health[enemy.Index] < full);
             if (hit && _w.Units.IsActive(_unit)) return null;
             return hit ? "lost while shooting" : $"{gun.Name} did no damage to {_db[target].Id} at {DMath.Distance(from, at):0} in {limit} ticks";
         }
@@ -268,10 +270,19 @@ public static partial class RosterCheck
             var target = _w.Units.Pos[_unit.Index];
             var at = OccupancyGrid.SnapStructure(_db[silo], _w.Terrain.Clamp(new Vector2(MathF.Max(8, target.X - dist), target.Y)));
             var enemy = _w.SpawnUnit(silo, 1, at, 0, complete: true);
+            // the guns wait, so no shell and no kill of this step counts in the shot drill after it
+            var fire = _w.Units.FireStates[_unit.Index];
+            Send(new SetFireStateCommand(0, [_unit], FireState.HoldFire));
             SiloSystem.SetStock(_w, enemy.Index, 1);
             Send(new IssueOrderCommand(1, [enemy], Order.LaunchAt(target), false));
-            return Until(900, () => coverage.Events[(int)CoverageEvent.MissileIntercepted] + coverage.Events[(int)CoverageEvent.MissileDeflected] > 0)
-                ? null : $"the missile of {_db[silo].Id} was not stopped";
+            if (!Until(900, () => coverage.Events[(int)CoverageEvent.MissileIntercepted] + coverage.Events[(int)CoverageEvent.MissileDeflected] > 0))
+                return $"the missile of {_db[silo].Id} was not stopped";
+            // a deflected missile still flies home: it must land before the next target is put down
+            var strategic = StrategicState.Of(_w);
+            if (!Until(900, () => strategic.Missiles.Count == 0)) return "a missile stayed in the air";
+            if (_w.Units.IsActive(enemy)) ConstructionSystem.RemoveUnitSilently(_w, enemy.Index);
+            Send(new SetFireStateCommand(0, [_unit], fire));
+            return null;
         }
 
         public string? Die()

@@ -42,6 +42,19 @@ public class RosterCheckTests
     }
 
     [Fact]
+    public void GunsOfAUnitWithMissileDefenceAreFiredToo()
+    {
+        var db = Fresh();
+        // the quickest to build of the units that have both
+        int both = RosterCheck.List(db).Where(b => db[b].MissileDefense != null && db[b].Weapons.Any(w => w.Damage > 0))
+            .MinBy(b => db[b].Economy.BuildTime);
+        Assert.Null(RosterCheck.Drill(db, both).Step);
+        foreach (var w in db[both].Weapons) w.Damage = 0;
+        var result = RosterCheck.Drill(db, both);
+        Assert.Equal((db[both].Id, RosterCheck.Shoots), (result.Id, result.Step));
+    }
+
+    [Fact]
     public void ListIsEveryBuildableBlueprint()
     {
         var db = TestWorld.Db;
