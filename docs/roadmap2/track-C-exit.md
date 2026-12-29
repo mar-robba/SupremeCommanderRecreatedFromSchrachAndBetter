@@ -11,23 +11,23 @@ G4 = tracks / wheels / torso stand still (paused module, "does not move here", n
 
 | model | import | recognition (drivers; Unknown joints) | skeleton (bones) | light + levels | stage: what moves | visibly wrong or missing (module) |
 |---|---|---|---|---|---|---|
-| antiaerea_mk3 | ok | **0; 18 of 18** | 19 | see below | clips and joint parade only | **no aim, no walk, legs slide** (G2) |
-| archer | ok | 8; 0 | 25 | see below | aim | tracks (G4); no team colour (G2) |
-| bastione | ok | 10; 0 | 27 | see below | aim | tracks (G4); `corazza_uef*`, `insegna` grey (C1 palette) |
-| busto_marine | ok | 4 (spin); 0 | 9 | see below | miniguns spin | torso, head, arms do not aim (G4) |
-| carro_hover | ok | 20; 0 | 19 | see below | aim, team colour | nothing seen |
-| castoro | ok | 3; 8 | 32 | see below | "aims" with a crane arm | **construction arm taken for a gun** (G2); tracks (G4); `corazza_uef*` grey (C1) |
-| centipiede | ok | 25; 0 | 134 | see below | aim, spine bends, walk | gait not judged |
-| centipiede_eroe | ok | 50; 0 | 259 | see below | aim, spine bends, walk | **in the fight no shot of the model strikes** (136 m apart; G1b stage fight or G6, cause not looked for) |
-| centipiede_tronco | ok | 10; 0 | 49 | see below | aim, spine bends, walk | gait not judged |
-| fennec | ok | 16; 22 | 36 | see below | aim | wheels, suspension (G4); `corazza_uef*` grey (C1) |
-| flapjack | ok | 2 (hatches); 7 | 34 | see below | clips only | **missile launcher not recognized: no weapon, no aim** (G2); tracks (G4); `corazza_uef*`, `corazza_rossa` grey (C1) |
-| maglio | ok | 4; 0 | 34 | see below | mortar aims | tracks (G4); `corazza_uef*` grey (C1) |
-| medusa | ok | 3; 0 | 32 | see below | emitter aims | tracks (G4); `carica_emp`, `corazza_nera/rossa` grey (C1) |
-| striker | ok | 8; 0 | 25 | see below | aim | tracks (G4); `corazza_uef*` grey (C1) |
-| tarantola | ok | 10; 0 | 23 | see below | aim, walk | gait not judged |
-| vedova | ok | 4; 0 | 21 | see below | aim, walk | `corazza_nera/rossa` grey (C1); gait not judged |
-| vespro | ok | 6; 15 | 25 | see below | aim | **biped legs not recognized: it slides** (G2); `insegna` grey (C1) |
+| antiaerea_mk3 | ok | **0; 18 of 18** | 19 | ok: 152,548 → 32,966 triangles, levels 6,728 / 2,096 / 430 (62 s, 1 GB); not looked at | clips and joint parade only | **no aim, no walk, legs slide** (G2) |
+| archer | ok | 8; 0 | 25 | not tested | aim | tracks (G4); no team colour (G2) |
+| bastione | ok | 10; 0 | 27 | not tested | aim | tracks (G4); `corazza_uef*`, `insegna` grey (C1 palette) |
+| busto_marine | ok | 4 (spin); 0 | 9 | not tested | miniguns spin | torso, head, arms do not aim (G4) |
+| carro_hover | ok | 20; 0 | 19 | not tested | aim, team colour | nothing seen |
+| castoro | ok | 3; 8 | 32 | not tested | "aims" with a crane arm | **construction arm taken for a gun** (G2); tracks (G4); `corazza_uef*` grey (C1) |
+| centipiede | ok | 25; 0 | 134 | not tested | aim, spine bends, walk | gait not judged |
+| centipiede_eroe | ok | 50; 0 | 259 | not tested | aim, spine bends, walk | **in the fight no shot of the model strikes** (136 m apart; G1b stage fight or G6, cause not looked for) |
+| centipiede_tronco | ok | 10; 0 | 49 | not tested | aim, spine bends, walk | gait not judged |
+| fennec | ok | 16; 22 | 36 | not tested | aim | wheels, suspension (G4); `corazza_uef*` grey (C1) |
+| flapjack | ok | 2 (hatches); 7 | 34 | not tested | clips only | **missile launcher not recognized: no weapon, no aim** (G2); tracks (G4); `corazza_uef*`, `corazza_rossa` grey (C1) |
+| maglio | ok | 4; 0 | 34 | not tested | mortar aims | tracks (G4); `corazza_uef*` grey (C1) |
+| medusa | ok | 3; 0 | 32 | not tested | emitter aims | tracks (G4); `carica_emp`, `corazza_nera/rossa` grey (C1) |
+| striker | ok | 8; 0 | 25 | not tested | aim | tracks (G4); `corazza_uef*` grey (C1) |
+| tarantola | ok | 10; 0 | 23 | not tested | aim, walk | gait not judged |
+| vedova | ok | 4; 0 | 21 | not tested | aim, walk | `corazza_nera/rossa` grey (C1); gait not judged |
+| vespro | ok | 6; 15 | 25 | not tested | aim | **biped legs not recognized: it slides** (G2); `insegna` grey (C1) |
 
 ## Faults, by models hit
 
@@ -42,6 +42,9 @@ G4 = tracks / wheels / torso stand still (paused module, "does not move here", n
 6. centipiede_eroe strikes nothing in the stage fight: 1.
 
 ## Not covered
+
+**The light copy and levels of 16 models** (all but antiaerea_mk3): the run was stopped at the session's context cap (vedova was
+being made). To finish: copy each drafted `model.json` beside its glb, then `simplify_cad.py cadlab/NAME --dest cadlight --levels`, one at a time.
 
 Moduli (6) and components (67) of the library; a gait video; the levels drawn (no module draws them yet, S3 second half); a game or
 sandbox run; the test suites (no code changed).
