@@ -1363,3 +1363,7 @@ taratura dell'IA in [[file:AI_TUNING.md][AI_TUNING.md]]. Per situazione:
 ** Una rimozione silenziosa contata come morte
 - Errore: (aperto) la copertura conta ~Died~ anche per ~RemoveUnitSilently~: la chiave può risultare accesa senza che nulla sia morto.
 - Soluzione: aperta (ROADMAP "Later").
+** La coda ordini nello snapshot è tagliata
+- Errore: (I6a) il client calcolava i posti liberi di un costruttore da ~UnitView.OrderCount~, che lo snapshot taglia a 32 per il disegno, mentre la coda vera arriva
+  a 64: un secondo trascinamento grande perdeva ordini in silenzio. Il test passava il numero a mano e non lo vedeva.
+- Soluzione: campo ~OrdersQueued~ col conteggio vero e un test che passa dallo snapshot (5504d0f6).

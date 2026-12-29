@@ -4724,3 +4724,10 @@ equal on 1 and 4 threads, after save/load and in replay. `scenario all` now fail
 (`data/scenarios/player_keys.txt`, verb `silo-auto`). Line `roster` in the merge, medium and mega tiers. No exceptions, reference values
 unchanged. The review found that six missile-defence units never had their guns fired: repaired before the merge. Gate: merge 13/13,
 1:50. Open findings: ROADMAP "Later".
+
+## I6a Build input, first part: drag shapes (merged 2026-12-29, 0a86f7ce)
+
+Shift + drag lays a line, Shift + Alt + drag a rectangle, a wall section drags a wall; the copies are split among the builders, the
+hint shows the cost, K cycles the gap. The review found that the room left in a builder's order queue came from the capped list of
+the snapshot (32 of 64), so a second big drag lost orders silently: repaired with `UnitView.OrdersQueued`. Gate: merge 13/13.
+Left for the second part: hotbuild (default keys unchanged), build templates, grid menu, F1 lines, the `--perf-log` UI stage.

@@ -116,6 +116,7 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **La morte di un comandante nemico nella nebbia non arriva al client**: gli eventi che tutti devono conoscere vogliono un canale non filtrato dalla nebbia. (aperto)
 - **La vista dei lavori delle stazioni porta solo un punto**: per disegnare un effetto servono il punto di partenza e quello di arrivo: scriverlo nel brief.
 - **Tutti gli oggetti della mappa a ogni tick**: un dato che quasi non cambia si manda quando cambia.
+- **La coda ordini nello snapshot è tagliata**: un limite di gioco si calcola dal conteggio vero, non dalla lista copiata per il disegno.
 
 ## 9. Disegno e animazione
 - **Un tone map da film su colori tarati a schermo**: una pipeline nuova lascia uguali i pixel che non devono cambiare; si confrontano le medie prima e dopo.
