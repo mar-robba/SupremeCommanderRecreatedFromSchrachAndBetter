@@ -19,7 +19,7 @@ public class CadFightTests
     private sealed record Box(Vector3 Min, Vector3 Max)
     {
         public UnitBlueprint Unit(string dir) => CadTestUnits.Make("box", Min, Max, Min, Max, dir, [], false, false);
-        public StageFight Fight(string? dir = null, Func<UnitBlueprint, UnitBlueprint>? target = null, bool full = false, float bearing = MathF.PI)
+        public StageFight Fight(string? dir = null, Func<UnitBlueprint, UnitBlueprint>? target = null, bool full = false, float? bearing = null)
         {
             var unit = Unit(dir ?? NoDir);
             var foe = target?.Invoke(unit) ?? CadTestUnits.TargetOf(unit);
@@ -159,6 +159,16 @@ public class CadFightTests
         Assert.InRange(end.Target.Health / end.Target.MaxHealth, 0.01f, 1 - StageFight.Loss);
         Assert.Equal(end.Model.Health / end.Model.MaxHealth, end.Signals.Health, 4);
     }
+
+    /// <summary>A hull that turns a degree a second (a large walker), and a gun that does not turn all round: the target is not
+    /// put so far round that the phase of fire ends before anything is shot.</summary>
+    [Fact]
+    public void ASlowHullStillShootsItsTarget() => InFolder("""{ "turnRate": 1 }""", dir =>
+    {
+        var unit = CadTestUnits.Make("box", Plain.Min, Plain.Max, Plain.Min, Plain.Max, dir, [], false, false, arcs: [(-150, 150)]);
+        var f = new StageFight(unit, CadAsset.FitScale(unit.Visual.Size, Plain.Min, Plain.Max), 0, Home);
+        Assert.True(f.At(f.Seconds, 40).Model.Dealt > 0);
+    });
 
     [Fact]
     public void TheFullDatabaseGivesTheSameFight()

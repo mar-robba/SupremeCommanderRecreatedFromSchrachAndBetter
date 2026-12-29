@@ -443,7 +443,8 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   What the user got wrong (arguments, files, `ffmpeg`) is a `StageError`: `Program.cs` prints its line and exits 1, no crash log; any
   other exception is a crash.
 - (G1b) The stage's last step, only for one model alone (`all` and `A,B` make no world): `StageFight` runs a real, tiny `SimWorld` (flat ground, fixed
-  seed) once, when the program is made: the model's test unit drives a short way, halts with the cube behind it (G6: the turret and the hull come round before the first shot), shoots at the cube until that has lost a third of its health, then the
+  seed) once, when the program is made: the model's test unit drives a short way, halts with the cube behind it (G6: the turret and the hull come round before the first shot; a hull that would need more than
+  `ComeSeconds` of turning has the cube less far round, a large walker turns a degree a second), shoots at the cube until that has lost a third of its health, then the
   cube shoots back. What stays is one `SimSnapshot` per tick; a picture reads the two about its time through `GameSignals`, as the game does, so
   any time gives the same picture in any order. Its ticks fall on whole ticks of the program's clock, by which the animator counts shots. The database holds
   the two units and `armor.json`, no unit file; a test holds that the full database gives the same fight. The sim flies a shot from the blueprint's muzzle,
