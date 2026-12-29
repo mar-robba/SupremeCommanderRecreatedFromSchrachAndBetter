@@ -1,4 +1,8 @@
 # Track C — textures: from the CAD model to a textured game model (modules T1-T5)
+> **State: on hold and under discussion (owner, 2026-12-29). No module of T1-T5 is to be started; the plan below may still change.** What the owner wants now: the laboratory makes the
+> model (shape, optimisation, textures, motion), by hand too, and the game only shows it from its contract, its data and its images; no
+> automatic UV, bake or paint. That is module **TX1**, plan in [track-C-lab-models.md](track-C-lab-models.md) (done, merged 2026-12-29).
+>
 > Part of [track C](track-C-cad-models.md) (section 0c there). Written 2026-12-29 as a plan: **nothing is built yet**. Run by track C's orchestrator with its
 > rules (section 0 there): tools and protocol, no work by hand on any one model, no playable unit.
 

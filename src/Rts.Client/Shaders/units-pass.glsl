@@ -6,6 +6,7 @@
 #include "sky.glsl"
 #include "lights.glsl"
 #include "unit-materials.glsl"
+#include "cad-material.glsl"
 layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer Armies { vec4 colors[]; };
 const uint WithPatterns = 1, WithSurfaces = 2; // looks
 layout(push_constant) uniform UnitsParameters {
@@ -21,6 +22,7 @@ layout(push_constant) uniform UnitsParameters {
     Armies armies;
     MaterialBlock materials;
     Lights lights;
+    CadMaterials cadMaterials; // of the textured CAD models; none until one is here
     uint shadowMap; // its number, 0 = no shadows, and that of its sampler
     uint shadowSampler;
     float time; // for the shadow too

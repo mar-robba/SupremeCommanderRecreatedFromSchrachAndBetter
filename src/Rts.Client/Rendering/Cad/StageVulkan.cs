@@ -18,10 +18,13 @@ public sealed class StageOnCard : IDisposable
     /// <summary>(S3) The levels of the model, each a run of <see cref="Indices"/>; one when it has no table. The rows are the game's, so that the
     /// stage chooses by the game's rule (<see cref="UnitSelection.LevelAt"/>).</summary>
     public readonly ModelRow Levels;
+    /// <summary>(TX1) The materials and images of a textured model.</summary>
+    public readonly CadMaterialPool Materials;
 
     public StageOnCard(GpuDevice device, StageModel m)
     {
         _device = device;
+        Materials = new CadMaterialPool(device);
         var coarse = m.Mesh.Coarse.Take(ModelRow.MaxLevels - 1).ToArray();
         var corners = new List<StageVulkan.StageCorner>(m.Mesh.Vertices);
         var indices = new List<uint>(m.Mesh.Triangles * 3);
@@ -34,7 +37,14 @@ public sealed class StageOnCard : IDisposable
                 var d = chunk.Builder.Build();
                 int first = corners.Count;
                 for (int i = 0; i < d.Positions.Length; i++)
-                    corners.Add(new StageVulkan.StageCorner { Place = d.Positions[i], Colour = d.Colours![i], Normal = d.Normals![i], Node = (uint)chunk.Node });
+                {
+                    CadSurface? surface = chunk.Surfaces?[i];
+                    corners.Add(new StageVulkan.StageCorner
+                    {
+                        Place = d.Positions[i], Colour = d.Colours![i], Normal = d.Normals![i], Node = (uint)chunk.Node,
+                        Uv = surface == null ? default : chunk.Uvs![i], Material = surface == null ? 0 : (uint)Materials.NumberOf(surface),
+                    });
+                }
                 foreach (ushort i in d.Indices!) indices.Add((uint)(first + i));
             }
             levels.Levels[(int)levels.LevelCount++] = new LevelRow { FirstIndex = (uint)start, IndexCount = (uint)(indices.Count - start), Error = error };
@@ -56,6 +66,7 @@ public sealed class StageOnCard : IDisposable
         _device.Destroy(Corners);
         _device.Destroy(Indices);
         _device.Destroy(Places);
+        Materials.Dispose();
     }
 }
 
@@ -78,13 +89,13 @@ public sealed class StageVulkan : IStagePicture
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    public struct StageCorner { public Vector3 Place; public Colour Colour; public Vector3 Normal; public uint Node; }
+    public struct StageCorner { public Vector3 Place; public Colour Colour; public Vector3 Normal; public uint Node; public Vector2 Uv; public uint Material, Unused; }
 
     [StructLayout(LayoutKind.Sequential)]
     public struct StageMarkData { public Matrix4x4 Place; public Vector4 Colour; }
 
     [StructLayout(LayoutKind.Sequential)]
-    public struct StageParameters { public ulong Scene, Corners, Places, Marks; public uint Part, FirstStreak; }
+    public struct StageParameters { public ulong Scene, Corners, Places, Marks; public uint Part, FirstStreak; public ulong CadMaterials; }
 
     private const uint Model = 0, Ground = 1, Shadow = 2, Flash = 3, Box = 4, BoxShadow = 5, Streak = 6;
     private readonly VulkanFrame _frame;
@@ -156,6 +167,7 @@ public sealed class StageVulkan : IStagePicture
 
         var commands = _frame.Commands;
         var pass = commands.Pass("stage").Color(_samples, background, resolve: _frame.Target).Depth(_depth).Reads(_scene).Reads(card.Corners).Reads(card.Places).Indices(card.Indices);
+        if (card.Materials.Count > 0) pass.Reads(card.Materials.Rows);
         if (marks.Count > 0) pass.Reads(_marks);
         pass.Begin();
         commands.SetPipeline(_pipeline);
@@ -164,6 +176,7 @@ public sealed class StageVulkan : IStagePicture
         {
             Scene = commands.AddressOf(_scene), Corners = commands.AddressOf(card.Corners), Places = commands.AddressOf(card.Places),
             Marks = marks.Count > 0 ? commands.AddressOf(_marks) : 0, FirstStreak = (uint)balls,
+            CadMaterials = card.Materials.Count > 0 ? commands.AddressOf(card.Materials.Rows) : 0,
         };
         void Part(uint part)
         {

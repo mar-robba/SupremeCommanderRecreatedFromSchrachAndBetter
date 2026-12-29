@@ -4,10 +4,14 @@
 layout(location = 0) out vec3 place;
 layout(location = 1) out vec3 normal;
 layout(location = 2) out vec4 colour;
+layout(location = 3) out vec2 uv;
+layout(location = 4) flat out uint material; // of a textured CAD model, 0 = none
 
 void main() {
     normal = vec3(0, 1, 0);
     colour = vec4(1);
+    uv = vec2(0);
+    material = 0;
     if (part == Ground) {
         const vec2 Corner[6] = vec2[6](vec2(-1, -1), vec2(-1, 1), vec2(1, 1), vec2(-1, -1), vec2(1, 1), vec2(1, -1));
         place = scene.focus + vec3(Corner[gl_VertexIndex].x, 0, Corner[gl_VertexIndex].y) * scene.size * 12;
@@ -46,6 +50,8 @@ void main() {
         place = (node * vec4(corner.place, 1)).xyz;
         normal = mat3(node) * corner.normal;
         colour = unpackUnorm4x8(corner.colour);
+        uv = corner.uv;
+        material = corner.material;
         if (part == Shadow) place = vec3(place.x - scene.sun.x / scene.sun.y * place.y, 0, place.z - scene.sun.z / scene.sun.y * place.y);
     }
     gl_Position = scene.toScreen * vec4(place, 1);

@@ -13,10 +13,19 @@ vec3 place = placeAndRough.xyz;
 void Shade() {
     vec3 n = normalize(normalAndMetal.xyz);
     Face c = Face(colorAndOpen.rgb, 1, 0, max(-normalAndMetal.w, 0), vec2(0));
-    if (pattern != 0) { // the same at all corners of a triangle, so the four pixels that are read together go one way
+    vec2 made = vec2(placeAndRough.w, max(normalAndMetal.w, 0));
+    vec3 leaning = n, lamp = colorAndOpen.rgb;
+    float open = colorAndOpen.w;
+    if ((pattern & TexturedBit) != 0) {
+        CadTexel t = CadRead(cadMaterials.rows[pattern & 0xffffu], onFace.xy, place, leaning);
+        c.color *= (pattern & TeamBit) != 0 ? vec3(t.light * 1.08) : t.color;
+        CadGlow(c, lamp, t.emissive);
+        made = vec2(mix(t.rough, 1, placeAndRough.w), t.metal);
+        open = t.open;
+    } else if (pattern != 0) { // the same at all corners of a triangle, so the four pixels that are read together go one way
         vec4 read = texture(FromTable(pattern & 0xfffu, materials.smoothing), onFace.xy);
         Patterned(c, read.r * LightestSkin, read.a, pattern);
     }
     c.color *= Dusty(onFace.z);
-    result = Lit(c, n, n, vec2(placeAndRough.w, max(normalAndMetal.w, 0)), colorAndOpen.w, colorAndOpen.rgb);
+    result = Lit(c, leaning, n, made, open, lamp);
 }

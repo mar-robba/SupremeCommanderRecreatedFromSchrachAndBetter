@@ -135,6 +135,16 @@ public struct SkinVertex
     /// <summary>Four half floats: how far four edges of the face are; 1000 = no edge.</summary>
     public uint Edges01, Edges23;
 
+    /// <summary><see cref="Place"/> of a corner of a textured CAD model (no corner of a face lies at these two half floats).</summary>
+    public const uint TexturedPlace = uint.MaxValue;
+
+    /// <summary>(TX1) A corner with a material and a place on its images instead of a skin and edges: the material's number in the
+    /// upper half of <see cref="Skin"/> (the rest 0: no skin, open), the place as the raw bits of two floats.</summary>
+    public static SkinVertex Textured(int material, System.Numerics.Vector2 uv) => new()
+    {
+        Place = TexturedPlace, Skin = (uint)material << 16, Edges01 = BitConverter.SingleToUInt32Bits(uv.X), Edges23 = BitConverter.SingleToUInt32Bits(uv.Y),
+    };
+
     public static uint Halves(float low, float high) => BitConverter.HalfToUInt16Bits((Half)low) | (uint)BitConverter.HalfToUInt16Bits((Half)high) << 16;
 
     /// <param name="layer">+ 1; 0 = bare.</param>

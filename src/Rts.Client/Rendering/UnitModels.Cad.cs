@@ -38,7 +38,20 @@ public static partial class UnitModels
     /// <summary>Per piece its vertex colour: the team colour for the manifest's <c>team</c> pieces, else its
     /// material's palette entry.</summary>
     public static Colour[] CadColors(CadAsset a) =>
-        a.Glb.Pieces.Select(p => a.TeamPiece[p.Index] ? Team : CadPalette(a.Manifest.PaletteOf(p.Material) ?? "hull")).ToArray();
+        a.Glb.Pieces.Select(p => a.TeamPiece[p.Index] ? Team
+            : a.Manifest.PaletteOf(p.Material) is { } named ? CadPalette(named) : OwnOf(a.Glb, p) ?? CadPalette("hull")).ToArray();
+
+    /// <summary>(TX1) A hand-made glb's material without a palette name: its own base colour, factor × the mean of its image (of
+    /// the piece's first face; OpenGL and the stand-in show this, the Vulkan unit shaders read the material per face).</summary>
+    private static Colour? OwnOf(GlbModel glb, GlbPiece p)
+    {
+        if (!glb.General || p.FaceMaterial.Length == 0 || p.FaceMaterial[0] < 0) return null;
+        var s = glb.Surfaces[p.FaceMaterial[0]];
+        var c = CadSurface.Shown(s.BaseColour);
+        if (s.Base is { } image) // its 1×1 size, gamma encoded like the factor, multiplied as the shader does
+            c *= new Vector4(image.Mips[^1][0], image.Mips[^1][1], image.Mips[^1][2], 255) / 255f;
+        return new Colour((byte)Math.Clamp(c.X * 255 + 0.5f, 0, 255), (byte)Math.Clamp(c.Y * 255 + 0.5f, 0, 255), (byte)Math.Clamp(c.Z * 255 + 0.5f, 0, 255), (byte)255);
+    }
 
     /// <summary>The asset name of a <c>cad:NAME</c> shape (false = another shape).</summary>
     public static bool IsCadShape(string shape, out string name)
