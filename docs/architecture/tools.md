@@ -210,12 +210,12 @@ Details and the exceptions list: [docs/balance/README.md](../balance/README.md);
 | Folder | What | Docs |
 |---|---|---|
 | `tools/arch/` | the architecture docs gate (`arch.py check / sync / where / review`) | ARCHITECTURE "Keeping these docs true", DEV_GUIDE "Architecture docs gate" |
-| `tools/git-hooks/` | the commit-msg hook of that gate and of the gate receipts; pre-push and post-merge of the receipts ("Test tiers" below) | DEV_GUIDE "Architecture docs gate" |
+| `tools/git-hooks/` | the commit-msg hook of that gate and of the gate receipts; pre-push and post-merge of the receipts, post-merge and post-commit of the time sheet ("Test tiers" below) | DEV_GUIDE "Architecture docs gate" |
 | `tools/ai-lab/` | config sweeps over `aimatrix`, status-line averages of its logs | AI_TUNING, DEV_GUIDE |
 | `tools/maps/` | the map pack list for `mapexport --pack` | [map.md](map.md) "Map files" |
 | `tools/voice/` | the announcer line generator | [audio.md](audio.md), DEV_GUIDE "Voice announcer" |
 | `tools/package/` | the release packager | DEV_GUIDE "Packaging" |
-| `tools/test/` | `rebless.py` (A6, "Replay corpus" above); the test tiers: `check.py merge / medium / mega` (tables: `tiers.py`) (one command per tier over the suites and the bench modes above, a 20-30 line summary, deltas vs `docs/test-runs/last.txt`), `reference.txt` (the reference hashes it compares), `test_check.py` (unittest of its pure parts, run by the sim suite's `CheckPyTests`), `test_lessons_index.py` (keeps `docs/LESSONS_INDEX.md` complete (every lesson of LESSONS.org once, by its exact title)) | DEV_GUIDE "Tests", WORKFLOW "Lifecycle of a wave" step 6 |
+| `tools/test/` | `rebless.py` (A6, "Replay corpus" above); the test tiers: `check.py merge / medium / mega` (tables: `tiers.py`), `sheet.py` (the sheet of merge and gate times, `test_sheet.py` its tests) (one command per tier over the suites and the bench modes above, a 20-30 line summary, deltas vs `docs/test-runs/last.txt`), `reference.txt` (the reference hashes it compares), `test_check.py` (unittest of its pure parts, run by the sim suite's `CheckPyTests`), `test_lessons_index.py` (keeps `docs/LESSONS_INDEX.md` complete (every lesson of LESSONS.org once, by its exact title)) | DEV_GUIDE "Tests", WORKFLOW "Lifecycle of a wave" step 6 |
 | `tools/agents/` | agent helpers (dotnet wrapper, context meter, `merge-check.sh` = a wrapper of `check.py merge`) | AGENT_RULES, WORKFLOW |
 
 ## Test tiers (`tools/test/check.py`, `receipt.py`)
@@ -231,6 +231,10 @@ Commands, lines and times: DEV_GUIDE "Tests". What holds across the files:
   `test_check.py`). Their classes run side by side; only the collection `HotkeyTable` runs alone. A
   `DisableTestParallelization` assembly attribute belongs in `tests/Rts.Gpu.Tests/OneAtATime.cs`, never in a file that
   is linked into another project.
+- **Time sheet**: check.py writes one JSON per whole run in `<git common dir>/rts-times/` (id = its log folder, tier,
+  wall, limit, ok, tree, branch, load, three slowest lines and tests); `sheet.py`, on main only, turns them into rows of
+  `docs/test-runs/merges.txt` and is its only writer (columns: `COLUMNS`). A run covers a merge by the same rule as a
+  receipt (`receipt.same_code`). The sheet's commit is documentation only, so no receipt depends on it.
 - **Receipt**: `<git common dir>/rts-green/<tree>`, text lines `full=0|1` (1 = medium or mega), `tier=merge|medium|mega`, `fork=<commit the selection started from,
   empty when full>`, `when=`, `info=`, `untracked=<JSON list of the untracked files of the tested tree>` (the merge count forgives those a commit
   does not hold, so a medium run beside another session's new files still counts; the merge and push checks do not). Written and removed by check.py, read by the hooks

@@ -272,13 +272,29 @@ def part_of(path):
     return None
 
 
+def past_sheet(base, run):
+    """"HEAD^1" after a committed merge means the merge's parent, also with the sheet's own commits (sheet.py, one or
+    more) on top."""
+    if base != "HEAD^1" or run("rev-parse", "-q", "--verify", "MERGE_HEAD") is not None:
+        return base
+    n = 0
+    while (run("log", "-1", "--format=%s", f"HEAD~{n}") or "").startswith("Registro tempi:"):
+        n += 1
+    return f"HEAD~{n}^1" if n else base
+
+
+def _git_out(root, *args):
+    r = subprocess.run(["git"] + list(args), cwd=root, capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else None
+
+
 def changed_files(base, root=ROOT):
     """(files changed against base: committed, uncommitted and untracked, or None; why None). None = cannot tell."""
     def run(*args):
-        r = subprocess.run(["git"] + list(args), cwd=root, capture_output=True, text=True)
-        return r.stdout if r.returncode == 0 else None
+        return _git_out(root, *args)
     if not base:
         return None, "no base"
+    base = past_sheet(base, run)
     fork, head = run("merge-base", base, "HEAD"), run("rev-parse", "HEAD")
     if fork is None or head is None:
         return None, f"no common commit with base '{base}'"
@@ -826,6 +842,18 @@ def load_receipt():
     return mod
 
 
+def load_now():
+    return os.getloadavg()[0] if hasattr(os, "getloadavg") else None
+
+
+def times_note(tier, wall, load0, load1, cores):
+    """The line of the summary that says how long, against what limit and on how loaded a machine."""
+    limit = T.BUDGET.get(tier)
+    said = "no limit" if not limit else f"limit {fmt_wall(limit)}: " + ("within" if wall <= limit else "OVER")
+    load = "" if load0 is None else f"  load {load0:.1f} -> {load1:.1f} on {cores} cores"
+    return f"wall {fmt_wall(wall)}  ({said}){load}"
+
+
 def budget_note(tier, wall, paths, load=None, cores=None):
     """'' within the budget of the tier; else what to say (the run stays green: a loaded machine is not a red test)."""
     limit = T.BUDGET.get(tier)
@@ -866,6 +894,7 @@ def main(argv):
     os.makedirs(logdir, exist_ok=True)
     tmp = tempfile.mkdtemp(prefix=f"rts-check-{tier}-")
     base = opts["--base"] or ("main" if tier == "merge" else None)
+    base = past_sheet(base, lambda *a: _git_out(ROOT, *a))  # once: the head line and the receipt's fork use it too
     files, why = None, "--all"
     if tier == "merge" and "--all" not in flags:
         files, why = changed_files(base)
@@ -897,7 +926,7 @@ def main(argv):
     if "--no-build" in flags:
         for t in tasks:
             t.deps = tuple(d for d in t.deps if d not in ("build", "build-rel"))
-    t0 = time.time()
+    t0, load0 = time.time(), load_now()
     head = (f"check.py {tier}  {time.strftime('%Y-%m-%d %H:%M')}  HEAD {git('rev-parse', '--short', 'HEAD')}"
             + (f" ({git('rev-list', '--count', base + '..HEAD')} commits over {base})" if base else "")
             + f"  jobs {opts['--jobs']}  logs {os.path.relpath(logdir, ROOT)}")
@@ -921,7 +950,8 @@ def main(argv):
     results.sort(key=lambda r: order.index(r[0]) if r[0] in order else len(order))
     last = parse_last(open(LAST).read()) if os.path.exists(LAST) else {}
     wall = time.time() - t0
-    text = summarize(tier, results, last, head) + f"\nwall {fmt_wall(wall)}"
+    load1, cores = load_now(), os.cpu_count() or 8
+    text = summarize(tier, results, last, head) + "\n" + times_note(tier, wall, load0, load1, cores)
     every = sorted(glob.glob(os.path.join(tmp, "*.trx")))
     over = budget_note(tier, wall, [p for p in every if not p.endswith("aiseeds.trx")])
     if over:
@@ -953,6 +983,21 @@ def main(argv):
         print(said)
         with open(os.path.join(logdir, "summary.txt"), "a") as f:
             f.write(said + "\n")
+    if receipt:  # a whole run: its times go to the sheet (tools/test/sheet.py); never changes the run's result
+        try:
+            sheet = _load("sheet")
+            tests = [row for p in every if not p.endswith("aiseeds.trx") for row in parse_trx(open(p, encoding="utf-8").read())]
+            tests = [(re.sub(r"^Rts[.]\w+[.]Tests[.]|\(.*", "", n), s) for n, s in tests]
+            record = sheet.run_record(os.path.basename(logdir), tier, wall, not failed, tree_before,
+                                      git("symbolic-ref", "-q", "--short", "HEAD"), (load0, load1), cores,
+                                      [(name, w) for name, st, w, _, _ in results if st != "skip"], tests, int(t0))
+            record["head"] = git("rev-parse", "--short", "HEAD")
+            record["untracked"] = [f for f in git("ls-files", "--others", "--exclude-standard").splitlines() if f]
+            sheet.note_run(ROOT, record)
+            if tier != "merge":
+                sheet.flush(ROOT)
+        except Exception as e:
+            print(f"warning: the times of this run are not in the sheet: {type(e).__name__}: {e}", file=sys.stderr)
     if failed or "--keep" in flags:
         print(f"temp files (replays, coverage json, map pack) kept in {tmp}")
     else:

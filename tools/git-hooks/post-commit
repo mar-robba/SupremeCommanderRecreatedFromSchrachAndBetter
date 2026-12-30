@@ -1,0 +1,5 @@
+#!/bin/sh
+# On main: a concluded merge goes to the sheet of merge and gate times (tools/test/sheet.py).
+top="$(git rev-parse --show-toplevel)"
+[ -f "$top/tools/test/sheet.py" ] || exit 0
+exec python3 -I "$top/tools/test/sheet.py" hook

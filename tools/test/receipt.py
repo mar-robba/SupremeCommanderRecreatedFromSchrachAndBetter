@@ -144,20 +144,29 @@ def merge_allowed(root, tree, main_tip):
                for t, r in read_all(root).items())
 
 
+def same_code(root, tested, tree, untracked):
+    """Is `tree` the code that was tested as `tested`? Besides docs, the tested tree may hold files that were untracked
+    then and are not in `tree` (another session's work in the main checkout): else no receipt there would ever match."""
+    files = diff_names(root, tested, tree)
+    if files is None:
+        return False
+    return all(f in untracked and git(root, "cat-file", "-e", f"{tree}:{f}") is None for f in files if not is_doc(f))
+
+
+def receipt_info(root):
+    """{tree: the info line of its receipt} (the sheet reads the owner's orders from it)."""
+    folder = store(root)
+    out = {}
+    for name in (os.listdir(folder) if folder and os.path.isdir(folder) else []):
+        text = open(os.path.join(folder, name), encoding="utf-8").read()
+        out[name] = next((l[5:] for l in text.splitlines() if l.startswith("info=")), "")
+    return out
+
+
 def has_medium(root, tree, receipts):
-    """A green medium (or mega) for this tree. Besides docs, the tested tree may hold files that were untracked then and
-    are not in `tree` (another session's work in the main checkout): else no receipt there would ever match a commit."""
+    """A green medium (or mega) for the code of this tree (same_code)."""
     good = {t: r for t, r in receipts.items() if RANK[r["tier"]] >= RANK["medium"]}
-    if tree in good:
-        return True
-    for t, r in good.items():
-        files = diff_names(root, t, tree)
-        if files is None:
-            continue
-        left = [f for f in files if not is_doc(f)]
-        if all(f in r["untracked"] and git(root, "cat-file", "-e", f"{tree}:{f}") is None for f in left):
-            return True
-    return False
+    return tree in good or any(same_code(root, t, tree, r["untracked"]) for t, r in good.items())
 
 
 def merges_since_medium(root, tip=MAIN):
