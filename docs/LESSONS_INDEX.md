@@ -137,6 +137,7 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Attese di Vulkan senza una fine**: ogni attesa su qualcosa di esterno ha un massimo e un significato suo quando scade.
 - **Una toppa che causava il guasto che doveva coprire**: prima di aggirare "il sistema" si registra la sequenza degli stati, nostra parte compresa.
 - **Un margine dell'ombra legato alla profondità della luce**: una costante si scrive nell'unità di ciò che deve coprire, non come parte di un intervallo che può cambiare.
+- **Immagini JPEG che sotto Vulkan nessuno decodifica**: sotto Vulkan le immagini non le decodifica raylib: ogni formato ammesso dal contratto si prova sul motore che disegna.
 
 ## 10. Interfaccia, tasti, opzioni
 - **Conflitti tra tasti rapidi**: un tasto con più usi si decide in base alla selezione (`Input/SharedHotkeys.cs`).
@@ -196,6 +197,9 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Un test che cambia uno stato di tutto il programma mentre altri lo leggono**: chi scrive `ShapeSwaps` o `CadCli` sta in `[Collection(ModelSwitches.Name)]`; `finally` non basta.
 - **Un'uscita anticipata che salta un controllo**: azzera ciò che il controllo deve notare, in ogni ramo speciale.
 - **Una rimozione silenziosa contata come morte**: una chiave di copertura si accende solo per il fatto che nomina. **(aperto)**
+- **Uno strumento senza le sue librerie che "finisce bene"**: "SKIPPED" con uscita 0 non è una prova: `tools/models` si prova con il suo ambiente Python. (aperto)
+- **Due commit automatici in fila e il confronto con HEAD^1**: un commit scritto da uno strumento sposta HEAD: chi conta da HEAD li salta tutti, e la prova ne usa due.
+- **Il contatore grezzo delle allocazioni balla**: le allocazioni si misurano con `Allocations.Of`, non col contatore grezzo. (aperto)
 
 ## 14. Strumenti di prova
 - **Lo strumento di prova con regole sue**: uno strumento che crea stato usa le stesse regole del gioco, tolta solo quella che deve togliere.
@@ -217,6 +221,7 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Strade d'errore che nessun test poteva percorrere**: chi avvolge una libreria esterna prepara subito il modo di farle dare risposte cattive.
 - **Un file incluso rinominato e la compilazione restava verde**: una compilazione che salta il lavoro si prova con un file cambiato, uno aggiunto e uno tolto.
 - **Lo schermo letto dopo lo scambio dei buffer**: l'immagine si legge prima di `EndDrawing`; una ripetizione a macchina scarica non prova che un risultato si ripete, servono più coppie sotto carico.
+- **Un file fatto a mano non è quello dell'esportatore**: un lettore di file si prova anche con un file scritto dal programma che lo produrrà davvero.
 
 ## 15. Mappe e terreno
 - **Il pacchetto di mappe non si rigenera più uguale**: riesportare le mappe cambia il loro hash e fa rifiutare salvataggi e replay fatti lì. (aperto)

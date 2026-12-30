@@ -4,7 +4,7 @@
 #
 # ULTIMI TEMPI PER LIVELLO (l'ultimo giro verde registrato):
 #   merge: 1:47 (limite 4:00, dentro)  del 2026-12-30 01:10  carico 12.9>10.0/16 MACCHINA CARICA  piu lente: net tests 76s, scenario all 36s, sim key 36s
-#   medium: 11:46 (limite 15:00, dentro)  del 2026-12-29 21:04  carico non noto  piu lente: client tests 692s, sim tests 631s, picture tests 416s
+#   medium: 9:43 (limite 15:00, dentro)  del 2026-12-30 01:01  carico non noto  piu lente: client tests 568s, sim tests 457s, picture tests 254s
 #   mega: nessun tempo registrato
 #
 data	ora	tipo	ramo	commit	livello	durata	limite	entro	carico	esito	righe_lente	test_lenti	giro	note
@@ -32,4 +32,5 @@ data	ora	tipo	ramo	commit	livello	durata	limite	entro	carico	esito	righe_lente	t
 2026-12-29	23:08	merge	I6a (first part): line, rectangle and wall build drags, spli	0a86f7ce	merge	5:12	4:00	OLTRE	?>53.0/16	verde	net tests 229s, sim key 100s, scenario all 99s	CheckPyTests.CheckPyPurePartsPassTheirUnitTests 57s, PersistenceTests.SaveLoadContinueMatchesUninterruptedGame 42s, PersistenceTests.SaveLoadContinueMatchesUninterruptedGame 28s	merge-20261229-230256	ricostruito
 2026-12-29	23:51	merge	I6a (second part): hotbuild key scheme, one key per structur	cd5ae786										nessun giro registrato per questo albero
 2026-12-30	00:11	merge	owner/cad-dots	aae5952b										nessun giro registrato per questo albero
+2026-12-30	01:01	giro	main	aae5952b	medium	9:43	15:00	dentro		verde	client tests 568s, sim tests 457s, picture tests 254s	ReplayTests.BackwardSeeksOnAFortyMinuteReplayAreInstant 189s, UpgradeTests.EveryTechBlueprintSpawnsCompleteThroughDebugSpawn 77s, CheckPyTests.CheckPyPurePartsPassTheirUnitTests 29s	medium-20261230-010104	ricostruito
 2026-12-30	01:12	merge	timing sheet: every merge and gate time written to docs/test	7d531310	merge	1:47	4:00	dentro	12.9>10.0/16	verde	net tests 76s, scenario all 36s, sim key 36s	CheckPyTests.CheckPyPurePartsPassTheirUnitTests 33s, PersistenceTests.SaveLoadContinueMatchesUninterruptedGame 16s, PersistenceTests.SaveLoadContinueMatchesUninterruptedGame 12s	merge-20261230-011055	

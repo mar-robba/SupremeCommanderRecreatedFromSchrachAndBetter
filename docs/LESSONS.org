@@ -1370,3 +1370,19 @@ taratura dell'IA in [[file:AI_TUNING.md][AI_TUNING.md]]. Per situazione:
 ** Un tasto del giocatore uguale alla base dello schema
 - Errore: (I6a) al caricamento si scartava un'assegnazione uguale alla base dello schema corrente: con Hotbuild attivo un Patrol=Alt+P fatto in SupCom spariva per sempre.
 - Soluzione: le assegnazioni delle voci spostate da Hotbuild si tengono sempre; test di andata e ritorno tra gli schemi (8769f326).
+* 2026-12-30
+** Uno strumento senza le sue librerie che "finisce bene"
+- Errore: (cad-dots) ~test_simplify_cad.py~ senza il suo ambiente Python stampa SKIPPED ed esce con 0: l'ambiente non c'era più e la modifica a ~cad_levels.py~ sembrava provata. Con le librerie una prova falliva (le spie dei livelli lontani quasi sparite).
+- Soluzione: ambiente ricreato da ~tools/models/requirements.txt~ e guasto riparato (4f681a69). Lezione: un SKIPPED non è un verde; il gate non prova questo strumento. (aperto)
+** Due commit automatici in fila e il confronto con HEAD^1
+- Errore: (foglio dei tempi) il gate dopo un'unione confrontava con ~HEAD^1~ saltando un solo commit del foglio: con due in fila il confronto era l'unione stessa, nessuna prova del codice veniva scelta e il gate restava verde. La prova usava un finto con un solo commit.
+- Soluzione: si saltano tutti i commit "Registro tempi:", con il caso a due (ce2d6dc8). Lezione: un commit scritto da uno strumento sposta HEAD per tutto ciò che conta da HEAD.
+** Immagini JPEG che sotto Vulkan nessuno decodifica
+- Errore: (TX1) le texture dei modelli del laboratorio possono essere JPEG, e sotto Vulkan non c'è la decodifica di immagini di raylib.
+- Soluzione: decodifica nel lettore del client, non con raylib (TX1).
+** Un file fatto a mano non è quello dell'esportatore
+- Errore: (TX1) le prove su glb costruiti a mano passavano, i file dell'esportatore avevano forme diverse (e un angolo nudo si leggeva come materiale).
+- Soluzione: lettore corretto e prove sui file veri (TX1).
+** Il contatore grezzo delle allocazioni balla
+- Errore: (TX1) un test di allocazione falliva accanto a grandi array di altri test.
+- Soluzione: si legge con ~Allocations.Of~ (ea2aec8b). Restano col contatore grezzo CadLegSolver, CadSpine, CadGait, UnitPass. (aperto)

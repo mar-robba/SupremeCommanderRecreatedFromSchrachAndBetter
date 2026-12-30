@@ -4738,3 +4738,20 @@ Settings > Keys offers the scheme SupCom (default, unchanged) or Hotbuild: one k
 pressed again for the next tier or variant; badges and F1 follow the bindings. Two agents (the first stopped at its cap before
 testing). The review found that an own binding equal to the Hotbuild base was dropped on load and lost: repaired. Gate: merge green.
 Left for the third part: build templates, grid menu, `--perf-log` UI stage.
+
+## TX1 The game shows finished laboratory models (track C, merged 2026-12-29, efca2daa)
+
+A glb from the laboratory with images is drawn with its textures; no team colour on those models for now (owner). Plan:
+[track C, lab models](roadmap2/track-C-lab-models.md).
+
+## Far levels of CAD models without stray glow dots (track C, merged 2026-12-30, aae5952b)
+
+`simplify_cad.py` paints a glow only where level 1 shows it; a lamp the paint cannot place returns as its own solid. The first
+version lost the glow share on the far levels (found by the tool's own test, which had been skipping for lack of its Python
+environment); the review found two tests that passed without checking and a lamp added twice. Gate: merge 13/13. Not checked on real models.
+
+## Sheet of merge and gate times (merged 2026-12-30, 7d531310; owner, 2026-12-29)
+
+[test-runs/merges.txt](test-runs/merges.txt) is written by the tools at every merge and every medium / mega run; a realignment
+of the tiers uses the last recorded times, not a new run. The review found that two stacked sheet commits could leave a merge
+gate selecting no code test and still green: repaired.
