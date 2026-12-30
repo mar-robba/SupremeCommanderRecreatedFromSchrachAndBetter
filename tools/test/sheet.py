@@ -15,6 +15,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 import time
@@ -143,8 +144,9 @@ def branch_of(root, subject, parent):
     return named[0] if named else re.sub(r"^Merge ", "", subject)[:60]
 
 
-def covering(root, runs, tree, until):
-    """Per tier the last run (green before red) that tested the code of this tree and started before the merge."""
+def covering(root, runs, tree, until, exact=False):
+    """Per tier the last run (green before red) that tested the code of this tree and started before the merge.
+    exact: only this very tree (a docs-only merge has the code of the merge before it, whose runs are not its own)."""
     best = {}
     for r in runs:
         if r["started"] > until or not r["tree"]:
@@ -152,27 +154,27 @@ def covering(root, runs, tree, until):
         old = best.get(r["tier"])
         if old and old["ok"] and not r["ok"]:
             continue
-        if R.same_code(root, r["tree"], tree, r.get("untracked", ())):
+        if r["tree"] == tree if exact else R.same_code(root, r["tree"], tree, r.get("untracked", ())):
             best[r["tier"]] = r
     return [best[t] for t in TIERS if t in best]
 
 
-def owner_words(root, tree):
+def owner_words(root, tree, exact=False):
     for r_tree, info in R.receipt_info(root).items():
-        if info.startswith("OWNER ORDER:") and R.same_code(root, r_tree, tree, ()):
+        if info.startswith("OWNER ORDER:") and (r_tree == tree if exact else R.same_code(root, r_tree, tree, ())):
             return info[len("OWNER ORDER:"):].strip()
     return ""
 
 
 def merges(root, tip):
-    """(hash, tree, first parent, second parent, commit date, commit epoch, subject) of the merges, oldest first."""
+    """(short hash, full hash, tree, first parent, second parent, commit date, commit epoch, subject), oldest first."""
     log = R.git(root, "log", "--first-parent", "--merges", f"--since={SINCE}T00:00:00", "--reverse",
-                "--format=%h%x09%T%x09%P%x09%ci%x09%ct%x09%s", tip) or ""
+                "--format=%h%x09%H%x09%T%x09%P%x09%ci%x09%ct%x09%s", tip) or ""
     out = []
     for line in log.splitlines():
-        h, tree, parents, date, epoch, subject = line.split("\t", 5)
+        h, full, tree, parents, date, epoch, subject = line.split("\t", 6)
         p = parents.split()
-        out.append((h, tree, p[0], p[1], date, int(epoch), subject))
+        out.append((h, full, tree, p[0], p[1], date, int(epoch), subject))
     return out
 
 
@@ -181,16 +183,17 @@ def missing_rows(root, rows, runs, tip=R.MAIN, note=""):
     have_merges = {r["commit"] for r in rows if r["tipo"] == "merge"}
     have_runs = {r["giro"] for r in rows if r["tipo"] == "giro"}
     out = []
-    for h, tree, p1, p2, date, epoch, subject in merges(root, tip):
-        if h in have_merges:
+    for h, full, tree, p1, p2, date, epoch, subject in merges(root, tip):
+        if any(c and full.startswith(c) for c in have_merges):  # the length of %h changes (core.abbrev, repo size)
             continue
-        cover = covering(root, runs, tree, epoch)
+        docs = R.docs_only(root, p1, full)
+        cover = covering(root, runs, tree, epoch, exact=docs)
         notes = [note] if note else []
-        words = owner_words(root, tree)
+        words = owner_words(root, tree, exact=docs)
         if words:
             notes.append("ORDINE DEL PROPRIETARIO: " + words)
         if not cover:
-            notes.append("solo documenti" if R.docs_only(root, p1, h) else "nessun giro registrato per questo albero")
+            notes.append("solo documenti" if docs else "nessun giro registrato per questo albero")
         day, hour = when_cells(date)
         out.append(make_row(data=day, ora=hour, tipo="merge", ramo=branch_of(root, subject, p2), commit=h,
                             note="; ".join(notes), **run_cells(cover)))
@@ -280,26 +283,56 @@ def can_commit(root):
     return not any(R.git(root, "rev-parse", "-q", "--verify", ref) for ref in ("CHERRY_PICK_HEAD", "REBASE_HEAD"))
 
 
-def commit_sheet(root, message):
-    """Commits the sheet alone on HEAD, whatever else is staged; False when git refused (nothing moved)."""
-    head = R.git(root, "rev-parse", "HEAD")
-    with tempfile.TemporaryDirectory() as tmp:
-        env = dict(os.environ, GIT_INDEX_FILE=os.path.join(tmp, "index"))
-        blob = R.git(root, "hash-object", "-w", SHEET)
-        entry = f"100644,{blob},{SHEET}"
-        if not (head and blob) or R.git(root, "read-tree", head, env=env) is None \
-                or R.git(root, "update-index", "--add", "--cacheinfo", entry, env=env) is None:
-            return False
-        tree = R.git(root, "write-tree", env=env)
-        commit = tree and R.git(root, "commit-tree", tree, "-p", head, "-m", message)
-    if not commit or R.git(root, "update-ref", "-m", message, f"refs/heads/{R.MAIN}", commit, head) is None:
-        return False
-    for _ in range(20):  # another git may hold the index for a moment
-        if R.git(root, "update-index", "--add", "--cacheinfo", entry) is not None:
+def lock_index(path):
+    """Creates git's own lock of the index, waiting a little for another git; False when it stays taken."""
+    for _ in range(20):
+        try:
+            os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666))
             return True
-        time.sleep(0.2)
-    print(f"sheet: committed, but the index is locked: run `git add {SHEET}`", file=sys.stderr)
-    return True
+        except FileExistsError:
+            time.sleep(0.2)
+    return False
+
+
+def commit_sheet(root, message):
+    """Commits the sheet alone on HEAD, whatever else is staged; False when nothing moved. The index is locked before
+    HEAD moves: a commit with the old sheet left in the index would revert the new rows in the next commit."""
+    index = R.git(root, "rev-parse", "--git-path", "index")
+    if not index:
+        return False
+    index = os.path.join(root, index)
+    lock = index + ".lock"
+    if not lock_index(lock):
+        print("sheet: the git index is locked", file=sys.stderr)
+        return False
+    moved = False  # once renamed, a lock of that name is somebody else's
+    try:
+        head = R.git(root, "rev-parse", "HEAD")
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(os.environ, GIT_INDEX_FILE=os.path.join(tmp, "index"))
+            blob = R.git(root, "hash-object", "-w", SHEET)
+            entry = f"100644,{blob},{SHEET}"
+            if not (head and blob) or R.git(root, "read-tree", head, env=env) is None \
+                    or R.git(root, "update-index", "--add", "--cacheinfo", entry, env=env) is None:
+                return False
+            tree = R.git(root, "write-tree", env=env)
+            commit = tree and R.git(root, "commit-tree", tree, "-p", head, "-m", message)
+            staged = os.path.join(tmp, "staged")  # the real index with the new sheet, everything else as it is
+            if os.path.exists(index):
+                shutil.copy2(index, staged)
+            env = dict(os.environ, GIT_INDEX_FILE=staged)
+            if not commit or R.git(root, "update-index", "--add", "--cacheinfo", entry, env=env) is None:
+                return False
+            shutil.copyfile(staged, lock)
+            shutil.copystat(staged, lock)  # git compares file times with the index's own
+        if R.git(root, "update-ref", "-m", message, f"refs/heads/{R.MAIN}", commit, head) is None:
+            return False
+        os.replace(lock, index)
+        moved = True
+        return True
+    finally:
+        if not moved and os.path.exists(lock):
+            os.remove(lock)
 
 
 def flush(root):

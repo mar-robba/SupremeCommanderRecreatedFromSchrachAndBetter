@@ -1,5 +1,7 @@
 """Tests of the sheet of merge and gate times (sheet.py), with the real hooks in a throwaway repository."""
+import contextlib
 import importlib.util
+import io
 import os
 import shutil
 import subprocess
@@ -124,10 +126,73 @@ class SheetHookTests(unittest.TestCase):
         S.flush(self.root)
         self.assertEqual(self.git("status", "--porcelain"), "A  src/other.cs")
 
-    def test_head_parent_means_the_merge_under_the_sheet_commit(self):
-        said = {"log": S.SUBJECT + " 1 righe", "rev-parse": None}
-        self.assertEqual(C.past_sheet("HEAD^1", lambda *a: said[a[0]]), "HEAD~1^1")
-        self.assertEqual(C.past_sheet("main", lambda *a: said[a[0]]), "main")
+    def test_head_parent_means_the_merge_under_all_the_sheet_commits(self):
+        self.branch("owner/x")
+        self.git("merge", "-q", "--no-ff", "-m", "Merge owner/x: x", "owner/x")  # the merge's own sheet commit
+        self.gate("medium-20261229-110000", "medium", 700, "", "main")
+        self.assertEqual(S.flush(self.root), 1)  # and a second one on top
+        self.assertEqual(self.git("log", "-2", "--format=%s").count(S.SUBJECT), 2)
+        files, why = C.changed_files("HEAD^1", self.root)
+        self.assertIn("src/a.cs", files or [], why)
+
+    def test_a_longer_short_hash_gives_no_second_row(self):
+        self.branch("owner/x")
+        self.git("merge", "-q", "--no-ff", "-m", "Merge owner/x: x", "owner/x")
+        self.git("config", "core.abbrev", "12")
+        self.assertEqual(S.flush(self.root), 0)
+        self.assertEqual(len(self.rows()), 1)
+
+    def test_a_docs_merge_takes_nothing_from_the_merge_before_it(self):
+        self.branch("owner/x")
+        self.branch("owner/d", "docs/n.md")
+        self.git("merge", "-q", "--no-ff", "--no-commit", "owner/x")
+        S.R.owner_order(self.root, "merge it; net is red")
+        self.gate("merge-20261229-100000", "merge", 300, self.git("write-tree"))
+        self.git("commit", "-q", "-m", "Merge owner/x: x")
+        self.git("merge", "-q", "--no-ff", "-m", "Merge owner/d: d", "owner/d")
+        first, docs = self.rows()
+        self.assertIn("ORDINE DEL PROPRIETARIO", first["note"])
+        self.assertEqual(first["durata"], "5:00")
+        self.assertEqual((docs["note"], docs["livello"], docs["durata"], docs["giro"]), ("solo documenti", "", "", ""))
+
+    def test_a_locked_index_moves_nothing_and_leaves_nothing_staged(self):
+        self.gate("medium-20261229-110000", "medium", 700, "", "main")
+        head = self.git("rev-parse", "HEAD")
+        lock = os.path.join(self.root, ".git", "index.lock")
+        self.write(".git/index.lock", "")
+        self.assertEqual(S.flush(self.root), 0)
+        self.assertEqual(self.git("rev-parse", "HEAD"), head)
+        self.assertTrue(os.path.exists(lock))  # somebody else's lock is not ours to remove
+        os.remove(lock)
+        self.assert_clean()
+        self.assertEqual(S.flush(self.root), 1)
+        self.assert_clean()
+
+
+class SheetGuardTests(unittest.TestCase):
+    def test_a_failing_sheet_does_not_change_the_result_of_a_green_run(self):
+        class Receipt:
+            work_tree = staticmethod(lambda root: "t")
+            after_run = staticmethod(lambda *a: "receipt: test")
+            medium_note = staticmethod(lambda root: "")
+
+        def broken(name):
+            raise RuntimeError("broken sheet")
+
+        fakes = {"load_receipt": lambda: Receipt, "_load": broken, "make_lines": lambda *a: [],
+                 "run_tasks": lambda *a: None}
+        saved = {k: getattr(C, k) for k in fakes}
+        err = io.StringIO()
+        try:
+            for k, v in fakes.items():
+                setattr(C, k, v)
+            with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(err):
+                self.assertEqual(C.main(["merge", "--all", "--log", tmp]), 0)
+        finally:
+            for k, v in saved.items():
+                setattr(C, k, v)
+        self.assertIn("broken sheet", err.getvalue())
 
 
 class SummaryBackfillTests(unittest.TestCase):
