@@ -3,7 +3,7 @@
 # Carico = carico medio di 1 minuto (inizio>fine/core). Un valore vuoto = non noto. Colonne separate da tabulazioni.
 #
 # ULTIMI TEMPI PER LIVELLO (l'ultimo giro verde registrato):
-#   merge: 5:12 (limite 4:00, OLTRE)  del 2026-12-29 23:02  carico ?>53.0/16 MACCHINA CARICA  piu lente: net tests 229s, sim key 100s, scenario all 99s
+#   merge: 1:47 (limite 4:00, dentro)  del 2026-12-30 01:10  carico 12.9>10.0/16 MACCHINA CARICA  piu lente: net tests 76s, scenario all 36s, sim key 36s
 #   medium: 11:46 (limite 15:00, dentro)  del 2026-12-29 21:04  carico non noto  piu lente: client tests 692s, sim tests 631s, picture tests 416s
 #   mega: nessun tempo registrato
 #
@@ -30,3 +30,6 @@ data	ora	tipo	ramo	commit	livello	durata	limite	entro	carico	esito	righe_lente	t
 2026-12-29	22:42	merge	owner/a14-roster	e83bd5ae	merge	1:50	4:00	dentro		verde	net tests 77s, sim key 53s, scenario all 37s	CheckPyTests.CheckPyPurePartsPassTheirUnitTests 18s, PersistenceTests.SaveLoadContinueMatchesUninterruptedGame 16s, FuzzTests.ShortMixedFuzzRunIsClean 12s	merge-20261229-224011	ricostruito
 2026-12-29	22:55	merge	owner/cad-textured	efca2daa	merge	2:10	4:00	dentro		verde	client key 105s, build 36s, source checks 30s		merge-20261229-225308	ricostruito
 2026-12-29	23:08	merge	I6a (first part): line, rectangle and wall build drags, spli	0a86f7ce	merge	5:12	4:00	OLTRE	?>53.0/16	verde	net tests 229s, sim key 100s, scenario all 99s	CheckPyTests.CheckPyPurePartsPassTheirUnitTests 57s, PersistenceTests.SaveLoadContinueMatchesUninterruptedGame 42s, PersistenceTests.SaveLoadContinueMatchesUninterruptedGame 28s	merge-20261229-230256	ricostruito
+2026-12-29	23:51	merge	I6a (second part): hotbuild key scheme, one key per structur	cd5ae786										nessun giro registrato per questo albero
+2026-12-30	00:11	merge	owner/cad-dots	aae5952b										nessun giro registrato per questo albero
+2026-12-30	01:12	merge	timing sheet: every merge and gate time written to docs/test	7d531310	merge	1:47	4:00	dentro	12.9>10.0/16	verde	net tests 76s, scenario all 36s, sim key 36s	CheckPyTests.CheckPyPurePartsPassTheirUnitTests 33s, PersistenceTests.SaveLoadContinueMatchesUninterruptedGame 16s, PersistenceTests.SaveLoadContinueMatchesUninterruptedGame 12s	merge-20261230-011055	
